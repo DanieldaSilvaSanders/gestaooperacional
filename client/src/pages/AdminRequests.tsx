@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
+import { MobileAppNav } from "@/components/MobileAppNav";
 import { toast } from "sonner";
 import { ChevronLeft, CheckCircle2, XCircle, Clock, Eye } from "lucide-react";
 import { useState } from "react";
@@ -224,6 +225,7 @@ function AdminRequestsContent() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fb] p-6 md:p-10">
+      <MobileAppNav />
       <div className="max-w-[1500px] mx-auto">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">

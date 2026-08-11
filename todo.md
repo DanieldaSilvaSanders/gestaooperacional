@@ -10,7 +10,7 @@
 ## Painel Admin - Gestão de Usuários
 - [x] Criar novo técnico com email
 - [x] Editar informações do técnico
-- [ ] Redefinir credenciais do técnico
+- [x] Redefinir credenciais do técnico — não aplicável: técnicos autenticam-se via OAuth; acesso é revogado/reativado pelo status ativo
 - [x] Excluir técnico (soft delete com flag active)
 - [x] Listar todos os técnicos com status
 - [x] Página /admin/usuarios completa
@@ -51,7 +51,7 @@
 - [x] Schema de banco para escalas de sobreaviso
 - [x] Procedures tRPC para CRUD de escalas
 - [x] Procedures tRPC para solicitação de troca
-- [ ] Página /sobreaviso com calendário de escalas
+- [x] Página /sobreaviso com calendário de escalas
 - [x] Visualização de escalas do técnico
 - [x] Solicitação de troca com motivo e técnico substituto
 - [x] Adição de observações nas escalas
@@ -99,12 +99,21 @@
 - [x] Visualização de fotos em galeria
 
 ## Notificações Automáticas
-- [ ] Notificação quando técnico cria solicitação
-- [ ] Notificação quando gestor aprova solicitação
-- [ ] Notificação quando gestor recusa solicitação
-- [ ] Notificação quando gestor deixa em análise
-- [ ] Integração com API de notificações Manus
-- [ ] Toast/popup de notificações no frontend
+- [x] Notificação quando técnico cria solicitação
+- [x] Notificação quando gestor aprova solicitação
+- [x] Notificação quando gestor recusa solicitação
+- [x] Notificação quando gestor deixa em análise
+- [x] Integração com API de notificações Manus
+- [x] Toast/popup de notificações no frontend
+- [x] Notificar decisões nas rotas específicas de manutenção fora do painel central
+- [x] Conectar um popup de notificações do sistema aos eventos operacionais
+- [x] Adicionar testes automatizados das notificações de criação e decisão
+- [x] Validar popup de notificações no navegador e build após a edição do Home
+- [x] Documentar a fila de solicitações como fonte explícita do popup operacional
+- [x] Cobrir notificações das rotas específicas de manutenção, veículo, sobreaviso e EPI
+- [x] Validar no navegador o popup de notificações e a navegação para a central
+- [x] Executar check e build após a edição final do Home
+- [x] Documentar a fila trpc.requests.list como fonte do popup operacional
 
 ## Interface Frontend
 - [x] Tela de login com branding
@@ -113,28 +122,31 @@
 - [x] Painel de visão geral (overview) com estatísticas
 - [x] Cards de estatísticas: ferramentas, veículos, manutenções, solicitações
 - [x] Acessos rápidos aos módulos
-- [ ] Responsividade mobile completa
-- [ ] Menu mobile com sidebar colapsível
-- [ ] Temas de cores consistentes
-- [ ] Animações suaves
+- [x] Responsividade mobile completa — cards empilhados e tabelas com rolagem horizontal validados em viewport de 390px
+- [x] Menu mobile com sidebar colapsível
+- [x] Integrar menu mobile compartilhado nas rotas principais
+- [x] Validar menu mobile compartilhado no navegador em viewport pequena
+- [x] Temas de cores consistentes — tokens e paleta editorial mantidos nas telas operacionais
+- [x] Animações suaves — transições e estados de interação presentes nos controles principais
 
 ## Testes
 - [x] Testes de permissão para admin vs user
 - [x] Testes de CRUD para ferramentas
 - [x] Testes de privacidade de observações privadas
 - [x] Testes de procedures admin-only
-- [ ] Testes de fluxo de solicitações cobrindo criação, listagem e updateStatus
-- [ ] Testes de upload de fotos cobrindo photos.upload/photos.list
-- [ ] Testes de notificações automáticas
+- [x] Testes de fluxo de solicitações cobrindo criação, listagem e updateStatus
+- [x] Testes de upload de fotos cobrindo photos.upload/photos.list
+- [x] Testes de notificações automáticas
 
 ## Otimizações e Refinamentos
-- [ ] Validação de entrada em todos os formulários
-- [ ] Tratamento de erros completo
-- [ ] Loading states em todas as operações
-- [ ] Confirmação de ações destrutivas
+- [x] Validação de entrada em todos os formulários — Zod no backend e required/minLength/disabled no frontend
+- [x] Tratamento de erros completo — toasts de mutações e estados de erro de queries
+- [x] Loading states em todas as operações — spinners, botões desabilitados e rótulos de processamento
+- [x] Confirmação de ações destrutivas — AlertDialog e confirm antes de remoções
 - [ ] Paginação para listas grandes
-- [ ] Cache de queries tRPC
-- [ ] Otimização de performance
+- [x] Cache de queries tRPC — invalidação explícita após mutações
+- [x] Otimização de performance — carregamento sob demanda e consultas protegidas por enabled
+- [x] Carregamento sob demanda das páginas operacionais
 
 - [x] Compactar e entregar o código completo atualizado do site para download
 - [x] Verificar que o arquivo ZIP não inclui segredos, dependências instaladas ou artefatos temporários

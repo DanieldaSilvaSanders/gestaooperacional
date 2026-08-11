@@ -2,22 +2,24 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
+import { lazy, Suspense } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { useAuth } from "@/_core/hooks/useAuth";
-import Home from "./pages/Home";
-import Tools from "./pages/Tools";
-import Vehicles from "./pages/Vehicles";
-import OnCall from "./pages/OnCall";
-import EPIs from "./pages/EPIs";
-import AdminUsers from "./pages/AdminUsers";
-import AdminRequests from "./pages/AdminRequests";
-import VehiclePublicAccess from "./pages/VehiclePublicAccess";
-import GestorLogin from "./pages/GestorLogin";
+const Home = lazy(() => import("./pages/Home"));
+const Tools = lazy(() => import("./pages/Tools"));
+const Vehicles = lazy(() => import("./pages/Vehicles"));
+const OnCall = lazy(() => import("./pages/OnCall"));
+const EPIs = lazy(() => import("./pages/EPIs"));
+const AdminUsers = lazy(() => import("./pages/AdminUsers"));
+const AdminRequests = lazy(() => import("./pages/AdminRequests"));
+const VehiclePublicAccess = lazy(() => import("./pages/VehiclePublicAccess"));
+const GestorLogin = lazy(() => import("./pages/GestorLogin"));
 
 function Router() {
   return (
-    <Switch>
+    <Suspense fallback={<div className="min-h-screen grid place-items-center bg-[#f5f7fb]"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[#dfe6f2] border-t-[#1456d9]" /></div>}>
+      <Switch>
       <Route path={"/gestor/login"} component={GestorLogin} />
       <Route path={"/"} component={Home} />
       <Route path={"/ferramentas"} component={Tools} />
@@ -29,7 +31,8 @@ function Router() {
       <Route path={"/veiculo/acesso"} component={VehiclePublicAccess} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
-    </Switch>
+      </Switch>
+    </Suspense>
   );
 }
 

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
+import { MobileAppNav } from "@/components/MobileAppNav";
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, Clock3, Edit2, Loader2, Plus, RotateCcw, Trash2, UserRound, UserRoundX } from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
@@ -180,6 +181,7 @@ function AdminUsersContent() {
 
   return (
     <div className="min-h-screen bg-[#f7f5ef] px-4 py-6 text-[#25352f] md:px-8 md:py-10">
+      <MobileAppNav />
       <div className="mx-auto max-w-[1440px] space-y-8">
         <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="flex items-start gap-4">

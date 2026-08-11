@@ -13,6 +13,16 @@ import { verifyAdminPassword } from "./auth";
 import { adminCredentials, tools, vehicles, maintenances, requests, epis, photos, users } from "../drizzle/schema";
 import { onCall } from "../drizzle/schema";
 import { storagePut } from "./storage";
+import { notifyOwner } from "./_core/notification";
+
+async function sendOwnerNotification(title: string, content: string) {
+  try {
+    const delivered = await notifyOwner({ title, content });
+    if (!delivered) console.warn(`[Notification] Owner notification unavailable: ${title}`);
+  } catch (error) {
+    console.warn(`[Notification] Owner notification failed: ${title}`, error);
+  }
+}
 
 export const appRouter = router({
   system: systemRouter,
@@ -344,6 +354,7 @@ export const appRouter = router({
         reason: input.requestNote,
         maintenanceId,
       });
+      void sendOwnerNotification("Nova solicitação de manutenção", `O técnico ${ctx.user.name ?? ctx.user.id} solicitou manutenção: ${input.requestNote}`);
       return { success: true, maintenanceId };
     }),
     scheduleMaintenance: adminProcedure.input(z.object({
@@ -356,6 +367,7 @@ export const appRouter = router({
       if (!db) return { success: false };
       await db.update(maintenances).set({ status: "scheduled", scheduledAt: new Date(input.scheduledAt), location: input.location, serviceDescription: input.serviceDescription }).where(eq(maintenances.id, input.id));
       await db.update(requests).set({ status: "approved" }).where(eq(requests.maintenanceId, input.id));
+      void sendOwnerNotification("Manutenção aprovada", `A manutenção #${input.id} foi agendada para ${input.scheduledAt} em ${input.location ?? "local não informado"}.`);
       return { success: true };
     }),
     completeMaintenance: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
@@ -363,6 +375,7 @@ export const appRouter = router({
       if (!db) return { success: false };
       await db.update(maintenances).set({ status: "completed" }).where(eq(maintenances.id, input.id));
       await db.update(requests).set({ status: "approved" }).where(eq(requests.maintenanceId, input.id));
+      void sendOwnerNotification("Manutenção concluída", `A manutenção #${input.id} foi marcada como concluída.`);
       return { success: true };
     }),
     rejectMaintenance: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
@@ -370,6 +383,7 @@ export const appRouter = router({
       if (!db) return { success: false };
       await db.update(maintenances).set({ status: "rejected" }).where(eq(maintenances.id, input.id));
       await db.update(requests).set({ status: "rejected" }).where(eq(requests.maintenanceId, input.id));
+      void sendOwnerNotification("Manutenção recusada", `A manutenção #${input.id} foi recusada pelo gestor.`);
       return { success: true };
     }),
     reviewMaintenance: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
@@ -377,6 +391,7 @@ export const appRouter = router({
       if (!db) return { success: false };
       await db.update(maintenances).set({ status: "review" }).where(eq(maintenances.id, input.id));
       await db.update(requests).set({ status: "review" }).where(eq(requests.maintenanceId, input.id));
+      void sendOwnerNotification("Manutenção em análise", `A manutenção #${input.id} foi colocada em análise pelo gestor.`);
       return { success: true };
     }),
   }),
@@ -452,6 +467,7 @@ export const appRouter = router({
         targetDate: new Date(input.targetDate),
         swapWithTechnicianId: input.swapWithTechnicianId,
       });
+      void sendOwnerNotification("Nova troca de sobreaviso", `O técnico ${ctx.user.name ?? ctx.user.id} solicitou troca: ${input.reason}`);
       return { success: true };
     }),
     swapRequests: protectedProcedure.query(async ({ ctx }) => {
@@ -515,6 +531,7 @@ export const appRouter = router({
         reason: input.reason,
       });
       await db.update(epis).set({ status: "Troca solicitada" }).where(eq(epis.id, input.epiId));
+      void sendOwnerNotification("Nova solicitação de troca de EPI", `O técnico ${ctx.user.name ?? ctx.user.id} solicitou troca do EPI #${input.epiId}: ${input.reason}`);
       return { success: true };
     }),
   }),
@@ -530,6 +547,7 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return { success: false };
       await db.insert(requests).values({ ...input, technicianId: ctx.user.id });
+      void sendOwnerNotification("Nova solicitação operacional", `Tipo: ${input.type}. Técnico: ${ctx.user.name ?? ctx.user.id}. Motivo: ${input.reason}`);
       return { success: true };
     }),
     updateStatus: adminProcedure.input(z.object({
@@ -546,6 +564,8 @@ export const appRouter = router({
         const maintenanceStatus = input.status === "approved" ? "scheduled" : input.status;
         await db.update(maintenances).set({ status: maintenanceStatus }).where(eq(maintenances.id, existing.maintenanceId));
       }
+      const statusLabel = input.status === "approved" ? "aprovada" : input.status === "rejected" ? "recusada" : "colocada em análise";
+      void sendOwnerNotification("Solicitação atualizada", `A solicitação #${input.id} foi ${statusLabel} pelo gestor.`);
       return { success: true };
     }),
   }),

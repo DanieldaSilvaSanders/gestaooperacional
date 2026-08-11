@@ -40,3 +40,9 @@ A documentação operacional de banco está em `docs/operacao-banco.md`. O banco
 ## Limitações residuais
 
 O modelo atual usa autenticação OAuth para técnicos; portanto, redefinição de senha local não é aplicável sem introduzir um provedor de credenciais separado. O módulo de notificações automáticas depende de uma configuração de destinatários e canal de notificação que não foi disponibilizada no ambiente. A tela de sobreaviso usa tabela responsiva em vez de um calendário mensal visual. Esses itens não impedem os fluxos operacionais validados de cadastro, consulta, solicitação, aprovação, manutenção, EPI, fotos e gestão de técnicos.
+
+## Popup operacional
+
+O sino do painel inicial consome `trpc.requests.list` e apresenta solicitações com status `pending` ou `review` como notificações operacionais para o gestor. Cada item e o botão **Abrir central** navegam para `/admin/solicitacoes`, onde o gestor pode filtrar por tipo e decidir a solicitação. Esse popup é um centro de pendências da aplicação; os alertas ao proprietário usam separadamente `notifyOwner` no backend.
+
+O popup foi aberto no navegador autenticado e a navegação para a central foi confirmada no ambiente de execução.

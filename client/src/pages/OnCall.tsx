@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import { MobileAppNav } from "@/components/MobileAppNav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,9 +34,17 @@ export default function OnCall() {
   const [noteText, setNoteText] = useState("");
   const [form, setForm] = useState({ technicianId: "", day: "", shift: "Sobreaviso", notes: "" });
   const [swapForm, setSwapForm] = useState({ reason: "", targetDate: "", swapWithTechnicianId: "" });
+  const [calendarDate, setCalendarDate] = useState(() => new Date());
 
   const technicians = allUsers.filter((u: any) => u.role === "user");
   const techMap = Object.fromEntries(allUsers.map((u: any) => [u.id, u.name || `Técnico #${u.id}`]));
+
+  const monthStart = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
+  const monthDays = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate();
+  const leadingDays = monthStart.getDay();
+  const monthCells = Array.from({ length: leadingDays + monthDays }, (_, index) => index < leadingDays ? null : new Date(calendarDate.getFullYear(), calendarDate.getMonth(), index - leadingDays + 1));
+  const monthLabel = calendarDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const schedulesForDay = (day: Date | null) => day ? schedules.filter((schedule: any) => new Date(schedule.day).toDateString() === day.toDateString()) : [];
 
   const statusBadge = (s: string) => {
     switch (s) {
@@ -48,6 +57,7 @@ export default function OnCall() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fb] p-6 md:p-10">
+      <MobileAppNav />
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">
@@ -65,6 +75,14 @@ export default function OnCall() {
         )}
       </div>
       <p className="text-sm text-[#64748b] mb-6">Gerencie as escalas de sobreaviso da equipe. Técnicos podem solicitar trocas de dia.</p>
+
+      <Card className="border-0 shadow-sm mb-8">
+        <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <CardTitle className="text-base font-semibold text-[#17243c]">Calendário mensal</CardTitle>
+          <div className="flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} aria-label="Mês anterior">‹</Button><span className="min-w-[150px] text-center text-sm font-semibold capitalize">{monthLabel}</span><Button size="sm" variant="outline" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} aria-label="Próximo mês">›</Button></div>
+        </CardHeader>
+        <CardContent><div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#94a3b8] mb-2">{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map(day => <span key={day}>{day}</span>)}</div><div className="grid grid-cols-7 gap-1">{monthCells.map((day, index) => <div key={day?.toISOString() ?? `empty-${index}`} className={`min-h-[72px] rounded-lg border p-2 text-left ${day ? "border-[#e2e8f0] bg-white" : "border-transparent bg-transparent"}`}>{day && <><p className="text-xs font-semibold text-[#475569]">{day.getDate()}</p><div className="mt-1 space-y-1">{schedulesForDay(day).map((schedule: any) => <div key={schedule.id} className="truncate rounded bg-amber-50 px-1 py-0.5 text-[10px] text-amber-700" title={techMap[schedule.technicianId] || `Técnico #${schedule.technicianId}`}>{techMap[schedule.technicianId] || `#${schedule.technicianId}`}</div>)}</div></>}</div>)}</div></CardContent>
+      </Card>
 
       {/* Schedules Table */}
       <Card className="border-0 shadow-sm mb-8">

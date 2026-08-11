@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
+import { MobileAppNav } from "@/components/MobileAppNav";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
@@ -167,6 +168,7 @@ export default function EPIs() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fb] p-6 md:p-10">
+      <MobileAppNav />
       <div className="max-w-[1500px] mx-auto">
         {/* Header */}
         <div className="flex items-end justify-between mb-8">

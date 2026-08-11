@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
+import { MobileAppNav } from "@/components/MobileAppNav";
 import { CalendarDays, Camera, CarFront, ChevronLeft, Copy, Link2, MessageSquarePlus, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -57,6 +58,7 @@ export default function Vehicles() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fb] p-6 md:p-10">
+      <MobileAppNav />
       <div className="max-w-[1400px] mx-auto">
         <div className="flex items-center gap-3 mb-2">
           <a href="/" className="h-9 w-9 rounded-xl border border-[#e7ebf2] grid place-items-center hover:bg-white transition"><ChevronLeft className="h-4 w-4 text-[#60708d]" /></a>
