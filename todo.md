@@ -216,3 +216,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Conectar o cartão "Consultar veículo" à tela de veículos da frota
 - [x] Tornar a "Atividade recente" dinâmica baseada nas solicitações e movimentações reais do sistema
 - [x] Testar todos os cliques e fluxos na Home, validar build e salvar checkpoint final
+
+## Fluxo de Criação de Solicitações para Técnicos e Gestores
+- [x] Criar modal de "Nova solicitação" acessível na Home e em painéis com campos para tipo (Manutenção, EPI, Sobreaviso) e motivo detalhado
+- [x] Conectar o modal à mutation `requests.create` existente no backend
+- [x] Atualizar o cartão "Nova solicitação" da Home para abrir este modal de envio direto
+- [x] Testar o envio de solicitações, validar notificações automáticas e build de produção
