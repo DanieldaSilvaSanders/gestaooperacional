@@ -209,3 +209,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Criar componente `TopNav.tsx` com abas para Visão Geral, Ferramentas, Veículos, Sobreaviso, EPIs, Relação por Técnico, Usuários e Solicitações
 - [x] Integrar `TopNav.tsx` nas páginas principais e layouts do sistema
 - [x] Testar navegação fluida em desktop e mobile, validar build e salvar checkpoint final
+
+## Acessos Rápidos Funcionais e Atividade Recente Dinâmica (Home)
+- [x] Conectar o cartão "Nova solicitação" ao fluxo interativo de abertura de pedidos (manutenção, troca de EPI ou sobreaviso)
+- [x] Conectar o cartão "Atualizar checklist" à tela e diálogo de EPIs
+- [x] Conectar o cartão "Consultar veículo" à tela de veículos da frota
+- [x] Tornar a "Atividade recente" dinâmica baseada nas solicitações e movimentações reais do sistema
+- [x] Testar todos os cliques e fluxos na Home, validar build e salvar checkpoint final
