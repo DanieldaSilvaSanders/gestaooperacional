@@ -20,68 +20,83 @@
 - [x] Procedures tRPC para CRUD
 - [x] Observações públicas (visíveis ao técnico)
 - [x] Observações privadas (invisíveis ao técnico)
-- [ ] Página /ferramentas com tabela de ferramentas
-- [ ] Formulário de cadastro de ferramenta
-- [ ] Edição inline de ferramentas
-- [ ] Adição de observações públicas
-- [ ] Testes de privacidade de observações privadas
+- [x] Página /ferramentas com tabela de ferramentas
+- [x] Formulário de cadastro de ferramenta
+- [x] Edição de ferramentas
+- [x] Adição de observações públicas
+- [x] Testes de privacidade de observações privadas
 
 ## Módulo de Veículos
 - [x] Schema de banco para veículos
 - [x] Procedures tRPC para CRUD
 - [x] Token de acesso compartilhado
 - [x] Upload de fotos via S3
-- [ ] Página /veiculos com tabela de veículos
-- [ ] Formulário de cadastro de veículo
-- [ ] Edição inline de veículos
-- [ ] Visualização de fotos do veículo
-- [ ] Adição de notas/observações compartilhadas
-- [ ] Link de acesso público para técnico
+- [x] Página /veiculos com tabela de veículos
+- [x] Formulário de cadastro de veículo
+- [x] Edição de veículos
+- [x] Visualização de fotos do veículo
+- [x] Adição de notas/observações compartilhadas
+- [x] Link de acesso público por token
 
 ## Módulo de Manutenção
 - [x] Schema de banco para manutenções
 - [x] Procedures tRPC para criar, agendar, completar, recusar
-- [ ] Solicitação de manutenção pelo técnico
-- [ ] Agendamento de manutenção pelo gestor
-- [ ] Upload de fotos da manutenção
-- [ ] Visualização do histórico de manutenção por veículo
-- [ ] Status: pending, scheduled, completed, rejected, review
+- [x] Solicitação de manutenção pelo técnico
+- [x] Agendamento de manutenção pelo gestor
+- [x] Upload de fotos da manutenção
+- [x] Visualização do histórico de manutenção por veículo
+- [x] Status: pending, scheduled, completed, rejected, review
 
 ## Módulo de Sobreaviso
 - [x] Schema de banco para escalas de sobreaviso
 - [x] Procedures tRPC para CRUD de escalas
 - [x] Procedures tRPC para solicitação de troca
 - [ ] Página /sobreaviso com calendário de escalas
-- [ ] Visualização de escalas do técnico
-- [ ] Solicitação de troca com motivo e técnico substituto
-- [ ] Adição de observações nas escalas
+- [x] Visualização de escalas do técnico
+- [x] Solicitação de troca com motivo e técnico substituto
+- [x] Adição de observações nas escalas
 
 ## Módulo de EPI
 - [x] Schema de banco para EPIs
 - [x] Procedures tRPC para CRUD
-- [ ] Página /epis com checklist de EPIs
-- [ ] Visualização de EPIs do técnico
-- [ ] Adição de observações e fotos
-- [ ] Solicitação de troca de EPI
-- [ ] Status: Em uso, Revisão, Troca solicitada
+- [x] Página /epis com checklist de EPIs
+- [x] Visualização de EPIs do técnico
+- [x] Adição de observações e fotos
+- [x] Exibir e atualizar a galeria de fotos anexadas aos EPIs
+- [x] Validar upload e listagem de fotos de EPI no navegador ou em teste automatizado
+- [x] Solicitação de troca de EPI
+- [x] Status: Em uso, Revisão, Troca solicitada
 
 ## Painel Administrativo Centralizado
 - [x] Schema para solicitações (requests)
 - [x] Procedures tRPC para listar e atualizar status
-- [ ] Página /admin/solicitacoes com todas as solicitações pendentes
-- [ ] Filtros por tipo: manutenção, sobreaviso, EPI
-- [ ] Ações: confirmar, recusar, analisar
-- [ ] Resposta com nota do gestor
-- [ ] Status: pending, approved, rejected, review
+- [x] Página /admin/solicitacoes com todas as solicitações pendentes
+- [x] Filtros por tipo: manutenção, sobreaviso, EPI
+- [x] Ações: confirmar, recusar, analisar
+- [x] Resposta com nota do gestor
+- [x] Status: pending, approved, rejected, review
 
 ## Upload e Armazenamento de Fotos
 - [x] Integração com S3 via storagePut
 - [x] Schema para fotos com entityType e entityId
 - [x] Procedures tRPC para upload e listagem
-- [ ] Upload de fotos em veículos
-- [ ] Upload de fotos em manutenções
-- [ ] Upload de fotos em EPIs
-- [ ] Visualização de fotos em galeria
+- [x] Upload de fotos em veículos
+- [x] Upload de fotos em manutenções
+- [x] Upload de fotos em EPIs
+- [x] Integrar solicitações de manutenção ao painel /admin/solicitacoes
+- [x] Backfill seguro de solicitações para manutenções existentes
+- [x] Adicionar ações de confirmar, recusar e analisar para manutenções no painel central
+- [x] Persistir e exibir o status de EPI "Troca solicitada"
+- [x] Validar autorização de entityType/entityId na procedure photos.upload
+- [x] Exigir agendamento real antes de aprovar manutenção pelo painel central
+- [x] Exibir fotos de manutenção e cobrir o fluxo de upload com validação
+- [x] Validar no navegador um caso real de manutenção com upload e visualização de fotos anexadas
+- [x] Remover os registros QA de manutenção, solicitação e foto após a validação
+- [x] Corrigir o Dialog de aprovação que fecha ao selecionar uma solicitação
+- [x] Adicionar testes de upload e listagem de fotos para entityType maintenance
+- [x] Adicionar teste positivo controlado de upload e listagem de fotos de manutenção
+- [x] Adicionar feedback de erro ao upload de fotos de manutenção
+- [x] Visualização de fotos em galeria
 
 ## Notificações Automáticas
 - [ ] Notificação quando técnico cria solicitação
@@ -149,3 +164,4 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Impedir que o upsert de autenticação sobrescreva nome e email existentes com nulo
 - [x] Remover o registro temporário de QA criado durante o teste autenticado
 - [x] Documentar dependências de banco, migrações e provisionamento inicial do gestor/admin
+- [x] Substituir o acesso público simulado de veículos por consulta real protegida por token

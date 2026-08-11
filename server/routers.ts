@@ -229,6 +229,38 @@ export const appRouter = router({
 
   vehicles: router({
     list: protectedProcedure.query(({ ctx }) => listVehicles(ctx.user)),
+    publicByToken: publicProcedure.input(z.object({
+      token: z.string().trim().min(8, "Token de acesso inválido."),
+    })).query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível." });
+
+      const vehicle = (await db.select({
+        id: vehicles.id,
+        plate: vehicles.plate,
+        model: vehicles.model,
+        year: vehicles.year,
+        notes: vehicles.notes,
+      }).from(vehicles).where(eq(vehicles.accessToken, input.token)).limit(1))[0];
+      if (!vehicle) throw new TRPCError({ code: "NOT_FOUND", message: "Veículo não encontrado ou token expirado." });
+
+      const vehiclePhotos = await db.select({
+        id: photos.id,
+        url: photos.url,
+        createdAt: photos.createdAt,
+      }).from(photos).where(and(eq(photos.entityType, "vehicle"), eq(photos.entityId, vehicle.id))).orderBy(desc(photos.createdAt));
+      const vehicleMaintenances = await db.select({
+        id: maintenances.id,
+        status: maintenances.status,
+        requestNote: maintenances.requestNote,
+        scheduledAt: maintenances.scheduledAt,
+        location: maintenances.location,
+        serviceDescription: maintenances.serviceDescription,
+        createdAt: maintenances.createdAt,
+      }).from(maintenances).where(eq(maintenances.vehicleId, vehicle.id)).orderBy(desc(maintenances.createdAt));
+
+      return { vehicle, photos: vehiclePhotos, maintenances: vehicleMaintenances };
+    }),
     create: adminProcedure.input(z.object({
       technicianId: z.number(),
       plate: z.string().min(2),
@@ -304,8 +336,15 @@ export const appRouter = router({
         const v = (await db.select().from(vehicles).where(eq(vehicles.id, input.vehicleId)).limit(1))[0];
         if (!v || v.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
       }
-      await db.insert(maintenances).values({ vehicleId: input.vehicleId, technicianId: ctx.user.id, requestNote: input.requestNote });
-      return { success: true };
+      const maintenanceResult = await db.insert(maintenances).values({ vehicleId: input.vehicleId, technicianId: ctx.user.id, requestNote: input.requestNote });
+      const maintenanceId = Number(maintenanceResult[0].insertId);
+      await db.insert(requests).values({
+        type: "maintenance",
+        technicianId: ctx.user.id,
+        reason: input.requestNote,
+        maintenanceId,
+      });
+      return { success: true, maintenanceId };
     }),
     scheduleMaintenance: adminProcedure.input(z.object({
       id: z.number(),
@@ -316,24 +355,28 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return { success: false };
       await db.update(maintenances).set({ status: "scheduled", scheduledAt: new Date(input.scheduledAt), location: input.location, serviceDescription: input.serviceDescription }).where(eq(maintenances.id, input.id));
+      await db.update(requests).set({ status: "approved" }).where(eq(requests.maintenanceId, input.id));
       return { success: true };
     }),
     completeMaintenance: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
       await db.update(maintenances).set({ status: "completed" }).where(eq(maintenances.id, input.id));
+      await db.update(requests).set({ status: "approved" }).where(eq(requests.maintenanceId, input.id));
       return { success: true };
     }),
     rejectMaintenance: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
       await db.update(maintenances).set({ status: "rejected" }).where(eq(maintenances.id, input.id));
+      await db.update(requests).set({ status: "rejected" }).where(eq(requests.maintenanceId, input.id));
       return { success: true };
     }),
     reviewMaintenance: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
       await db.update(maintenances).set({ status: "review" }).where(eq(maintenances.id, input.id));
+      await db.update(requests).set({ status: "review" }).where(eq(requests.maintenanceId, input.id));
       return { success: true };
     }),
   }),
@@ -471,6 +514,7 @@ export const appRouter = router({
         technicianId: ctx.user.id,
         reason: input.reason,
       });
+      await db.update(epis).set({ status: "Troca solicitada" }).where(eq(epis.id, input.epiId));
       return { success: true };
     }),
   }),
@@ -495,29 +539,61 @@ export const appRouter = router({
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
+      const existing = (await db.select({ id: requests.id, type: requests.type, maintenanceId: requests.maintenanceId }).from(requests).where(eq(requests.id, input.id)).limit(1))[0];
+      if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Solicitação não encontrada." });
       await db.update(requests).set({ status: input.status, responseNote: input.responseNote }).where(eq(requests.id, input.id));
+      if (existing.type === "maintenance" && existing.maintenanceId) {
+        const maintenanceStatus = input.status === "approved" ? "scheduled" : input.status;
+        await db.update(maintenances).set({ status: maintenanceStatus }).where(eq(maintenances.id, existing.maintenanceId));
+      }
       return { success: true };
     }),
   }),
 
   photos: router({
     upload: protectedProcedure.input(z.object({
-      entityType: z.string(),
-      entityId: z.number(),
-      fileName: z.string(),
-      mimeType: z.string(),
-      base64: z.string(),
+      entityType: z.enum(["vehicle", "maintenance", "epi"]),
+      entityId: z.number().int().positive(),
+      fileName: z.string().trim().min(1).max(180).refine(name => !name.includes("/") && !name.includes("\\"), "Nome de arquivo inválido."),
+      mimeType: z.string().regex(/^image\//, "Apenas imagens são aceitas."),
+      base64: z.string().min(32).max(12_000_000),
     })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível." });
+
+      if (input.entityType === "vehicle") {
+        const vehicle = (await db.select({ technicianId: vehicles.technicianId }).from(vehicles).where(eq(vehicles.id, input.entityId)).limit(1))[0];
+        if (!vehicle) throw new TRPCError({ code: "NOT_FOUND", message: "Veículo não encontrado." });
+        if (ctx.user.role !== "admin" && vehicle.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode anexar fotos neste veículo." });
+      } else if (input.entityType === "maintenance") {
+        const maintenance = (await db.select({ technicianId: maintenances.technicianId }).from(maintenances).where(eq(maintenances.id, input.entityId)).limit(1))[0];
+        if (!maintenance) throw new TRPCError({ code: "NOT_FOUND", message: "Manutenção não encontrada." });
+        if (ctx.user.role !== "admin" && maintenance.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode anexar fotos nesta manutenção." });
+      } else {
+        const epi = (await db.select({ technicianId: epis.technicianId }).from(epis).where(eq(epis.id, input.entityId)).limit(1))[0];
+        if (!epi) throw new TRPCError({ code: "NOT_FOUND", message: "EPI não encontrado." });
+        if (ctx.user.role !== "admin" && epi.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode anexar fotos neste EPI." });
+      }
+
       const buffer = Buffer.from(input.base64, "base64");
       const result = await storagePut(`${ctx.user.id}/${input.entityType}/${Date.now()}-${input.fileName}`, buffer, input.mimeType);
-      const db = await getDb();
-      if (db) await db.insert(photos).values({ entityType: input.entityType, entityId: input.entityId, url: result.url, fileKey: result.key });
+      await db.insert(photos).values({ entityType: input.entityType, entityId: input.entityId, url: result.url, fileKey: result.key });
       return { success: true, url: result.url };
     }),
-    list: protectedProcedure.input(z.object({ entityType: z.string(), entityId: z.number() })).query(async ({ input }) => {
+    list: protectedProcedure.input(z.object({ entityType: z.enum(["vehicle", "maintenance", "epi"]), entityId: z.number().int().positive() })).query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
-      return db.select().from(photos).where(eq(photos.entityId, input.entityId)).orderBy(desc(photos.createdAt));
+      if (input.entityType === "vehicle") {
+        const vehicle = (await db.select({ technicianId: vehicles.technicianId }).from(vehicles).where(eq(vehicles.id, input.entityId)).limit(1))[0];
+        if (!vehicle || (ctx.user.role !== "admin" && vehicle.technicianId !== ctx.user.id)) return [];
+      } else if (input.entityType === "maintenance") {
+        const maintenance = (await db.select({ technicianId: maintenances.technicianId }).from(maintenances).where(eq(maintenances.id, input.entityId)).limit(1))[0];
+        if (!maintenance || (ctx.user.role !== "admin" && maintenance.technicianId !== ctx.user.id)) return [];
+      } else {
+        const epi = (await db.select({ technicianId: epis.technicianId }).from(epis).where(eq(epis.id, input.entityId)).limit(1))[0];
+        if (!epi || (ctx.user.role !== "admin" && epi.technicianId !== ctx.user.id)) return [];
+      }
+      return db.select().from(photos).where(and(eq(photos.entityType, input.entityType), eq(photos.entityId, input.entityId))).orderBy(desc(photos.createdAt));
     }),
   }),
 });

@@ -29,6 +29,13 @@
       "when": 1786475022267,
       "tag": "0003_minor_talos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1786477000355,
+      "tag": "0004_supreme_sage",
+      "breakpoints": true
     }
   ]
 }

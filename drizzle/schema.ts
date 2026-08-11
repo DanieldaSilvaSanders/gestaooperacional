@@ -74,6 +74,7 @@ export const requests = mysqlTable("requests", {
   reason: text("reason"),
   targetDate: timestamp("targetDate"),
   swapWithTechnicianId: int("swapWithTechnicianId"),
+  maintenanceId: int("maintenanceId"),
   responseNote: text("responseNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

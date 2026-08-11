@@ -10,8 +10,8 @@ import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { ChevronRight, Plus, Trash2, AlertCircle, CheckCircle2, Clock, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { ChevronRight, Plus, Trash2, AlertCircle, CheckCircle2, Clock, ShieldCheck, Camera } from "lucide-react";
+import { useRef, useState } from "react";
 
 export default function EPIs() {
   const { user } = useAuth();
@@ -19,6 +19,7 @@ export default function EPIs() {
   const { data: epis = [], refetch: refetchEpis } = trpc.epis.list.useQuery();
   const { data: users = [] } = trpc.users.list.useQuery();
   const { data: requests = [] } = trpc.requests.list.useQuery();
+  const utils = trpc.useUtils();
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showSwapDialog, setShowSwapDialog] = useState(false);
@@ -27,6 +28,25 @@ export default function EPIs() {
   const [formData, setFormData] = useState({ name: "", status: "Em uso" });
   const [swapReason, setSwapReason] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [photoEpiId, setPhotoEpiId] = useState<number | null>(null);
+  const photoFileRef = useRef<HTMLInputElement>(null);
+
+  const uploadPhotoMutation = trpc.photos.upload.useMutation({
+    onSuccess: () => { if (photoEpiId) utils.photos.list.invalidate({ entityType: "epi", entityId: photoEpiId }); toast.success("Foto do EPI enviada"); setPhotoEpiId(null); },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !photoEpiId) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = (reader.result as string).split(",")[1];
+      uploadPhotoMutation.mutate({ entityType: "epi", entityId: photoEpiId, fileName: file.name, mimeType: file.type, base64 });
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
 
   const createEpiMutation = trpc.epis.create.useMutation({
     onSuccess: () => {
@@ -106,6 +126,8 @@ export default function EPIs() {
         return "bg-yellow-100 text-yellow-800";
       case "Danificado":
         return "bg-red-100 text-red-800";
+      case "Troca solicitada":
+        return "bg-purple-100 text-purple-800";
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -119,6 +141,8 @@ export default function EPIs() {
         return <Clock className="h-4 w-4" />;
       case "Danificado":
         return <AlertCircle className="h-4 w-4" />;
+      case "Troca solicitada":
+        return <Clock className="h-4 w-4" />;
       default:
         return <ShieldCheck className="h-4 w-4" />;
     }
@@ -269,7 +293,9 @@ export default function EPIs() {
                     <p className="text-sm text-[#17243c]">{epi.note}</p>
                   </div>
                 )}
+                <EpiPhotos epiId={epi.id} />
                 <div className="space-y-2 pt-2 border-t border-[#e7ebf2]">
+                  <Button variant="outline" className="w-full text-xs h-8" disabled={uploadPhotoMutation.isPending} onClick={() => { setPhotoEpiId(epi.id); photoFileRef.current?.click(); }}><Camera className="mr-1 h-3.5 w-3.5" />Anexar foto</Button>
                   {!isAdmin && (
                     <>
                       <Dialog open={showSwapDialog && selectedEpi?.id === epi.id} onOpenChange={(open) => {
@@ -334,7 +360,7 @@ export default function EPIs() {
                       variant="outline"
                       className="w-full text-xs h-8"
                       onClick={() => {
-                        const newStatus = prompt("Novo status (Em uso/Revisão/Danificado):", epi.status);
+                        const newStatus = prompt("Novo status (Em uso/Revisão/Danificado/Troca solicitada):", epi.status);
                         if (newStatus) {
                           updateEpiMutation.mutate({
                             id: epi.id,
@@ -351,6 +377,7 @@ export default function EPIs() {
             </Card>
           ))}
         </div>
+        <input ref={photoFileRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
 
         {/* Swap Requests Section */}
         {isAdmin && epiRequests.length > 0 && (
@@ -417,4 +444,11 @@ export default function EPIs() {
       </div>
     </div>
   );
+}
+
+
+function EpiPhotos({ epiId }: { epiId: number }) {
+  const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "epi", entityId: epiId });
+  if (photos.length === 0) return null;
+  return <div className="mt-3 grid grid-cols-4 gap-2">{photos.map((photo: any) => <img key={photo.id} src={photo.url} alt="Foto do EPI" className="h-16 w-full rounded-lg object-cover" loading="lazy" />)}</div>;
 }

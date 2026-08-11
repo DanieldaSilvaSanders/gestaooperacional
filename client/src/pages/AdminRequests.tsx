@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -26,6 +27,8 @@ function AdminRequestsContent() {
   const [, setLocation] = useLocation();
   const [responseNote, setResponseNote] = useState("");
   const [selectedRequest, setSelectedRequest] = useState<any>(null);
+  const [scheduleForm, setScheduleForm] = useState({ scheduledAt: "", location: "", serviceDescription: "" });
+  const [typeFilter, setTypeFilter] = useState<"all" | "maintenance" | "oncall" | "epi">("all");
 
   const { data: requests = [], refetch: refetchRequests } = trpc.requests.list.useQuery();
   const { data: maintenances = [], refetch: refetchMaintenances } = trpc.vehicles.maintenances.useQuery({ vehicleId: 0 });
@@ -38,6 +41,28 @@ function AdminRequestsContent() {
     },
     onError: (err) => toast.error(err.message),
   });
+  const scheduleMaintenanceMutation = trpc.vehicles.scheduleMaintenance.useMutation({
+    onSuccess: () => {
+      toast.success("Manutenção aprovada e agendada");
+      setScheduleForm({ scheduledAt: "", location: "", serviceDescription: "" });
+      setSelectedRequest(null);
+      refetchRequests();
+      refetchMaintenances();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const approveRequest = (req: any) => {
+    if (req.type === "maintenance") {
+      if (!req.maintenanceId || !scheduleForm.scheduledAt || !scheduleForm.location.trim() || !scheduleForm.serviceDescription.trim()) {
+        toast.error("Informe data/hora, local e descrição do serviço.");
+        return;
+      }
+      scheduleMaintenanceMutation.mutate({ id: req.maintenanceId, ...scheduleForm });
+      return;
+    }
+    updateStatusMutation.mutate({ id: req.id, status: "approved", responseNote: responseNote || undefined });
+  };
 
   const getTypeLabel = (type: string) => {
     switch (type) {
@@ -95,9 +120,10 @@ function AdminRequestsContent() {
     }
   };
 
-  const pendingRequests = requests.filter((r: any) => r.status === "pending");
-  const reviewRequests = requests.filter((r: any) => r.status === "review");
-  const completedRequests = requests.filter((r: any) => r.status === "approved" || r.status === "rejected");
+  const filterByType = (list: any[]) => typeFilter === "all" ? list : list.filter((request: any) => request.type === typeFilter);
+  const pendingRequests = filterByType(requests.filter((r: any) => r.status === "pending"));
+  const reviewRequests = filterByType(requests.filter((r: any) => r.status === "review"));
+  const completedRequests = filterByType(requests.filter((r: any) => r.status === "approved" || r.status === "rejected"));
   
   const pendingMaintenances = maintenances.filter((m: any) => m.status === "pending");
   const reviewMaintenances = maintenances.filter((m: any) => m.status === "review");
@@ -126,12 +152,12 @@ function AdminRequestsContent() {
 
         {req.status === "pending" && (
           <div className="flex gap-2 pt-3 border-t border-[#e7ebf2]">
-            <Dialog>
+            <Dialog open={selectedRequest?.id === req.id} onOpenChange={(open) => { if (!open) setSelectedRequest(null); }}>
               <DialogTrigger asChild>
                 <Button
                   size="sm"
                   className="flex-1 h-8 text-xs bg-green-600 hover:bg-green-700"
-                  onClick={() => setSelectedRequest(req)}
+                  onClick={() => { setSelectedRequest(req); setResponseNote(""); setScheduleForm({ scheduledAt: "", location: "", serviceDescription: "" }); }}
                 >
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   Aprovar
@@ -143,28 +169,17 @@ function AdminRequestsContent() {
                   <DialogDescription>Adicione uma mensagem de resposta (opcional).</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="response">Mensagem de resposta</Label>
-                    <Textarea
-                      id="response"
-                      placeholder="Solicitação aprovada..."
-                      value={responseNote}
-                      onChange={(e) => setResponseNote(e.target.value)}
-                      className="min-h-[80px]"
-                    />
-                  </div>
-                  <Button
-                    onClick={() =>
-                      updateStatusMutation.mutate({
-                        id: req.id,
-                        status: "approved",
-                        responseNote: responseNote || undefined,
-                      })
-                    }
-                    disabled={updateStatusMutation.isPending}
-                    className="w-full bg-green-600 hover:bg-green-700"
-                  >
-                    {updateStatusMutation.isPending ? "Processando..." : "Aprovar"}
+                  {req.type === "maintenance" ? (
+                    <>
+                      <div><Label htmlFor={`scheduled-${req.id}`}>Data e hora do serviço</Label><Input id={`scheduled-${req.id}`} type="datetime-local" value={scheduleForm.scheduledAt} onChange={(e) => setScheduleForm(f => ({ ...f, scheduledAt: e.target.value }))} /></div>
+                      <div><Label htmlFor={`location-${req.id}`}>Local</Label><Input id={`location-${req.id}`} placeholder="Oficina ou endereço" value={scheduleForm.location} onChange={(e) => setScheduleForm(f => ({ ...f, location: e.target.value }))} /></div>
+                      <div><Label htmlFor={`service-${req.id}`}>Descrição do serviço</Label><Textarea id={`service-${req.id}`} placeholder="Serviço aprovado..." value={scheduleForm.serviceDescription} onChange={(e) => setScheduleForm(f => ({ ...f, serviceDescription: e.target.value }))} className="min-h-[80px]" /></div>
+                    </>
+                  ) : (
+                    <div><Label htmlFor="response">Mensagem de resposta</Label><Textarea id="response" placeholder="Solicitação aprovada..." value={responseNote} onChange={(e) => setResponseNote(e.target.value)} className="min-h-[80px]" /></div>
+                  )}
+                  <Button onClick={() => approveRequest(req)} disabled={updateStatusMutation.isPending || scheduleMaintenanceMutation.isPending} className="w-full bg-green-600 hover:bg-green-700">
+                    {updateStatusMutation.isPending || scheduleMaintenanceMutation.isPending ? "Processando..." : req.type === "maintenance" ? "Aprovar e agendar" : "Aprovar"}
                   </Button>
                 </div>
               </DialogContent>
@@ -271,6 +286,15 @@ function AdminRequestsContent() {
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Filtros por tipo */}
+        <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Filtrar solicitações por tipo">
+          {([ ["all", "Todos"], ["maintenance", "Manutenção"], ["oncall", "Sobreaviso"], ["epi", "EPI"] ] as const).map(([value, label]) => (
+            <Button key={value} type="button" size="sm" variant={typeFilter === value ? "default" : "outline"} onClick={() => setTypeFilter(value)} className="rounded-full text-xs">
+              {label}
+            </Button>
+          ))}
         </div>
 
         {/* Tabs */}

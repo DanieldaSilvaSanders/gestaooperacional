@@ -87,7 +87,7 @@ export default function Vehicles() {
           </Card>
         ) : (
           <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
-            <CardContent className="p-0">
+            <CardContent className="p-0 overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-[#f8fafd]">
@@ -224,6 +224,24 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
 
   const [scheduleId, setScheduleId] = useState<number | null>(null);
   const [schedForm, setSchedForm] = useState({ scheduledAt: "", location: "", serviceDescription: "" });
+  const [maintenancePhotoId, setMaintenancePhotoId] = useState<number | null>(null);
+  const maintenanceFileRef = useRef<HTMLInputElement>(null);
+  const uploadMaintenancePhotoMut = trpc.photos.upload.useMutation({
+    onSuccess: () => { if (maintenancePhotoId) utils.photos.list.invalidate({ entityType: "maintenance", entityId: maintenancePhotoId }); toast.success("Foto da manutenção enviada"); setMaintenancePhotoId(null); },
+    onError: (error) => toast.error(error.message || "Não foi possível enviar a foto."),
+  });
+
+  const handleMaintenancePhoto = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !maintenancePhotoId) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = (reader.result as string).split(",")[1];
+      uploadMaintenancePhotoMut.mutate({ entityType: "maintenance", entityId: maintenancePhotoId, fileName: file.name, mimeType: file.type, base64 });
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
 
   const statusLabel: Record<string, string> = { pending: "Pendente", scheduled: "Agendada", completed: "Concluída", rejected: "Recusada", review: "Em análise" };
   const statusColor: Record<string, string> = { pending: "bg-amber-100 text-amber-700", scheduled: "bg-blue-100 text-blue-700", completed: "bg-green-100 text-green-700", rejected: "bg-red-100 text-red-700", review: "bg-purple-100 text-purple-700" };
@@ -262,6 +280,8 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
                 <p className="text-sm">{m.requestNote}</p>
                 {m.scheduledAt && <p className="text-xs text-[#1456d9] mt-2">Agendada: {new Date(m.scheduledAt).toLocaleString("pt-BR")} — {m.location}</p>}
                 {m.serviceDescription && <p className="text-xs mt-1 bg-[#f5f7fb] rounded-lg p-2">{m.serviceDescription}</p>}
+                <MaintenancePhotos maintenanceId={m.id} />
+                <Button size="sm" variant="outline" onClick={() => { setMaintenancePhotoId(m.id); maintenanceFileRef.current?.click(); }} className="mt-3 rounded-lg text-xs" disabled={uploadMaintenancePhotoMut.isPending}>Anexar foto</Button>
                 {isAdmin && m.status === "pending" && (
                   <Button size="sm" onClick={() => { setScheduleId(m.id); setSchedForm({ scheduledAt: "", location: "", serviceDescription: "" }); }} className="mt-3 rounded-lg text-xs bg-[#1456d9] hover:bg-[#0f45b0] text-white">Agendar</Button>
                 )}
@@ -273,6 +293,8 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
           </div>
         )}
       </div>
+
+      <input ref={maintenanceFileRef} type="file" accept="image/*" className="hidden" onChange={handleMaintenancePhoto} />
 
       {/* Inline schedule form */}
       {scheduleId && (
@@ -291,4 +313,11 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
       )}
     </div>
   );
+}
+
+
+function MaintenancePhotos({ maintenanceId }: { maintenanceId: number }) {
+  const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "maintenance", entityId: maintenanceId });
+  if (photos.length === 0) return null;
+  return <div className="mt-3 grid grid-cols-4 gap-2">{photos.map((photo: any) => <img key={photo.id} src={photo.url} alt="Foto da manutenção" className="h-16 w-full rounded-lg object-cover" loading="lazy" />)}</div>;
 }
