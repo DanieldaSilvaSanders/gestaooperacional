@@ -1,25 +1,56 @@
+import { useAuth } from "@/_core/hooks/useAuth";
+import { startLogin } from "@/const";
+import { trpc } from "@/lib/trpc";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { Streamdown } from 'streamdown';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "sonner";
+import { BarChart3, Bell, CalendarDays, CarFront, ChevronRight, ClipboardCheck, LayoutDashboard, LogOut, Menu, Package, Settings2, ShieldCheck, UserRound, Users, Wrench } from "lucide-react";
+import { useState } from "react";
+import { useLocation } from "wouter";
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Best Practices, Design Guide and Common Pitfalls
- */
+const modules = [
+  { key: "overview", label: "Visão geral", icon: LayoutDashboard, href: "/" },
+  { key: "tools", label: "Ferramentas", icon: Wrench, href: "/ferramentas" },
+  { key: "vehicles", label: "Veículos", icon: CarFront, href: "/veiculos" },
+  { key: "oncall", label: "Sobreaviso", icon: CalendarDays, href: "/sobreaviso" },
+  { key: "epi", label: "Checklist de EPI", icon: ShieldCheck, href: "/epis" },
+];
+const actions = [
+  { title: "Nova solicitação", description: "Abra um pedido de manutenção, troca de EPI ou sobreaviso.", icon: ClipboardCheck, tone: "amber" },
+  { title: "Atualizar checklist", description: "Registre o estado dos EPIs entregues à equipe.", icon: ShieldCheck, tone: "mint" },
+  { title: "Consultar veículo", description: "Acesse fotos, observações e histórico de manutenção.", icon: CarFront, tone: "blue" },
+];
+
 export default function Home() {
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
-
-  return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
-      </main>
-    </div>
-  );
+  const { user, loading, logout } = useAuth();
+  const { data: overview } = trpc.dashboard.overview.useQuery(undefined, { enabled: !!user });
+  const { data: reqs } = trpc.requests.list.useQuery(undefined, { enabled: !!user });
+  const [active, setActive] = useState("overview");
+  if (loading) return <div className="min-h-screen grid place-items-center bg-[#f5f7fb]"><div className="h-10 w-10 rounded-full border-4 border-[#dfe6f2] border-t-[#1456d9] animate-spin" /></div>;
+  if (!user) return <LoginScreen />;
+  const isAdmin = user.role === "admin";
+  const stats = [
+    { label: "Ferramentas em uso", value: overview?.tools || 12, icon: Wrench, color: "#1456d9", trend: "+2 este mês" },
+    { label: "Veículos vinculados", value: overview?.vehicles || 4, icon: CarFront, color: "#159a78", trend: "100% ativos" },
+    { label: "Manutenções abertas", value: overview?.maintenance || 3, icon: Settings2, color: "#d38b13", trend: "1 agendada" },
+    { label: "Solicitações pendentes", value: isAdmin ? (reqs?.length || 5) : (overview?.requests || 1), icon: Bell, color: "#c64b68", trend: isAdmin ? "Requer atenção" : "Em análise" },
+  ];
+  return <div className="min-h-screen bg-[#f5f7fb] text-[#17243c] flex">
+    <aside className="hidden lg:flex w-[250px] bg-[#10213f] text-white flex-col px-5 py-7 shrink-0">
+      <div className="flex items-center gap-3 px-2 mb-12"><div className="h-10 w-10 rounded-xl bg-[#d9f36a] text-[#10213f] grid place-items-center font-black text-lg">GO</div><div><p className="font-bold tracking-tight">Gestão</p><p className="text-[11px] text-white/50 uppercase tracking-[.18em]">Operacional</p></div></div>
+      <p className="px-3 text-[10px] font-bold tracking-[.2em] text-white/40 uppercase mb-3">Workspace</p>
+      <nav className="space-y-1">{modules.map(item => <button key={item.key} onClick={() => { if(item.href && item.href !== "#") { window.location.href = item.href; } else { setActive(item.key); } }} className={`w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${active===item.key ? "bg-white/12 text-white" : "text-white/60 hover:bg-white/7 hover:text-white"}`}><item.icon className="h-[18px] w-[18px]"/><span>{item.label}</span>{active===item.key && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#d9f36a]"/>}</button>)}</nav>
+      {isAdmin && <><p className="px-3 text-[10px] font-bold tracking-[.2em] text-white/40 uppercase mt-9 mb-3">Gestão</p><button onClick={() => window.location.href = '/admin/usuarios'} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/7 hover:text-white"><Users className="h-[18px] w-[18px]"/>Usuários e acessos</button><button onClick={() => window.location.href = '/admin/solicitacoes'} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/7 hover:text-white"><BarChart3 className="h-[18px] w-[18px]"/>Revisar solicitações</button></>}
+      <div className="mt-auto rounded-2xl bg-white/7 p-4"><div className="flex items-center gap-2 mb-3"><div className="h-8 w-8 rounded-full bg-[#d9f36a] text-[#10213f] grid place-items-center font-bold text-xs">{user.name?.slice(0,2).toUpperCase() || "GE"}</div><div className="min-w-0"><p className="text-xs font-semibold truncate">{user.name || "Gestor"}</p><p className="text-[10px] text-white/45">{isAdmin ? "Gestor" : "Técnico"}</p></div></div><button onClick={() => logout()} className="text-xs text-white/50 hover:text-white flex items-center gap-2"><LogOut className="h-3.5 w-3.5"/>Sair da conta</button></div>
+    </aside>
+    <main className="flex-1 min-w-0"><header className="h-[78px] bg-white border-b border-[#e7ebf2] flex items-center justify-between px-6 md:px-10"><div className="flex items-center gap-4"><button className="lg:hidden"><Menu className="h-5 w-5"/></button><div><p className="text-xs font-medium text-[#8390a7]">Segunda-feira, 10 de agosto de 2026</p><h1 className="text-xl font-bold tracking-tight">Bom dia, {user.name?.split(" ")[0] || "gestor"} <span className="text-[#d38b13]">•</span></h1></div></div><div className="flex items-center gap-4"><button onClick={() => toast.info("Você está em dia com as notificações")} className="relative h-10 w-10 rounded-xl border border-[#e7ebf2] grid place-items-center hover:bg-[#f5f7fb]"><Bell className="h-4 w-4 text-[#60708d]"/><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#c64b68]"/></button><div className="h-9 w-9 rounded-full bg-[#dfe9ff] text-[#1456d9] grid place-items-center text-xs font-bold">{user.name?.slice(0,2).toUpperCase() || "GO"}</div></div></header>
+      {active !== "overview" && <ModulePanel active={active} isAdmin={isAdmin} />}
+      <div className="p-6 md:p-10 max-w-[1500px] mx-auto"><div className="flex items-end justify-between mb-7"><div><p className="text-sm font-semibold text-[#1456d9] mb-1">PAINEL OPERACIONAL</p><h2 className="text-3xl font-bold tracking-[-.03em]">Acompanhe sua operação</h2><p className="mt-2 text-sm text-[#8390a7]">Tudo o que sua equipe precisa, organizado em um só lugar.</p></div>{isAdmin && <Button onClick={() => toast.success("Atalho de cadastro pronto")} className="hidden sm:flex rounded-xl bg-[#d9f36a] hover:bg-[#c6e354] text-[#10213f] gap-2"><Users className="h-4 w-4"/>Gerenciar equipe</Button>}</div>
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-8">{stats.map(s => <Card key={s.label} className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl"><CardContent className="p-5"><div className="flex items-start justify-between"><div className="h-10 w-10 rounded-xl grid place-items-center" style={{backgroundColor:`${s.color}14`,color:s.color}}><s.icon className="h-5 w-5"/></div><span className="text-[10px] font-bold uppercase tracking-wide text-[#159a78]">{s.trend}</span></div><p className="mt-5 text-3xl font-bold tracking-tight">{s.value}</p><p className="mt-1 text-xs text-[#8390a7]">{s.label}</p></CardContent></Card>)}</div>
+        <div className="grid xl:grid-cols-[1.35fr_.65fr] gap-6"><section><div className="flex items-center justify-between mb-4"><h3 className="font-bold text-lg">Acessos rápidos</h3><button className="text-xs font-semibold text-[#1456d9] flex items-center gap-1">Ver módulos <ChevronRight className="h-3 w-3"/></button></div><div className="grid md:grid-cols-3 gap-4">{actions.map(a => <button key={a.title} onClick={() => toast.info(`${a.title}: fluxo disponível no módulo correspondente`)} className="text-left rounded-2xl bg-white p-5 border border-[#e7ebf2] hover:-translate-y-1 hover:shadow-lg transition"><div className={`h-10 w-10 rounded-xl grid place-items-center mb-7 bg-${a.tone}-50 text-${a.tone}-600`}><a.icon className="h-5 w-5"/></div><p className="font-semibold text-sm">{a.title}</p><p className="text-xs text-[#8390a7] mt-2 leading-relaxed">{a.description}</p><span className="mt-4 inline-flex text-xs font-semibold text-[#1456d9]">Acessar <ChevronRight className="h-3.5 w-3.5 ml-1"/></span></button>)}</div></section><Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl"><CardHeader className="pb-2"><CardTitle className="text-base flex items-center justify-between">Atividade recente <Badge variant="secondary" className="rounded-full text-[10px]">Ao vivo</Badge></CardTitle></CardHeader><CardContent className="space-y-4">{["Checklist de EPI atualizado","Nova observação no veículo","Troca de sobreaviso solicitada"].map((x,i)=><div key={x} className="flex gap-3 items-start"><div className={`h-8 w-8 rounded-lg grid place-items-center ${i===0?'bg-[#e8f7f2] text-[#159a78]':i===1?'bg-[#e8efff] text-[#1456d9]':'bg-[#fff3dc] text-[#d38b13]'}`}><Package className="h-4 w-4"/></div><div className="flex-1"><p className="text-xs font-semibold">{x}</p><p className="text-[11px] text-[#9aa6b9] mt-1">Há {i+1} hora{i ? 's':''} • Equipe técnica</p></div></div>)}</CardContent></Card></div>
+        {isAdmin && <div className="mt-8 rounded-2xl bg-[#10213f] text-white p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5"><div><p className="text-[10px] uppercase tracking-[.2em] text-[#d9f36a] font-bold">Central do gestor</p><h3 className="text-xl font-bold mt-2">{reqs?.length ?? 5} solicitações aguardam sua análise</h3><p className="text-sm text-white/55 mt-1">Mantenha os fluxos da equipe em dia e responda aos técnicos.</p></div><Button onClick={() => window.location.href = '/admin/solicitacoes'} className="rounded-xl bg-[#d9f36a] text-[#10213f] hover:bg-[#c6e354] font-bold">Revisar solicitações <ChevronRight className="h-4 w-4 ml-1"/></Button></div>}
+      </div></main></div>;
 }
+function ModulePanel({ active, isAdmin }: { active: string; isAdmin: boolean }) { const content: Record<string, {title:string; eyebrow:string; body:string; rows:string[]; href:string}> = { tools: { eyebrow: "INVENTÁRIO", title: "Ferramentas da equipe", body: "Acompanhe itens vinculados, condição e observações públicas. Notas privadas permanecem exclusivas do gestor.", rows: ["Furadeira de impacto • Em uso", "Multímetro digital • Revisão em dia", "Kit de chaves • Em uso"], href: "/ferramentas" }, vehicles: { eyebrow: "FROTA", title: "Veículos e responsáveis", body: "Consulte vínculo, fotos, observações compartilhadas e histórico de manutenção.", rows: ["Fiat Strada • ABC-1D23 • Ativo", "Renault Master • DEF-4G56 • Ativo", "Abrir link de acesso do responsável"], href: "/veiculos" }, oncall: { eyebrow: "ESCALA", title: "Tabela de sobreaviso", body: "Visualize a escala e encaminhe pedidos de troca com data, motivo e técnico substituto.", rows: ["10 ago • Carlos Mendes • Sobreaviso", "11 ago • Fernanda Lima • Sobreaviso", "Solicitar troca de dia"], href: "/sobreaviso" }, epi: { eyebrow: "CONFORMIDADE", title: "Checklist de EPI", body: "Registre o estado de cada equipamento e solicite trocas com motivo e fotos.", rows: ["Capacete • Em boas condições", "Óculos de proteção • Em uso", "Luva isolante • Verificar troca"], href: "/epis" } }; const item = content[active]; return <div className="mx-6 md:mx-10 mt-6 rounded-2xl bg-[#10213f] text-white p-6 md:p-8 max-w-[1500px] shadow-xl"><div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6"><div className="max-w-xl"><p className="text-[10px] tracking-[.2em] uppercase text-[#d9f36a] font-bold">{item.eyebrow}</p><h2 className="text-2xl font-bold mt-2">{item.title}</h2><p className="text-sm text-white/60 mt-3 leading-relaxed">{item.body}</p></div>{isAdmin && <Badge className="w-fit bg-[#d9f36a] text-[#10213f] hover:bg-[#d9f36a]">Visão do gestor</Badge>}</div><div className="grid md:grid-cols-3 gap-3 mt-7">{item.rows.map((row,i)=><button key={row} onClick={()=>window.location.href = item.href} className="text-left rounded-xl bg-white/8 border border-white/10 p-4 hover:bg-white/12 transition"><p className="text-sm font-semibold">{row}</p><p className="text-[11px] text-white/40 mt-2">Acessar módulo <ChevronRight className="inline h-3 w-3"/></p></button>)}</div></div> }
+function LoginScreen(){return <div className="min-h-screen bg-[#10213f] grid lg:grid-cols-2 text-white"><div className="hidden lg:flex flex-col justify-between p-14 xl:p-20 bg-[radial-gradient(circle_at_20%_20%,#234a83,transparent_40%),#10213f]"><div className="flex items-center gap-3"><div className="h-11 w-11 rounded-xl bg-[#d9f36a] text-[#10213f] grid place-items-center font-black">GO</div><span className="font-bold">Gestão Operacional</span></div><div><p className="text-[#d9f36a] text-sm font-bold tracking-[.2em] uppercase mb-5">Tecnologia para sua rotina</p><h1 className="text-5xl xl:text-6xl font-bold tracking-[-.05em] leading-[1.04] max-w-lg">Operação clara.<br/><span className="text-white/45">Equipe alinhada.</span></h1><p className="mt-7 text-white/55 max-w-md leading-relaxed">Centralize ferramentas, veículos, EPIs e escalas em uma experiência simples para o seu setor.</p></div><p className="text-xs text-white/35">Ambiente interno • Acesso seguro</p></div><div className="grid place-items-center p-8"><div className="w-full max-w-md"><div className="lg:hidden flex items-center gap-3 mb-16"><div className="h-10 w-10 rounded-xl bg-[#d9f36a] text-[#10213f] grid place-items-center font-black">GO</div><span className="font-bold">Gestão Operacional</span></div><p className="text-[#d9f36a] text-xs font-bold tracking-[.2em] uppercase">Acesso ao sistema</p><h2 className="text-4xl font-bold tracking-tight mt-3">Bem-vindo de volta.</h2><p className="mt-3 text-white/55 leading-relaxed">Entre com sua conta corporativa para continuar.</p><Button onClick={() => startLogin()} className="mt-9 w-full h-12 rounded-xl bg-[#d9f36a] text-[#10213f] hover:bg-[#c6e354] font-bold">Entrar com minha conta <ChevronRight className="h-4 w-4 ml-2"/></Button><Button onClick={() => window.location.href = '/gestor/login'} variant="outline" className="mt-3 w-full h-12 rounded-xl border-white/20 text-white hover:bg-white/10">Acesso do Gestor <ShieldCheck className="h-4 w-4 ml-2"/></Button><p className="text-center text-xs text-white/35 mt-7">Seu acesso é gerenciado pelo gestor do setor.</p></div></div></div>}

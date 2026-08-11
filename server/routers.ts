@@ -1,0 +1,524 @@
+import { z } from "zod";
+import { and, desc, eq } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { nanoid } from "nanoid";
+import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import { getSessionCookieOptions } from "./_core/cookies";
+import { systemRouter } from "./_core/systemRouter";
+import { sdk } from "./_core/sdk";
+import { ENV } from "./_core/env";
+import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { getOverview, listTools, listVehicles, listRequests, getDb } from "./db";
+import { verifyAdminPassword } from "./auth";
+import { adminCredentials, tools, vehicles, maintenances, requests, epis, photos, users } from "../drizzle/schema";
+import { onCall } from "../drizzle/schema";
+import { storagePut } from "./storage";
+
+export const appRouter = router({
+  system: systemRouter,
+  auth: router({
+    me: publicProcedure.query(opts => opts.ctx.user),
+    gestorLogin: publicProcedure.input(z.object({
+      email: z.string().email(),
+      password: z.string().min(1),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false as const, message: "Serviço indisponível." };
+
+      const credentials = await db.select().from(adminCredentials)
+        .where(eq(adminCredentials.email, input.email.toLowerCase().trim()))
+        .limit(1);
+      const credential = credentials[0];
+      if (!credential) {
+        return { success: false as const, message: "Email ou senha incorretos." };
+      }
+
+      const isValidPassword = await verifyAdminPassword(input.password, credential.passwordHash);
+      if (!isValidPassword) {
+        return { success: false as const, message: "Email ou senha incorretos." };
+      }
+
+      const account = await db.select({ id: users.id, openId: users.openId, name: users.name, email: users.email, role: users.role })
+        .from(users)
+        .where(eq(users.id, credential.userId))
+        .limit(1);
+      const user = account[0];
+      if (!user || user.role !== "admin") {
+        return { success: false as const, message: "A conta não possui perfil de gestor." };
+      }
+
+      const sessionToken = await sdk.signSession({
+        openId: user.openId,
+        appId: ENV.appId,
+        name: user.name ?? credential.email,
+      }, { expiresInMs: ONE_YEAR_MS });
+      ctx.res.cookie(COOKIE_NAME, sessionToken, {
+        ...getSessionCookieOptions(ctx.req),
+        maxAge: ONE_YEAR_MS,
+      });
+
+      const fullUser = (await db.select().from(users).where(eq(users.id, user.id)).limit(1))[0] ?? user;
+      return { success: true as const, user: fullUser };
+    }),
+    logout: publicProcedure.mutation(({ ctx }) => {
+      ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), maxAge: -1 });
+      return { success: true } as const;
+    }),
+  }),
+
+  dashboard: router({
+    overview: protectedProcedure.query(({ ctx }) => getOverview(ctx.user)),
+  }),
+
+  users: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      if (ctx.user.role === "admin") {
+        return db.select({
+          id: users.id,
+          name: users.name,
+          email: users.email,
+          phone: users.phone,
+          role: users.role,
+          active: users.active,
+          createdAt: users.createdAt,
+          lastSignedIn: users.lastSignedIn,
+        }).from(users).orderBy(users.name);
+      }
+      // Technicians can see basic info of other technicians (for swap selection)
+      return db.select({ id: users.id, name: users.name, role: users.role }).from(users).where(eq(users.active, true)).orderBy(users.name);
+    }),
+    create: adminProcedure.input(z.object({
+      name: z.string().trim().min(2, "Informe o nome completo."),
+      email: z.string().trim().email("Informe um email válido."),
+      phone: z.string().trim().max(40).optional(),
+      role: z.enum(["user", "admin"]).default("user"),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false as const, message: "Banco de dados indisponível." };
+      const email = input.email.toLowerCase();
+      const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+      if (existing[0]) {
+        throw new TRPCError({ code: "CONFLICT", message: "Já existe um usuário com este email." });
+      }
+      const result = await db.insert(users).values({
+        openId: `gestor:${email}:${nanoid(12)}`,
+        name: input.name,
+        email,
+        phone: input.phone || null,
+        role: input.role,
+        active: true,
+        loginMethod: "gestor",
+        lastSignedIn: new Date(),
+      });
+      return { success: true as const, id: Number(result[0].insertId) };
+    }),
+    update: adminProcedure.input(z.object({
+      id: z.number().int().positive(),
+      name: z.string().trim().min(2, "Informe o nome completo.").optional(),
+      email: z.string().trim().email("Informe um email válido.").optional(),
+      phone: z.string().trim().max(40).optional(),
+      role: z.enum(["user", "admin"]).optional(),
+      active: z.boolean().optional(),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false as const, message: "Banco de dados indisponível." };
+      const current = (await db.select().from(users).where(eq(users.id, input.id)).limit(1))[0];
+      if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado." });
+      if (input.id === ctx.user.id && input.active === false) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "O gestor atual não pode desativar a própria conta." });
+      }
+      const email = input.email?.toLowerCase();
+      if (email && email !== current.email) {
+        const duplicate = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+        if (duplicate[0] && duplicate[0].id !== input.id) {
+          throw new TRPCError({ code: "CONFLICT", message: "Já existe um usuário com este email." });
+        }
+      }
+      const { id, ...patch } = input;
+      await db.update(users).set({ ...patch, ...(email ? { email } : {}) }).where(eq(users.id, id));
+      return { success: true as const };
+    }),
+    setActive: adminProcedure.input(z.object({
+      id: z.number().int().positive(),
+      active: z.boolean(),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false as const, message: "Banco de dados indisponível." };
+      if (input.id === ctx.user.id && !input.active) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "O gestor atual não pode desativar a própria conta." });
+      }
+      const result = await db.update(users).set({ active: input.active }).where(eq(users.id, input.id));
+      if (!result[0].affectedRows) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado." });
+      return { success: true as const };
+    }),
+    delete: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false as const, message: "Banco de dados indisponível." };
+      if (input.id === ctx.user.id) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "O gestor atual não pode remover a própria conta." });
+      }
+      const result = await db.update(users).set({ active: false }).where(eq(users.id, input.id));
+      if (!result[0].affectedRows) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado." });
+      return { success: true as const };
+    }),
+  }),
+
+  tools: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const rows = await listTools(ctx.user);
+      if (ctx.user.role === "admin") return rows;
+      return rows.map(r => ({ ...r, privateNote: null }));
+    }),
+    create: adminProcedure.input(z.object({
+      technicianId: z.number(),
+      name: z.string().min(2),
+      serialNumber: z.string().optional(),
+      condition: z.string().optional(),
+      publicNote: z.string().optional(),
+      privateNote: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.insert(tools).values({
+        technicianId: input.technicianId,
+        name: input.name,
+        serialNumber: input.serialNumber ?? null,
+        condition: input.condition ?? "Em uso",
+        publicNote: input.publicNote ?? null,
+        privateNote: input.privateNote ?? null,
+      });
+      return { success: true };
+    }),
+    update: adminProcedure.input(z.object({
+      id: z.number(),
+      name: z.string().min(2).optional(),
+      serialNumber: z.string().optional(),
+      condition: z.string().optional(),
+      publicNote: z.string().optional(),
+      privateNote: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const { id, ...data } = input;
+      await db.update(tools).set(data).where(eq(tools.id, id));
+      return { success: true };
+    }),
+    addObservation: protectedProcedure.input(z.object({
+      id: z.number(),
+      note: z.string().min(1),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const item = (await db.select().from(tools).where(eq(tools.id, input.id)).limit(1))[0];
+      if (!item) throw new Error("NOT_FOUND");
+      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      const existing = item.publicNote ?? "";
+      const updated = existing ? `${existing}\n---\n${ctx.user.name ?? "Técnico"}: ${input.note}` : `${ctx.user.name ?? "Técnico"}: ${input.note}`;
+      await db.update(tools).set({ publicNote: updated }).where(eq(tools.id, input.id));
+      return { success: true };
+    }),
+    delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.delete(tools).where(eq(tools.id, input.id));
+      return { success: true };
+    }),
+  }),
+
+  vehicles: router({
+    list: protectedProcedure.query(({ ctx }) => listVehicles(ctx.user)),
+    create: adminProcedure.input(z.object({
+      technicianId: z.number(),
+      plate: z.string().min(2),
+      model: z.string().min(2),
+      year: z.number().optional(),
+      notes: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const accessToken = nanoid(24);
+      await db.insert(vehicles).values({ ...input, accessToken });
+      return { success: true, accessToken };
+    }),
+    update: adminProcedure.input(z.object({
+      id: z.number(),
+      plate: z.string().optional(),
+      model: z.string().optional(),
+      year: z.number().optional(),
+      technicianId: z.number().optional(),
+      notes: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const { id, ...data } = input;
+      await db.update(vehicles).set(data).where(eq(vehicles.id, id));
+      return { success: true };
+    }),
+    addNote: protectedProcedure.input(z.object({ id: z.number(), note: z.string().min(1) })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const item = (await db.select().from(vehicles).where(eq(vehicles.id, input.id)).limit(1))[0];
+      if (!item) throw new Error("NOT_FOUND");
+      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      const existing = item.notes ?? "";
+      const updated = existing ? `${existing}\n---\n${ctx.user.name ?? "Usuário"}: ${input.note}` : `${ctx.user.name ?? "Usuário"}: ${input.note}`;
+      await db.update(vehicles).set({ notes: updated }).where(eq(vehicles.id, input.id));
+      return { success: true };
+    }),
+    delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.delete(vehicles).where(eq(vehicles.id, input.id));
+      return { success: true };
+    }),
+    getPhotos: protectedProcedure.input(z.object({ vehicleId: z.number() })).query(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      // Validate ownership for technicians
+      if (ctx.user.role !== "admin") {
+        const v = (await db.select().from(vehicles).where(eq(vehicles.id, input.vehicleId)).limit(1))[0];
+        if (!v || v.technicianId !== ctx.user.id) return [];
+      }
+      const { and: andOp } = await import("drizzle-orm");
+      return db.select().from(photos).where(andOp(eq(photos.entityType, "vehicle"), eq(photos.entityId, input.vehicleId))).orderBy(desc(photos.createdAt));
+    }),
+    maintenances: protectedProcedure.input(z.object({ vehicleId: z.number() })).query(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      if (ctx.user.role !== "admin") {
+        const v = (await db.select().from(vehicles).where(eq(vehicles.id, input.vehicleId)).limit(1))[0];
+        if (!v || v.technicianId !== ctx.user.id) return [];
+      }
+      return db.select().from(maintenances).where(eq(maintenances.vehicleId, input.vehicleId)).orderBy(desc(maintenances.createdAt));
+    }),
+    createMaintenance: protectedProcedure.input(z.object({
+      vehicleId: z.number(),
+      requestNote: z.string().min(2),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      // Validate ownership
+      if (ctx.user.role !== "admin") {
+        const v = (await db.select().from(vehicles).where(eq(vehicles.id, input.vehicleId)).limit(1))[0];
+        if (!v || v.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      }
+      await db.insert(maintenances).values({ vehicleId: input.vehicleId, technicianId: ctx.user.id, requestNote: input.requestNote });
+      return { success: true };
+    }),
+    scheduleMaintenance: adminProcedure.input(z.object({
+      id: z.number(),
+      scheduledAt: z.string(),
+      location: z.string().optional(),
+      serviceDescription: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.update(maintenances).set({ status: "scheduled", scheduledAt: new Date(input.scheduledAt), location: input.location, serviceDescription: input.serviceDescription }).where(eq(maintenances.id, input.id));
+      return { success: true };
+    }),
+    completeMaintenance: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.update(maintenances).set({ status: "completed" }).where(eq(maintenances.id, input.id));
+      return { success: true };
+    }),
+    rejectMaintenance: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.update(maintenances).set({ status: "rejected" }).where(eq(maintenances.id, input.id));
+      return { success: true };
+    }),
+    reviewMaintenance: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.update(maintenances).set({ status: "review" }).where(eq(maintenances.id, input.id));
+      return { success: true };
+    }),
+  }),
+
+  onCall: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      if (ctx.user.role === "admin") {
+        return db.select().from(onCall).orderBy(desc(onCall.day));
+      }
+      return db.select().from(onCall).where(eq(onCall.technicianId, ctx.user.id)).orderBy(desc(onCall.day));
+    }),
+    create: adminProcedure.input(z.object({
+      technicianId: z.number(),
+      day: z.string(),
+      shift: z.string().optional(),
+      notes: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.insert(onCall).values({ technicianId: input.technicianId, day: new Date(input.day), shift: input.shift ?? "Sobreaviso", notes: input.notes ?? null });
+      return { success: true };
+    }),
+    update: adminProcedure.input(z.object({
+      id: z.number(),
+      technicianId: z.number().optional(),
+      day: z.string().optional(),
+      shift: z.string().optional(),
+      notes: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const { id, day, ...rest } = input;
+      const updateData: Record<string, unknown> = { ...rest };
+      if (day) updateData.day = new Date(day);
+      await db.update(onCall).set(updateData).where(eq(onCall.id, id));
+      return { success: true };
+    }),
+    delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.delete(onCall).where(eq(onCall.id, input.id));
+      return { success: true };
+    }),
+    addNote: protectedProcedure.input(z.object({ id: z.number(), note: z.string().min(1) })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const item = (await db.select().from(onCall).where(eq(onCall.id, input.id)).limit(1))[0];
+      if (!item) throw new Error("NOT_FOUND");
+      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      const existing = item.notes ?? "";
+      const updated = existing ? `${existing}\n---\n${ctx.user.name ?? "Técnico"}: ${input.note}` : `${ctx.user.name ?? "Técnico"}: ${input.note}`;
+      await db.update(onCall).set({ notes: updated }).where(eq(onCall.id, input.id));
+      return { success: true };
+    }),
+    requestSwap: protectedProcedure.input(z.object({
+      onCallId: z.number(),
+      reason: z.string().min(2),
+      targetDate: z.string(),
+      swapWithTechnicianId: z.number(),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      // Validate ownership
+      const item = (await db.select().from(onCall).where(eq(onCall.id, input.onCallId)).limit(1))[0];
+      if (!item) throw new Error("NOT_FOUND");
+      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      await db.insert(requests).values({
+        type: "oncall",
+        technicianId: ctx.user.id,
+        reason: input.reason,
+        targetDate: new Date(input.targetDate),
+        swapWithTechnicianId: input.swapWithTechnicianId,
+      });
+      return { success: true };
+    }),
+    swapRequests: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      if (ctx.user.role === "admin") {
+        return db.select().from(requests).where(eq(requests.type, "oncall")).orderBy(desc(requests.createdAt));
+      }
+      return db.select().from(requests).where(and(eq(requests.type, "oncall"), eq(requests.technicianId, ctx.user.id))).orderBy(desc(requests.createdAt));
+    }),
+  }),
+
+  epis: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(epis).where(ctx.user.role === "admin" ? undefined : eq(epis.technicianId, ctx.user.id)).orderBy(desc(epis.createdAt));
+    }),
+    create: adminProcedure.input(z.object({
+      technicianId: z.number(),
+      name: z.string().min(2),
+      status: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.insert(epis).values({
+        technicianId: input.technicianId,
+        name: input.name,
+        status: input.status ?? "Em uso",
+        note: null,
+      });
+      return { success: true };
+    }),
+    update: protectedProcedure.input(z.object({ id: z.number(), note: z.string().optional(), status: z.string().optional() })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const item = (await db.select().from(epis).where(eq(epis.id, input.id)).limit(1))[0];
+      if (!item) throw new Error("NOT_FOUND");
+      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      await db.update(epis).set({ note: input.note, status: input.status }).where(eq(epis.id, input.id));
+      return { success: true };
+    }),
+    delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.delete(epis).where(eq(epis.id, input.id));
+      return { success: true };
+    }),
+    requestSwap: protectedProcedure.input(z.object({
+      epiId: z.number(),
+      reason: z.string().min(2),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const item = (await db.select().from(epis).where(eq(epis.id, input.epiId)).limit(1))[0];
+      if (!item) throw new Error("NOT_FOUND");
+      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      await db.insert(requests).values({
+        type: "epi",
+        technicianId: ctx.user.id,
+        reason: input.reason,
+      });
+      return { success: true };
+    }),
+  }),
+
+  requests: router({
+    list: protectedProcedure.query(({ ctx }) => listRequests(ctx.user)),
+    create: protectedProcedure.input(z.object({
+      type: z.enum(["oncall", "epi", "maintenance"]),
+      reason: z.string().min(2),
+      targetDate: z.date().optional(),
+      swapWithTechnicianId: z.number().optional(),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.insert(requests).values({ ...input, technicianId: ctx.user.id });
+      return { success: true };
+    }),
+    updateStatus: adminProcedure.input(z.object({
+      id: z.number(),
+      status: z.enum(["approved", "rejected", "review"]),
+      responseNote: z.string().optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      await db.update(requests).set({ status: input.status, responseNote: input.responseNote }).where(eq(requests.id, input.id));
+      return { success: true };
+    }),
+  }),
+
+  photos: router({
+    upload: protectedProcedure.input(z.object({
+      entityType: z.string(),
+      entityId: z.number(),
+      fileName: z.string(),
+      mimeType: z.string(),
+      base64: z.string(),
+    })).mutation(async ({ input, ctx }) => {
+      const buffer = Buffer.from(input.base64, "base64");
+      const result = await storagePut(`${ctx.user.id}/${input.entityType}/${Date.now()}-${input.fileName}`, buffer, input.mimeType);
+      const db = await getDb();
+      if (db) await db.insert(photos).values({ entityType: input.entityType, entityId: input.entityId, url: result.url, fileKey: result.key });
+      return { success: true, url: result.url };
+    }),
+    list: protectedProcedure.input(z.object({ entityType: z.string(), entityId: z.number() })).query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(photos).where(eq(photos.entityId, input.entityId)).orderBy(desc(photos.createdAt));
+    }),
+  }),
+});
+export type AppRouter = typeof appRouter;

@@ -1,0 +1,345 @@
+import { useAuth } from "@/_core/hooks/useAuth";
+import { ProtectedAdminRoute } from "@/components/ProtectedAdminRoute";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
+import { ChevronLeft, CheckCircle2, XCircle, Clock, Eye } from "lucide-react";
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export default function AdminRequests() {
+  return (
+    <ProtectedAdminRoute>
+      <AdminRequestsContent />
+    </ProtectedAdminRoute>
+  );
+}
+
+function AdminRequestsContent() {
+  const { user } = useAuth();
+  const [, setLocation] = useLocation();
+  const [responseNote, setResponseNote] = useState("");
+  const [selectedRequest, setSelectedRequest] = useState<any>(null);
+
+  const { data: requests = [], refetch: refetchRequests } = trpc.requests.list.useQuery();
+  const { data: maintenances = [], refetch: refetchMaintenances } = trpc.vehicles.maintenances.useQuery({ vehicleId: 0 });
+  const updateStatusMutation = trpc.requests.updateStatus.useMutation({
+    onSuccess: () => {
+      toast.success("Status atualizado");
+      setResponseNote("");
+      setSelectedRequest(null);
+      refetchRequests();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const getTypeLabel = (type: string) => {
+    switch (type) {
+      case "oncall":
+        return "Troca de Sobreaviso";
+      case "epi":
+        return "Troca de EPI";
+      case "maintenance":
+        return "Manutenção";
+      default:
+        return type;
+    }
+  };
+
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case "oncall":
+        return "bg-amber-100 text-amber-800";
+      case "epi":
+        return "bg-green-100 text-green-800";
+      case "maintenance":
+        return "bg-blue-100 text-blue-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "pending":
+        return "bg-yellow-100 text-yellow-800";
+      case "approved":
+        return "bg-green-100 text-green-800";
+      case "rejected":
+        return "bg-red-100 text-red-800";
+      case "review":
+        return "bg-blue-100 text-blue-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case "pending":
+        return "Pendente";
+      case "approved":
+        return "Aprovada";
+      case "rejected":
+        return "Recusada";
+      case "review":
+        return "Em análise";
+      default:
+        return status;
+    }
+  };
+
+  const pendingRequests = requests.filter((r: any) => r.status === "pending");
+  const reviewRequests = requests.filter((r: any) => r.status === "review");
+  const completedRequests = requests.filter((r: any) => r.status === "approved" || r.status === "rejected");
+  
+  const pendingMaintenances = maintenances.filter((m: any) => m.status === "pending");
+  const reviewMaintenances = maintenances.filter((m: any) => m.status === "review");
+  const completedMaintenances = maintenances.filter((m: any) => m.status === "completed" || m.status === "rejected");
+
+  const RequestCard = ({ req }: { req: any }) => (
+    <Card className="border-0 shadow-[0_4px_12px_rgba(26,48,86,.08)] rounded-xl overflow-hidden hover:shadow-lg transition">
+      <CardContent className="p-4">
+        <div className="flex items-start justify-between mb-3">
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-2">
+              <Badge className={getTypeColor(req.type)}>{getTypeLabel(req.type)}</Badge>
+              <Badge className={getStatusColor(req.status)}>{getStatusLabel(req.status)}</Badge>
+            </div>
+            <p className="font-semibold text-sm text-[#17243c]">{req.reason}</p>
+            <p className="text-xs text-[#8390a7] mt-1">Técnico ID: {req.technicianId}</p>
+          </div>
+        </div>
+
+        {req.responseNote && (
+          <div className="bg-[#f5f7fb] p-3 rounded-lg mb-3 border-l-2 border-[#1456d9]">
+            <p className="text-xs font-semibold text-[#8390a7] mb-1">Resposta:</p>
+            <p className="text-xs text-[#17243c]">{req.responseNote}</p>
+          </div>
+        )}
+
+        {req.status === "pending" && (
+          <div className="flex gap-2 pt-3 border-t border-[#e7ebf2]">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  size="sm"
+                  className="flex-1 h-8 text-xs bg-green-600 hover:bg-green-700"
+                  onClick={() => setSelectedRequest(req)}
+                >
+                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                  Aprovar
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Aprovar solicitação</DialogTitle>
+                  <DialogDescription>Adicione uma mensagem de resposta (opcional).</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="response">Mensagem de resposta</Label>
+                    <Textarea
+                      id="response"
+                      placeholder="Solicitação aprovada..."
+                      value={responseNote}
+                      onChange={(e) => setResponseNote(e.target.value)}
+                      className="min-h-[80px]"
+                    />
+                  </div>
+                  <Button
+                    onClick={() =>
+                      updateStatusMutation.mutate({
+                        id: req.id,
+                        status: "approved",
+                        responseNote: responseNote || undefined,
+                      })
+                    }
+                    disabled={updateStatusMutation.isPending}
+                    className="w-full bg-green-600 hover:bg-green-700"
+                  >
+                    {updateStatusMutation.isPending ? "Processando..." : "Aprovar"}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            <Button
+              size="sm"
+              className="flex-1 h-8 text-xs bg-red-600 hover:bg-red-700"
+              onClick={() =>
+                updateStatusMutation.mutate({
+                  id: req.id,
+                  status: "rejected",
+                  responseNote: "Solicitação recusada pelo gestor.",
+                })
+              }
+              disabled={updateStatusMutation.isPending}
+            >
+              <XCircle className="h-3 w-3 mr-1" />
+              Recusar
+            </Button>
+
+            <Button
+              size="sm"
+              className="flex-1 h-8 text-xs bg-blue-600 hover:bg-blue-700"
+              onClick={() =>
+                updateStatusMutation.mutate({
+                  id: req.id,
+                  status: "review",
+                  responseNote: "Solicitação em análise.",
+                })
+              }
+              disabled={updateStatusMutation.isPending}
+            >
+              <Clock className="h-3 w-3 mr-1" />
+              Analisar
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#f5f7fb] p-6 md:p-10">
+      <div className="max-w-[1500px] mx-auto">
+        {/* Header */}
+        <div className="flex items-center gap-4 mb-8">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setLocation("/")}
+            className="rounded-lg"
+          >
+            <ChevronLeft className="h-4 w-4 mr-2" />
+            Voltar
+          </Button>
+          <div>
+            <p className="text-sm font-semibold text-[#1456d9] mb-1">CENTRAL DO GESTOR</p>
+            <h1 className="text-3xl font-bold tracking-[-.03em]">Revisar Solicitações</h1>
+            <p className="mt-2 text-sm text-[#8390a7]">Gerencie todas as solicitações de troca, EPIs e manutenção.</p>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div className="grid md:grid-cols-3 gap-4 mb-8">
+          <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs text-[#8390a7] font-semibold mb-2">PENDENTES</p>
+                  <p className="text-3xl font-bold text-[#17243c]">{pendingRequests.length}</p>
+                </div>
+                <div className="h-10 w-10 rounded-xl bg-yellow-100 text-yellow-600 grid place-items-center">
+                  <Clock className="h-5 w-5" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs text-[#8390a7] font-semibold mb-2">EM ANÁLISE</p>
+                  <p className="text-3xl font-bold text-[#17243c]">{reviewRequests.length}</p>
+                </div>
+                <div className="h-10 w-10 rounded-xl bg-blue-100 text-blue-600 grid place-items-center">
+                  <Eye className="h-5 w-5" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs text-[#8390a7] font-semibold mb-2">CONCLUÍDAS</p>
+                  <p className="text-3xl font-bold text-[#17243c]">{completedRequests.length}</p>
+                </div>
+                <div className="h-10 w-10 rounded-xl bg-green-100 text-green-600 grid place-items-center">
+                  <CheckCircle2 className="h-5 w-5" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Tabs */}
+        <Tabs defaultValue="pending" className="space-y-4">
+          <TabsList className="grid w-full max-w-md grid-cols-3 bg-[#e7ebf2]">
+            <TabsTrigger value="pending" className="rounded-lg">
+              Pendentes ({pendingRequests.length})
+            </TabsTrigger>
+            <TabsTrigger value="review" className="rounded-lg">
+              Em análise ({reviewRequests.length})
+            </TabsTrigger>
+            <TabsTrigger value="completed" className="rounded-lg">
+              Concluídas ({completedRequests.length})
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="pending" className="space-y-3">
+            {pendingRequests.length === 0 ? (
+              <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
+                <CardContent className="p-12 text-center">
+                  <CheckCircle2 className="h-12 w-12 text-green-600 mx-auto mb-4" />
+                  <p className="text-[#8390a7] font-semibold">Nenhuma solicitação pendente</p>
+                  <p className="text-xs text-[#8390a7] mt-1">Nenhuma solicitação de troca pendente!</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {pendingRequests.map((req: any) => (
+                  <RequestCard key={req.id} req={req} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="review" className="space-y-3">
+            {reviewRequests.length === 0 ? (
+              <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
+                <CardContent className="p-12 text-center">
+                  <Eye className="h-12 w-12 text-blue-600 mx-auto mb-4" />
+                  <p className="text-[#8390a7] font-semibold">Nenhuma solicitação em análise</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {reviewRequests.map((req: any) => (
+                  <RequestCard key={req.id} req={req} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="completed" className="space-y-3">
+            {completedRequests.length === 0 ? (
+              <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
+                <CardContent className="p-12 text-center">
+                  <CheckCircle2 className="h-12 w-12 text-green-600 mx-auto mb-4" />
+                  <p className="text-[#8390a7] font-semibold">Nenhuma solicitação concluída</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {completedRequests.map((req: any) => (
+                  <RequestCard key={req.id} req={req} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+}

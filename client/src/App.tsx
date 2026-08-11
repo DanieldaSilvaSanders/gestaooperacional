@@ -4,15 +4,30 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { useAuth } from "@/_core/hooks/useAuth";
 import Home from "./pages/Home";
-
+import Tools from "./pages/Tools";
+import Vehicles from "./pages/Vehicles";
+import OnCall from "./pages/OnCall";
+import EPIs from "./pages/EPIs";
+import AdminUsers from "./pages/AdminUsers";
+import AdminRequests from "./pages/AdminRequests";
+import VehiclePublicAccess from "./pages/VehiclePublicAccess";
+import GestorLogin from "./pages/GestorLogin";
 
 function Router() {
   return (
     <Switch>
+      <Route path={"/gestor/login"} component={GestorLogin} />
       <Route path={"/"} component={Home} />
+      <Route path={"/ferramentas"} component={Tools} />
+      <Route path={"/veiculos"} component={Vehicles} />
+      <Route path={"/sobreaviso"} component={OnCall} />
+      <Route path={"/epis"} component={EPIs} />
+      <Route path={"/admin/usuarios"} component={AdminUsers} />
+      <Route path={"/admin/solicitacoes"} component={AdminRequests} />
+      <Route path={"/veiculo/acesso"} component={VehiclePublicAccess} />
       <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,0 +1,420 @@
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { trpc } from "@/lib/trpc";
+import { Badge } from "@/components/ui/badge";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
+import { ChevronRight, Plus, Trash2, AlertCircle, CheckCircle2, Clock, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+
+export default function EPIs() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const { data: epis = [], refetch: refetchEpis } = trpc.epis.list.useQuery();
+  const { data: users = [] } = trpc.users.list.useQuery();
+  const { data: requests = [] } = trpc.requests.list.useQuery();
+
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [showSwapDialog, setShowSwapDialog] = useState(false);
+  const [selectedEpi, setSelectedEpi] = useState<any>(null);
+  const [selectedTechnicianId, setSelectedTechnicianId] = useState<string>("");
+  const [formData, setFormData] = useState({ name: "", status: "Em uso" });
+  const [swapReason, setSwapReason] = useState("");
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+
+  const createEpiMutation = trpc.epis.create.useMutation({
+    onSuccess: () => {
+      toast.success("EPI cadastrado com sucesso");
+      setShowCreateDialog(false);
+      setFormData({ name: "", status: "Em uso" });
+      setSelectedTechnicianId("");
+      refetchEpis();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const updateEpiMutation = trpc.epis.update.useMutation({
+    onSuccess: () => {
+      toast.success("EPI atualizado com sucesso");
+      refetchEpis();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const deleteEpiMutation = trpc.epis.delete.useMutation({
+    onSuccess: () => {
+      toast.success("EPI removido com sucesso");
+      setDeleteId(null);
+      refetchEpis();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const updateStatusMutation = trpc.requests.updateStatus.useMutation({
+    onSuccess: () => {
+      toast.success("Status atualizado");
+      refetchEpis();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const requestSwapMutation = trpc.epis.requestSwap.useMutation({
+    onSuccess: () => {
+      toast.success("Solicitação de troca enviada");
+      setShowSwapDialog(false);
+      setSwapReason("");
+      setSelectedEpi(null);
+      refetchEpis();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const handleCreateEpi = () => {
+    if (!formData.name || !selectedTechnicianId) {
+      toast.error("Preencha todos os campos");
+      return;
+    }
+    createEpiMutation.mutate({
+      technicianId: parseInt(selectedTechnicianId),
+      name: formData.name,
+      status: formData.status,
+    });
+  };
+
+  const handleRequestSwap = () => {
+    if (!swapReason) {
+      toast.error("Informe o motivo da troca");
+      return;
+    }
+    requestSwapMutation.mutate({
+      epiId: selectedEpi.id,
+      reason: swapReason,
+    });
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "Em uso":
+        return "bg-green-100 text-green-800";
+      case "Revisão":
+        return "bg-yellow-100 text-yellow-800";
+      case "Danificado":
+        return "bg-red-100 text-red-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "Em uso":
+        return <CheckCircle2 className="h-4 w-4" />;
+      case "Revisão":
+        return <Clock className="h-4 w-4" />;
+      case "Danificado":
+        return <AlertCircle className="h-4 w-4" />;
+      default:
+        return <ShieldCheck className="h-4 w-4" />;
+    }
+  };
+
+  const getRequestStatus = (status: string) => {
+    switch (status) {
+      case "pending":
+        return { label: "Pendente", color: "bg-yellow-100 text-yellow-800" };
+      case "approved":
+        return { label: "Aprovada", color: "bg-green-100 text-green-800" };
+      case "rejected":
+        return { label: "Recusada", color: "bg-red-100 text-red-800" };
+      case "review":
+        return { label: "Em análise", color: "bg-blue-100 text-blue-800" };
+      default:
+        return { label: status, color: "bg-gray-100 text-gray-800" };
+    }
+  };
+
+  const epiRequests = requests.filter((r: any) => r.type === "epi");
+
+  return (
+    <div className="min-h-screen bg-[#f5f7fb] p-6 md:p-10">
+      <div className="max-w-[1500px] mx-auto">
+        {/* Header */}
+        <div className="flex items-end justify-between mb-8">
+          <div>
+            <p className="text-sm font-semibold text-[#1456d9] mb-1">CONFORMIDADE</p>
+            <h1 className="text-3xl font-bold tracking-[-.03em]">Checklist de EPIs</h1>
+            <p className="mt-2 text-sm text-[#8390a7]">Gerencie equipamentos de proteção individual e solicitações de troca.</p>
+          </div>
+          {isAdmin && (
+            <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+              <DialogTrigger asChild>
+                <Button className="rounded-xl bg-[#d9f36a] hover:bg-[#c6e354] text-[#10213f] gap-2">
+                  <Plus className="h-4 w-4" />
+                  Novo EPI
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Cadastrar novo EPI</DialogTitle>
+                  <DialogDescription>Adicione um novo equipamento de proteção à equipe.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="technician">Técnico</Label>
+                    <Select value={selectedTechnicianId} onValueChange={setSelectedTechnicianId}>
+                      <SelectTrigger id="technician">
+                        <SelectValue placeholder="Selecione um técnico" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {users
+                          .filter((u: any) => u.role === "user")
+                          .map((u: any) => (
+                            <SelectItem key={u.id} value={u.id.toString()}>
+                              {u.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="name">Nome do EPI</Label>
+                    <Input
+                      id="name"
+                      placeholder="Ex: Capacete de proteção"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="status">Status</Label>
+                    <Select value={formData.status} onValueChange={(val) => setFormData({ ...formData, status: val })}>
+                      <SelectTrigger id="status">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Em uso">Em uso</SelectItem>
+                        <SelectItem value="Revisão">Revisão</SelectItem>
+                        <SelectItem value="Danificado">Danificado</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button
+                    onClick={handleCreateEpi}
+                    disabled={createEpiMutation.isPending}
+                    className="w-full bg-[#1456d9] hover:bg-[#0d3fa0]"
+                  >
+                    {createEpiMutation.isPending ? "Cadastrando..." : "Cadastrar EPI"}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+
+        {/* EPIs Grid */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+          {epis.map((epi: any) => (
+            <Card key={epi.id} className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden hover:shadow-lg transition">
+              <CardHeader className="pb-3">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <CardTitle className="text-base">{epi.name}</CardTitle>
+                    <p className="text-xs text-[#8390a7] mt-1">Técnico: {epi.technicianId}</p>
+                  </div>
+                  {isAdmin && (
+                    <AlertDialog>
+                      <button
+                        onClick={() => setDeleteId(epi.id)}
+                        className="p-2 hover:bg-red-50 rounded-lg text-red-600 transition"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                      {deleteId === epi.id && (
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Remover EPI</AlertDialogTitle>
+                            <AlertDialogDescription>Tem certeza que deseja remover este EPI?</AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <div className="flex gap-3">
+                            <AlertDialogCancel onClick={() => setDeleteId(null)}>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => deleteEpiMutation.mutate({ id: epi.id })}
+                              className="bg-red-600 hover:bg-red-700"
+                            >
+                              Remover
+                            </AlertDialogAction>
+                          </div>
+                        </AlertDialogContent>
+                      )}
+                    </AlertDialog>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className={`p-2 rounded-lg ${getStatusColor(epi.status)}`}>
+                    {getStatusIcon(epi.status)}
+                  </div>
+                  <Badge className={getStatusColor(epi.status)}>{epi.status}</Badge>
+                </div>
+                {epi.note && (
+                  <div className="bg-[#f5f7fb] p-3 rounded-lg">
+                    <p className="text-xs text-[#8390a7] font-semibold mb-1">Observação:</p>
+                    <p className="text-sm text-[#17243c]">{epi.note}</p>
+                  </div>
+                )}
+                <div className="space-y-2 pt-2 border-t border-[#e7ebf2]">
+                  {!isAdmin && (
+                    <>
+                      <Dialog open={showSwapDialog && selectedEpi?.id === epi.id} onOpenChange={(open) => {
+                        if (open) {
+                          setSelectedEpi(epi);
+                          setShowSwapDialog(true);
+                        } else {
+                          setShowSwapDialog(false);
+                          setSelectedEpi(null);
+                        }
+                      }}>
+                        <DialogTrigger asChild>
+                          <Button variant="outline" className="w-full text-xs h-8">
+                            Solicitar troca
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-md">
+                          <DialogHeader>
+                            <DialogTitle>Solicitar troca de EPI</DialogTitle>
+                            <DialogDescription>Informe o motivo da solicitação.</DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <div>
+                              <Label htmlFor="reason">Motivo</Label>
+                              <Textarea
+                                id="reason"
+                                placeholder="Descreva o motivo da troca..."
+                                value={swapReason}
+                                onChange={(e) => setSwapReason(e.target.value)}
+                                className="min-h-[100px]"
+                              />
+                            </div>
+                            <Button
+                              onClick={handleRequestSwap}
+                              disabled={requestSwapMutation.isPending}
+                              className="w-full bg-[#1456d9] hover:bg-[#0d3fa0]"
+                            >
+                              {requestSwapMutation.isPending ? "Enviando..." : "Enviar solicitação"}
+                            </Button>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                      <Button
+                        variant="outline"
+                        className="w-full text-xs h-8"
+                        onClick={() => {
+                          const newNote = prompt("Adicione uma observação:", epi.note || "");
+                          if (newNote !== null) {
+                            updateEpiMutation.mutate({
+                              id: epi.id,
+                              note: newNote,
+                            });
+                          }
+                        }}
+                      >
+                        Adicionar observação
+                      </Button>
+                    </>
+                  )}
+                  {isAdmin && (
+                    <Button
+                      variant="outline"
+                      className="w-full text-xs h-8"
+                      onClick={() => {
+                        const newStatus = prompt("Novo status (Em uso/Revisão/Danificado):", epi.status);
+                        if (newStatus) {
+                          updateEpiMutation.mutate({
+                            id: epi.id,
+                            status: newStatus,
+                          });
+                        }
+                      }}
+                    >
+                      Editar status
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Swap Requests Section */}
+        {isAdmin && epiRequests.length > 0 && (
+          <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
+            <CardHeader>
+              <CardTitle className="text-lg">Solicitações de troca de EPI</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {epiRequests.map((req: any) => {
+                  const status = getRequestStatus(req.status);
+                  return (
+                    <div key={req.id} className="flex items-start justify-between p-4 bg-[#f5f7fb] rounded-lg border border-[#e7ebf2]">
+                      <div className="flex-1">
+                        <p className="font-semibold text-sm">{req.reason}</p>
+                        <p className="text-xs text-[#8390a7] mt-1">Técnico ID: {req.technicianId}</p>
+                        {req.responseNote && (
+                          <p className="text-xs text-[#17243c] mt-2 bg-white p-2 rounded border-l-2 border-[#1456d9]">
+                            <span className="font-semibold">Resposta:</span> {req.responseNote}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Badge className={status.color}>{status.label}</Badge>
+                        {req.status === "pending" && (
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              className="h-8 text-xs bg-green-600 hover:bg-green-700"
+                              onClick={() =>
+                                updateStatusMutation.mutate({ id: req.id, status: "approved" })
+                              }
+                            >
+                              Aprovar
+                            </Button>
+                            <Button
+                              size="sm"
+                              className="h-8 text-xs bg-red-600 hover:bg-red-700"
+                              onClick={() =>
+                                updateStatusMutation.mutate({ id: req.id, status: "rejected" })
+                              }
+                            >
+                              Recusar
+                            </Button>
+                            <Button
+                              size="sm"
+                              className="h-8 text-xs bg-blue-600 hover:bg-blue-700"
+                              onClick={() =>
+                                updateStatusMutation.mutate({ id: req.id, status: "review" })
+                              }
+                            >
+                              Analisar
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
