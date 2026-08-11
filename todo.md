@@ -183,3 +183,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Atualizar o frontend AdminRequests.tsx com barra de busca por texto, seletor de técnico/usuário, intervalo de datas (startDate/endDate) e filtros rápidos de status
 - [x] Cobrir os novos filtros de solicitações com testes automatizados em vitest
 - [x] Validar a busca e filtros avançados no navegador e salvar checkpoint final
+
+## Relação por Técnico e Gestão de Vínculos Exclusivos
+- [x] Criar aba ou página dedicada de inventário por técnico exibindo ferramentas, EPIs e veículos vinculados
+- [x] Adicionar suporte a vínculo de técnico em veículos, ferramentas e EPIs no backend e frontend
+- [x] Ocultar itens já vinculados a algum técnico das listas de disponíveis/livres para alocação
+- [x] Cobrir os novos fluxos de vínculo com testes automatizados em vitest
+- [x] Validar a nova aba e os vínculos no navegador e salvar checkpoint final

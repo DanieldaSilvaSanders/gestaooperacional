@@ -16,6 +16,7 @@ const modules = [
   { key: "vehicles", label: "Veículos", icon: CarFront, href: "/veiculos" },
   { key: "oncall", label: "Sobreaviso", icon: CalendarDays, href: "/sobreaviso" },
   { key: "epi", label: "Checklist de EPI", icon: ShieldCheck, href: "/epis" },
+  { key: "technician-relation", label: "Relação por Técnico", icon: UserRound, href: "/tecnicos-relacao" },
 ];
 const actions = [
   { title: "Nova solicitação", description: "Abra um pedido de manutenção, troca de EPI ou sobreaviso.", icon: ClipboardCheck, tone: "amber" },

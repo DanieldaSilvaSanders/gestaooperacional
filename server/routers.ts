@@ -203,6 +203,7 @@ export const appRouter = router({
     }),
     update: adminProcedure.input(z.object({
       id: z.number(),
+      technicianId: z.number().optional(),
       name: z.string().min(2).optional(),
       serialNumber: z.string().optional(),
       condition: z.string().optional(),
@@ -501,13 +502,14 @@ export const appRouter = router({
       });
       return { success: true };
     }),
-    update: protectedProcedure.input(z.object({ id: z.number(), note: z.string().optional(), status: z.string().optional() })).mutation(async ({ input, ctx }) => {
+    update: protectedProcedure.input(z.object({ id: z.number(), technicianId: z.number().optional(), note: z.string().optional(), status: z.string().optional() })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const item = (await db.select().from(epis).where(eq(epis.id, input.id)).limit(1))[0];
       if (!item) throw new Error("NOT_FOUND");
       if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
-      await db.update(epis).set({ note: input.note, status: input.status }).where(eq(epis.id, input.id));
+      const { id, ...data } = input;
+      await db.update(epis).set(data).where(eq(epis.id, id));
       return { success: true };
     }),
     delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {

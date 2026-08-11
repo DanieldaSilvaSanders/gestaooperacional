@@ -14,6 +14,7 @@ const EPIs = lazy(() => import("./pages/EPIs"));
 const AdminUsers = lazy(() => import("./pages/AdminUsers"));
 const AdminRequests = lazy(() => import("./pages/AdminRequests"));
 const VehiclePublicAccess = lazy(() => import("./pages/VehiclePublicAccess"));
+const TechnicianRelation = lazy(() => import("./pages/TechnicianRelation"));
 const GestorLogin = lazy(() => import("./pages/GestorLogin"));
 
 function Router() {
@@ -26,6 +27,7 @@ function Router() {
       <Route path={"/veiculos"} component={Vehicles} />
       <Route path={"/sobreaviso"} component={OnCall} />
       <Route path={"/epis"} component={EPIs} />
+      <Route path={"/tecnicos-relacao"} component={TechnicianRelation} />
       <Route path={"/admin/usuarios"} component={AdminUsers} />
       <Route path={"/admin/solicitacoes"} component={AdminRequests} />
       <Route path={"/veiculo/acesso"} component={VehiclePublicAccess} />

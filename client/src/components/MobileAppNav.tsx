@@ -1,4 +1,4 @@
-import { BarChart3, CarFront, CalendarDays, Menu, ShieldCheck, Users, Wrench, X } from "lucide-react";
+import { BarChart3, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Menu, X, Users } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 
@@ -8,6 +8,7 @@ const modules = [
   { label: "Veículos", href: "/veiculos", icon: CarFront },
   { label: "Sobreaviso", href: "/sobreaviso", icon: CalendarDays },
   { label: "Checklist de EPI", href: "/epis", icon: ShieldCheck },
+  { label: "Relação por Técnico", href: "/tecnicos-relacao", icon: UserRound },
 ];
 
 export function MobileAppNav() {

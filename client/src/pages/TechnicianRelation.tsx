@@ -1,0 +1,276 @@
+import { useState } from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
+import { MobileAppNav } from "@/components/MobileAppNav";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+import { ChevronLeft, UserRound, Wrench, CarFront, ShieldCheck, Link2, Unlink } from "lucide-react";
+
+export default function TechnicianRelation() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const utils = trpc.useUtils();
+
+  const { data: usersList = [] } = trpc.users.list.useQuery();
+  const { data: toolsList = [] } = trpc.tools.list.useQuery();
+  const { data: vehiclesList = [] } = trpc.vehicles.list.useQuery();
+  const { data: episList = [] } = trpc.epis.list.useQuery();
+
+  const updateToolMut = trpc.tools.update.useMutation({
+    onSuccess: () => {
+      utils.tools.list.invalidate();
+      toast.success("Vínculo da ferramenta atualizado");
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const updateVehicleMut = trpc.vehicles.update.useMutation({
+    onSuccess: () => {
+      utils.vehicles.list.invalidate();
+      toast.success("Vínculo do veículo atualizado");
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const updateEpiMut = trpc.epis.update.useMutation({
+    onSuccess: () => {
+      utils.epis.list.invalidate();
+      toast.success("Vínculo do EPI atualizado");
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const technicians = usersList.filter((u: any) => u.role === "user");
+  const [selectedTechId, setSelectedTechId] = useState<number | null>(null);
+
+  const activeTech = technicians.find((t: any) => t.id === selectedTechId) || technicians[0];
+  const techId = activeTech?.id;
+
+  const techTools = toolsList.filter((t: any) => t.technicianId === techId);
+  const techVehicles = vehiclesList.filter((v: any) => v.technicianId === techId);
+  const techEpis = episList.filter((e: any) => e.technicianId === techId);
+
+  return (
+    <div className="min-h-screen bg-[#f5f7fb] p-6 md:p-10">
+      <MobileAppNav />
+      <div className="max-w-[1400px] mx-auto">
+        <div className="flex items-center gap-3 mb-2">
+          <a href="/" className="h-9 w-9 rounded-xl border border-[#e7ebf2] grid place-items-center hover:bg-white transition">
+            <ChevronLeft className="h-4 w-4 text-[#60708d]" />
+          </a>
+          <div className="h-10 w-10 rounded-xl bg-[#1456d9]/10 text-[#1456d9] grid place-items-center">
+            <UserRound className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-[10px] font-bold tracking-[.2em] text-[#1456d9] uppercase">Gestão de Equipe</p>
+            <h1 className="text-2xl font-bold tracking-tight">Relação por Técnico</h1>
+          </div>
+        </div>
+        <p className="text-sm text-[#8390a7] mb-8 ml-[52px]">
+          Visualize e gerencie ferramentas, veículos e EPIs vinculados a cada técnico. Itens alocados ficam indisponíveis para novos vínculos até serem desvinculados.
+        </p>
+
+        {technicians.length === 0 ? (
+          <Card className="border-0 shadow-sm rounded-2xl p-12 text-center">
+            <p className="text-sm text-[#8390a7]">Nenhum técnico cadastrado no sistema.</p>
+          </Card>
+        ) : (
+          <div className="space-y-8">
+            {/* Seletor de Técnico */}
+            <div className="flex flex-wrap items-center gap-3 bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm">
+              <span className="text-sm font-semibold text-[#17243c]">Selecione o técnico:</span>
+              <div className="flex flex-wrap gap-2">
+                {technicians.map((t: any) => {
+                  const isSelected = (techId === t.id);
+                  return (
+                    <Button
+                      key={t.id}
+                      variant={isSelected ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setSelectedTechId(t.id)}
+                      className={`rounded-xl text-xs font-semibold ${isSelected ? "bg-[#10213f] text-white" : "border-[#e7ebf2]"}`}
+                    >
+                      {t.name || t.email}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {activeTech && (
+              <div className="grid lg:grid-cols-3 gap-6">
+                {/* Ferramentas */}
+                <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
+                  <CardHeader className="pb-3 border-b border-[#e7ebf2] flex flex-row items-center justify-between">
+                    <CardTitle className="text-base font-bold flex items-center gap-2">
+                      <Wrench className="h-4 w-4 text-[#1456d9]" /> Ferramentas ({techTools.length})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-5 space-y-4">
+                    {techTools.length === 0 ? (
+                      <p className="text-xs text-[#8390a7]">Nenhuma ferramenta vinculada a este técnico.</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {techTools.map((tool: any) => (
+                          <div key={tool.id} className="p-3 rounded-xl border border-[#e7ebf2] bg-[#f9fafc] flex items-center justify-between gap-3">
+                            <div>
+                              <p className="font-semibold text-xs text-[#17243c]">{tool.name}</p>
+                              <p className="text-[11px] text-[#8390a7]">Série: {tool.serialNumber || "—"} · {tool.condition}</p>
+                            </div>
+                            {isAdmin && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateToolMut.mutate({ id: tool.id, technicianId: 0 })}
+                                className="h-7 text-[11px] rounded-lg text-red-600 hover:bg-red-50"
+                              >
+                                Desvincular
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {isAdmin && (
+                      <div className="pt-3 border-t border-[#e7ebf2]">
+                        <p className="text-xs font-semibold text-[#8390a7] mb-2">Vincular ferramenta disponível:</p>
+                        <select
+                          className="w-full h-9 px-3 text-xs rounded-xl border border-[#e7ebf2] bg-white text-[#17243c]"
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            if (val) updateToolMut.mutate({ id: val, technicianId: activeTech.id });
+                            e.target.value = "";
+                          }}
+                          defaultValue=""
+                        >
+                          <option value="" disabled>Selecione ferramenta...</option>
+                          {toolsList.filter((t: any) => !t.technicianId || t.technicianId === 0).map((t: any) => (
+                            <option key={t.id} value={t.id}>{t.name} ({t.serialNumber || "sem série"})</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Veículos */}
+                <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
+                  <CardHeader className="pb-3 border-b border-[#e7ebf2] flex flex-row items-center justify-between">
+                    <CardTitle className="text-base font-bold flex items-center gap-2">
+                      <CarFront className="h-4 w-4 text-[#159a78]" /> Veículos ({techVehicles.length})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-5 space-y-4">
+                    {techVehicles.length === 0 ? (
+                      <p className="text-xs text-[#8390a7]">Nenhum veículo vinculado a este técnico.</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {techVehicles.map((vehicle: any) => (
+                          <div key={vehicle.id} className="p-3 rounded-xl border border-[#e7ebf2] bg-[#f9fafc] flex items-center justify-between gap-3">
+                            <div>
+                              <p className="font-semibold text-xs text-[#17243c]">{vehicle.model} ({vehicle.plate})</p>
+                              <p className="text-[11px] text-[#8390a7]">Ano: {vehicle.year || "—"}</p>
+                            </div>
+                            {isAdmin && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateVehicleMut.mutate({ id: vehicle.id, technicianId: 0 })}
+                                className="h-7 text-[11px] rounded-lg text-red-600 hover:bg-red-50"
+                              >
+                                Desvincular
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {isAdmin && (
+                      <div className="pt-3 border-t border-[#e7ebf2]">
+                        <p className="text-xs font-semibold text-[#8390a7] mb-2">Vincular veículo disponível:</p>
+                        <select
+                          className="w-full h-9 px-3 text-xs rounded-xl border border-[#e7ebf2] bg-white text-[#17243c]"
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            if (val) updateVehicleMut.mutate({ id: val, technicianId: activeTech.id });
+                            e.target.value = "";
+                          }}
+                          defaultValue=""
+                        >
+                          <option value="" disabled>Selecione veículo...</option>
+                          {vehiclesList.filter((v: any) => !v.technicianId || v.technicianId === 0).map((v: any) => (
+                            <option key={v.id} value={v.id}>{v.model} - {v.plate}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* EPIs */}
+                <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
+                  <CardHeader className="pb-3 border-b border-[#e7ebf2] flex flex-row items-center justify-between">
+                    <CardTitle className="text-base font-bold flex items-center gap-2">
+                      <ShieldCheck className="h-4 w-4 text-[#d38b13]" /> EPIs ({techEpis.length})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-5 space-y-4">
+                    {techEpis.length === 0 ? (
+                      <p className="text-xs text-[#8390a7]">Nenhum EPI vinculado a este técnico.</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {techEpis.map((epi: any) => (
+                          <div key={epi.id} className="p-3 rounded-xl border border-[#e7ebf2] bg-[#f9fafc] flex items-center justify-between gap-3">
+                            <div>
+                              <p className="font-semibold text-xs text-[#17243c]">{epi.name}</p>
+                              <Badge className="mt-1 text-[10px] rounded-full">{epi.status}</Badge>
+                            </div>
+                            {isAdmin && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateEpiMut.mutate({ id: epi.id, technicianId: 0 })}
+                                className="h-7 text-[11px] rounded-lg text-red-600 hover:bg-red-50"
+                              >
+                                Desvincular
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {isAdmin && (
+                      <div className="pt-3 border-t border-[#e7ebf2]">
+                        <p className="text-xs font-semibold text-[#8390a7] mb-2">Vincular EPI disponível:</p>
+                        <select
+                          className="w-full h-9 px-3 text-xs rounded-xl border border-[#e7ebf2] bg-white text-[#17243c]"
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            if (val) updateEpiMut.mutate({ id: val, technicianId: activeTech.id });
+                            e.target.value = "";
+                          }}
+                          defaultValue=""
+                        >
+                          <option value="" disabled>Selecione EPI...</option>
+                          {episList.filter((e: any) => !e.technicianId || e.technicianId === 0).map((e: any) => (
+                            <option key={e.id} value={e.id}>{e.name} ({e.status})</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
