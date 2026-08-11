@@ -177,3 +177,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Remover o registro temporário de QA criado durante o teste autenticado
 - [x] Documentar dependências de banco, migrações e provisionamento inicial do gestor/admin
 - [x] Substituir o acesso público simulado de veículos por consulta real protegida por token
+
+## Busca e Filtros Avançados no Painel de Solicitações
+- [x] Atualizar procedimento tRPC requests.list para aceitar filtros de busca por texto (razão/motivo), status, tipo e intervalo de datas
+- [x] Atualizar o frontend AdminRequests.tsx com barra de busca por texto, seletor de técnico/usuário, intervalo de datas (startDate/endDate) e filtros rápidos de status
+- [x] Cobrir os novos filtros de solicitações com testes automatizados em vitest
+- [x] Validar a busca e filtros avançados no navegador e salvar checkpoint final

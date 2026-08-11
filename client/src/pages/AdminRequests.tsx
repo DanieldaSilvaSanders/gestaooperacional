@@ -30,8 +30,25 @@ function AdminRequestsContent() {
   const [selectedRequest, setSelectedRequest] = useState<any>(null);
   const [scheduleForm, setScheduleForm] = useState({ scheduledAt: "", location: "", serviceDescription: "" });
   const [typeFilter, setTypeFilter] = useState<"all" | "maintenance" | "oncall" | "epi">("all");
+  const [activeTab, setActiveTab] = useState<string>("pending");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTechnicianId, setSelectedTechnicianId] = useState<string>("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
-  const { data: requests = [], refetch: refetchRequests } = trpc.requests.list.useQuery();
+  const usersQuery = trpc.users.list.useQuery(undefined, { retry: false });
+  const allUsers = usersQuery.data ?? [];
+
+  const queryInput = {
+    search: searchQuery || undefined,
+    status: activeTab === "completed" ? "approved" : activeTab,
+    type: typeFilter,
+    technicianId: selectedTechnicianId !== "all" ? Number(selectedTechnicianId) : undefined,
+    startDate: startDate || undefined,
+    endDate: endDate || undefined,
+  };
+
+  const { data: requests = [], refetch: refetchRequests } = trpc.requests.list.useQuery(queryInput);
   const { data: maintenances = [], refetch: refetchMaintenances } = trpc.vehicles.maintenances.useQuery({ vehicleId: 0 });
   const updateStatusMutation = trpc.requests.updateStatus.useMutation({
     onSuccess: () => {
@@ -121,10 +138,9 @@ function AdminRequestsContent() {
     }
   };
 
-  const filterByType = (list: any[]) => typeFilter === "all" ? list : list.filter((request: any) => request.type === typeFilter);
-  const pendingRequests = filterByType(requests.filter((r: any) => r.status === "pending"));
-  const reviewRequests = filterByType(requests.filter((r: any) => r.status === "review"));
-  const completedRequests = filterByType(requests.filter((r: any) => r.status === "approved" || r.status === "rejected"));
+  const pendingRequests = activeTab === "pending" ? requests : [];
+  const reviewRequests = activeTab === "review" ? requests : [];
+  const completedRequests = activeTab === "completed" ? requests : [];
   
   const pendingMaintenances = maintenances.filter((m: any) => m.status === "pending");
   const reviewMaintenances = maintenances.filter((m: any) => m.status === "review");
@@ -290,17 +306,80 @@ function AdminRequestsContent() {
           </Card>
         </div>
 
-        {/* Filtros por tipo */}
-        <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Filtrar solicitações por tipo">
-          {([ ["all", "Todos"], ["maintenance", "Manutenção"], ["oncall", "Sobreaviso"], ["epi", "EPI"] ] as const).map(([value, label]) => (
-            <Button key={value} type="button" size="sm" variant={typeFilter === value ? "default" : "outline"} onClick={() => setTypeFilter(value)} className="rounded-full text-xs">
-              {label}
-            </Button>
-          ))}
-        </div>
+        {/* Filtros e Busca Avançada */}
+        <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl mb-6 p-5 bg-white">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <Label className="text-xs font-semibold text-[#8390a7] mb-1.5 block">Buscar por texto</Label>
+              <Input
+                placeholder="Motivo ou resposta..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-10 text-sm rounded-xl border-[#e7ebf2]"
+              />
+            </div>
+            <div>
+              <Label className="text-xs font-semibold text-[#8390a7] mb-1.5 block">Filtrar por técnico</Label>
+              <select
+                value={selectedTechnicianId}
+                onChange={(e) => setSelectedTechnicianId(e.target.value)}
+                className="w-full h-10 px-3 text-sm rounded-xl border border-[#e7ebf2] bg-white text-[#17243c] focus:outline-none focus:ring-2 focus:ring-[#1456d9]"
+              >
+                <option value="all">Todos os técnicos</option>
+                {allUsers.map((u: any) => (
+                  <option key={u.id} value={String(u.id)}>{u.name || u.email}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Label className="text-xs font-semibold text-[#8390a7] mb-1.5 block">Data inicial</Label>
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="h-10 text-sm rounded-xl border-[#e7ebf2]"
+              />
+            </div>
+            <div>
+              <Label className="text-xs font-semibold text-[#8390a7] mb-1.5 block">Data final</Label>
+              <Input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="h-10 text-sm rounded-xl border-[#e7ebf2]"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t border-[#e7ebf2]">
+            <div className="flex flex-wrap gap-2 items-center" role="group" aria-label="Filtrar solicitações por tipo">
+              <span className="text-xs font-semibold text-[#8390a7] mr-2">Tipo:</span>
+              {([ ["all", "Todos"], ["maintenance", "Manutenção"], ["oncall", "Sobreaviso"], ["epi", "EPI"] ] as const).map(([value, label]) => (
+                <Button key={value} type="button" size="sm" variant={typeFilter === value ? "default" : "outline"} onClick={() => setTypeFilter(value)} className="rounded-full text-xs">
+                  {label}
+                </Button>
+              ))}
+            </div>
+            {(searchQuery || selectedTechnicianId !== "all" || startDate || endDate || typeFilter !== "all") && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSelectedTechnicianId("all");
+                  setStartDate("");
+                  setEndDate("");
+                  setTypeFilter("all");
+                }}
+                className="text-xs text-[#1456d9] hover:underline"
+              >
+                Limpar filtros
+              </Button>
+            )}
+          </div>
+        </Card>
 
         {/* Tabs */}
-        <Tabs defaultValue="pending" className="space-y-4">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
           <TabsList className="grid w-full max-w-md grid-cols-3 bg-[#e7ebf2]">
             <TabsTrigger value="pending" className="rounded-lg">
               Pendentes ({pendingRequests.length})

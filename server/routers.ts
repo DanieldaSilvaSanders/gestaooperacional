@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, or, like, gte, lte } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { nanoid } from "nanoid";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -537,7 +537,74 @@ export const appRouter = router({
   }),
 
   requests: router({
-    list: protectedProcedure.query(({ ctx }) => listRequests(ctx.user)),
+    list: protectedProcedure.input(z.object({
+      search: z.string().optional(),
+      status: z.string().optional(),
+      type: z.string().optional(),
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      technicianId: z.number().optional(),
+    }).optional()).query(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+
+      
+      const conditions: any[] = [];
+      if (ctx.user.role !== "admin") {
+        conditions.push(eq(requests.technicianId, ctx.user.id));
+      } else if (input?.technicianId) {
+        conditions.push(eq(requests.technicianId, input.technicianId));
+      }
+
+      if (input?.status && input.status !== "all") {
+        conditions.push(eq(requests.status, input.status as any));
+      }
+
+      if (input?.type && input.type !== "all") {
+        conditions.push(eq(requests.type, input.type as any));
+      }
+
+      if (input?.search && input.search.trim() !== "") {
+        const queryTerm = `%${input.search.trim()}%`;
+        conditions.push(or(like(requests.reason, queryTerm), like(requests.responseNote, queryTerm)));
+      }
+
+      if (input?.startDate) {
+        const start = new Date(input.startDate);
+        if (!isNaN(start.getTime())) {
+          conditions.push(gte(requests.createdAt, start));
+        }
+      }
+
+      if (input?.endDate) {
+        const end = new Date(input.endDate);
+        if (!isNaN(end.getTime())) {
+          end.setHours(23, 59, 59, 999);
+          conditions.push(lte(requests.createdAt, end));
+        }
+      }
+
+      const query = db.select({
+        id: requests.id,
+        type: requests.type,
+        technicianId: requests.technicianId,
+        status: requests.status,
+        reason: requests.reason,
+        targetDate: requests.targetDate,
+        swapWithTechnicianId: requests.swapWithTechnicianId,
+        maintenanceId: requests.maintenanceId,
+        responseNote: requests.responseNote,
+        createdAt: requests.createdAt,
+        updatedAt: requests.updatedAt,
+        technicianName: users.name,
+        technicianEmail: users.email,
+      }).from(requests).leftJoin(users, eq(requests.technicianId, users.id));
+
+      if (conditions.length > 0) {
+        return query.where(and(...conditions)).orderBy(desc(requests.createdAt));
+      }
+      return query.orderBy(desc(requests.createdAt));
+    }),
     create: protectedProcedure.input(z.object({
       type: z.enum(["oncall", "epi", "maintenance"]),
       reason: z.string().min(2),

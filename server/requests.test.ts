@@ -39,9 +39,17 @@ describe("requests workflow", () => {
     expect(values).toHaveBeenCalledWith(expect.objectContaining({ type: "epi", technicianId: user.id, reason: "Preciso trocar o equipamento" }));
   });
 
-  it("lists requests through the shared database helper", async () => {
-    const caller = appRouter.createCaller(ctx(user));
-    await expect(caller.requests.list()).resolves.toEqual([{ id: 3, type: "epi", status: "pending" }]);
+  it("lists requests with advanced filters", async () => {
+    const orderBy = vi.fn(async () => [{ id: 3, type: "epi", status: "pending" }]);
+    const where = vi.fn(() => ({ orderBy }));
+    const leftJoin = vi.fn(() => ({ orderBy, where }));
+    const from = vi.fn(() => ({ leftJoin, where }));
+    mocks.getDb.mockResolvedValue({
+      select: vi.fn(() => ({ from })),
+    });
+    const caller = appRouter.createCaller(ctx(admin));
+    const result = await caller.requests.list({ search: "EPI", status: "pending", type: "epi" });
+    expect(result).toEqual([{ id: 3, type: "epi", status: "pending" }]);
   });
 
   it("updates a request and persists the manager response", async () => {
