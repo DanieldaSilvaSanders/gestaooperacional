@@ -9,7 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 import { MobileAppNav } from "@/components/MobileAppNav";
-import { CalendarDays, Camera, CarFront, ChevronLeft, Copy, Link2, MessageSquarePlus, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
+import { CalendarDays, Camera, CarFront, ChevronLeft, Copy, Link2, MessageSquarePlus, Pencil, Plus, Settings2, Trash2, History } from "lucide-react";
+import { ItemLogsModal } from "@/components/ItemLogsModal";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -34,6 +35,7 @@ export default function Vehicles() {
   const [maintVehicleId, setMaintVehicleId] = useState<number | null>(null);
   const [photoVehicleId, setPhotoVehicleId] = useState<number | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
 
   const [form, setForm] = useState({ technicianId: 0, plate: "", model: "", year: 0, notes: "" });
   const [noteText, setNoteText] = useState("");
@@ -164,6 +166,7 @@ export default function Vehicles() {
                       )}
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
+                          <button onClick={() => setHistoryTarget({ id: v.id, name: `${v.model} (${v.plate})` })} className="h-8 w-8 rounded-lg hover:bg-[#f3e8ff] grid place-items-center transition" title="Histórico de movimentações"><History className="h-4 w-4 text-[#7c3aed]" /></button>
                           <button onClick={() => setDetailId(v.id)} className="h-8 w-8 rounded-lg hover:bg-[#e8f7f2] grid place-items-center transition" title="Detalhes"><Settings2 className="h-4 w-4 text-[#159a78]" /></button>
                           <button onClick={() => { setNoteId(v.id); setNoteText(""); }} className="h-8 w-8 rounded-lg hover:bg-[#e8efff] grid place-items-center transition" title="Observação"><MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /></button>
                           <button onClick={() => { setPhotoVehicleId(v.id); fileRef.current?.click(); }} className="h-8 w-8 rounded-lg hover:bg-[#f3e8ff] grid place-items-center transition" title="Foto"><Camera className="h-4 w-4 text-[#7c3aed]" /></button>
@@ -181,6 +184,16 @@ export default function Vehicles() {
         )}
 
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+
+        {historyTarget && (
+          <ItemLogsModal
+            itemType="vehicle"
+            itemId={historyTarget.id}
+            itemName={historyTarget.name}
+            isOpen={true}
+            onClose={() => setHistoryTarget(null)}
+          />
+        )}
 
         {/* Dialog: Criar veículo */}
         <Dialog open={showCreate} onOpenChange={setShowCreate}>

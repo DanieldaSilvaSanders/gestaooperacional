@@ -10,7 +10,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 import { MobileAppNav } from "@/components/MobileAppNav";
-import { ChevronLeft, Eye, EyeOff, MessageSquarePlus, Pencil, Plus, Trash2, Wrench } from "lucide-react";
+import { ChevronLeft, Eye, EyeOff, MessageSquarePlus, Pencil, Plus, Trash2, Wrench, History } from "lucide-react";
+import { ItemLogsModal } from "@/components/ItemLogsModal";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -33,6 +34,7 @@ export default function Tools() {
   const [obsText, setObsText] = useState("");
   const [searchId, setSearchId] = useState("");
   const [searchText, setSearchText] = useState("");
+  const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
 
   const filteredTools = toolsList.filter((t: any) => {
     if (searchId && !String(t.id).includes(searchId)) return false;
@@ -139,6 +141,7 @@ export default function Tools() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
+                          <button onClick={() => setHistoryTarget({ id: t.id, name: t.name })} className="h-8 w-8 rounded-lg hover:bg-[#f3e8ff] grid place-items-center transition" title="Histórico de movimentações"><History className="h-4 w-4 text-[#7c3aed]" /></button>
                           <button onClick={() => { setObsId(t.id); setObsText(""); }} className="h-8 w-8 rounded-lg hover:bg-[#e8efff] grid place-items-center transition" title="Observação"><MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /></button>
                           {isAdmin && <button onClick={() => openEdit(t)} className="h-8 w-8 rounded-lg hover:bg-[#fff3dc] grid place-items-center transition" title="Editar"><Pencil className="h-4 w-4 text-[#d38b13]" /></button>}
                           {isAdmin && <button onClick={() => { if (confirm("Remover esta ferramenta?")) deleteMut.mutate({ id: t.id }); }} className="h-8 w-8 rounded-lg hover:bg-[#fde8ee] grid place-items-center transition" title="Excluir"><Trash2 className="h-4 w-4 text-[#c64b68]" /></button>}
@@ -188,6 +191,16 @@ export default function Tools() {
             </div>
           </DialogContent>
         </Dialog>
+
+        {historyTarget && (
+          <ItemLogsModal
+            itemType="tool"
+            itemId={historyTarget.id}
+            itemName={historyTarget.name}
+            isOpen={true}
+            onClose={() => setHistoryTarget(null)}
+          />
+        )}
 
         {/* Dialog: Editar ferramenta */}
         <Dialog open={editId !== null} onOpenChange={() => setEditId(null)}>

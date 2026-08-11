@@ -36,6 +36,13 @@
       "when": 1786477000355,
       "tag": "0004_supreme_sage",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1786482770856,
+      "tag": "0005_tan_mister_sinister",
+      "breakpoints": true
     }
   ]
 }

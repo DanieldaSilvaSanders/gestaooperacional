@@ -11,7 +11,8 @@ import { MobileAppNav } from "@/components/MobileAppNav";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { ChevronRight, Plus, Trash2, AlertCircle, CheckCircle2, Clock, ShieldCheck, Camera } from "lucide-react";
+import { ChevronRight, Plus, Trash2, AlertCircle, CheckCircle2, Clock, ShieldCheck, Camera, History } from "lucide-react";
+import { ItemLogsModal } from "@/components/ItemLogsModal";
 import { useRef, useState } from "react";
 
 export default function EPIs() {
@@ -39,6 +40,7 @@ export default function EPIs() {
   const [swapReason, setSwapReason] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [photoEpiId, setPhotoEpiId] = useState<number | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
   const photoFileRef = useRef<HTMLInputElement>(null);
 
   const uploadPhotoMutation = trpc.photos.upload.useMutation({
@@ -284,14 +286,18 @@ export default function EPIs() {
                     </div>
                     <p className="text-xs text-[#8390a7]">Técnico: {assignedTech?.name || "Nenhum"}</p>
                   </div>
-                  {isAdmin && (
-                    <AlertDialog>
-                      <button
-                        onClick={() => setDeleteId(epi.id)}
-                        className="p-2 hover:bg-red-50 rounded-lg text-red-600 transition"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                  <div className="flex items-center gap-1">
+                    <button onClick={() => setHistoryTarget({ id: epi.id, name: epi.name })} className="p-2 hover:bg-[#f3e8ff] rounded-lg text-[#7c3aed] transition" title="Histórico de movimentações">
+                      <History className="h-4 w-4" />
+                    </button>
+                    {isAdmin && (
+                      <AlertDialog>
+                        <button
+                          onClick={() => setDeleteId(epi.id)}
+                          className="p-2 hover:bg-red-50 rounded-lg text-red-600 transition"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       {deleteId === epi.id && (
                         <AlertDialogContent>
                           <AlertDialogHeader>
@@ -311,6 +317,7 @@ export default function EPIs() {
                       )}
                     </AlertDialog>
                   )}
+                  </div>
                 </div>
               </CardHeader>
               {isAdmin && (
@@ -426,6 +433,16 @@ export default function EPIs() {
           );})}
         </div>
         <input ref={photoFileRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+
+        {historyTarget && (
+          <ItemLogsModal
+            itemType="epi"
+            itemId={historyTarget.id}
+            itemName={historyTarget.name}
+            isOpen={true}
+            onClose={() => setHistoryTarget(null)}
+          />
+        )}
 
         {/* Swap Requests Section */}
         {isAdmin && epiRequests.length > 0 && (

@@ -197,3 +197,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Ocultar itens já alocados das opções de livre atribuição e exibir o nome do técnico responsável em cada linha
 - [x] Validar as alterações com build, testes automatizados e smoke test no navegador
 - [x] Salvar checkpoint final e entregar a funcionalidade solicitada
+
+## Histórico Auditável de Movimentações (Ferramentas, EPIs e Veículos)
+- [x] Adicionar tabela de auditoria `itemLogs` no esquema de banco de dados para registrar tipo de item, ID do item, técnico envolvido, ação (atribuído/retirado) e data/hora
+- [x] Atualizar as mutações de ferramentas, EPIs e veículos no backend para gravar automaticamente no histórico quando o técnico mudar
+- [x] Criar endpoint tRPC para consultar o histórico de movimentações de um item específico
+- [x] Exibir o histórico de movimentações (com data, hora e técnico) nas telas e diálogos de ferramentas, EPIs e veículos
+- [x] Testar a auditoria em vitest, validar no navegador e salvar checkpoint final

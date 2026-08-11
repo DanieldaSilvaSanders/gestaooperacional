@@ -10,7 +10,7 @@ import { ENV } from "./_core/env";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { getOverview, listTools, listVehicles, listRequests, getDb } from "./db";
 import { verifyAdminPassword } from "./auth";
-import { adminCredentials, tools, vehicles, maintenances, requests, epis, photos, users } from "../drizzle/schema";
+import { adminCredentials, tools, vehicles, maintenances, requests, epis, photos, users, itemLogs } from "../drizzle/schema";
 import { onCall } from "../drizzle/schema";
 import { storagePut } from "./storage";
 import { notifyOwner } from "./_core/notification";
@@ -175,6 +175,26 @@ export const appRouter = router({
     }),
   }),
 
+  logs: router({
+    list: protectedProcedure.input(z.object({ itemType: z.string(), itemId: z.number() })).query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select({
+        id: itemLogs.id,
+        itemType: itemLogs.itemType,
+        itemId: itemLogs.itemId,
+        technicianId: itemLogs.technicianId,
+        action: itemLogs.action,
+        note: itemLogs.note,
+        createdAt: itemLogs.createdAt,
+        technicianName: users.name,
+      }).from(itemLogs)
+        .leftJoin(users, eq(itemLogs.technicianId, users.id))
+        .where(and(eq(itemLogs.itemType, input.itemType), eq(itemLogs.itemId, input.itemId)))
+        .orderBy(desc(itemLogs.createdAt));
+    }),
+  }),
+
   tools: router({
     list: protectedProcedure.query(async ({ ctx }) => {
       const rows = await listTools(ctx.user);
@@ -191,7 +211,7 @@ export const appRouter = router({
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
-      await db.insert(tools).values({
+      const res = await db.insert(tools).values({
         technicianId: input.technicianId,
         name: input.name,
         serialNumber: input.serialNumber ?? null,
@@ -199,6 +219,15 @@ export const appRouter = router({
         publicNote: input.publicNote ?? null,
         privateNote: input.privateNote ?? null,
       });
+      const newId = Number(res[0].insertId);
+      if (input.technicianId) {
+        await db.insert(itemLogs).values({
+          itemType: "tool",
+          itemId: newId,
+          technicianId: input.technicianId,
+          action: "Atribuído",
+        });
+      }
       return { success: true };
     }),
     update: adminProcedure.input(z.object({
@@ -212,8 +241,20 @@ export const appRouter = router({
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
-      const { id, ...data } = input;
-      await db.update(tools).set(data).where(eq(tools.id, id));
+      const { id, technicianId, ...data } = input;
+      const current = (await db.select().from(tools).where(eq(tools.id, id)).limit(1))[0];
+      if (current && technicianId !== undefined && technicianId !== current.technicianId) {
+        const action = technicianId ? "Atribuído" : "Retirado";
+        await db.insert(itemLogs).values({
+          itemType: "tool",
+          itemId: id,
+          technicianId: technicianId || null,
+          action,
+        });
+      }
+      const updateData: any = { ...data };
+      if (technicianId !== undefined) updateData.technicianId = technicianId;
+      await db.update(tools).set(updateData).where(eq(tools.id, id));
       return { success: true };
     }),
     addObservation: protectedProcedure.input(z.object({
@@ -282,7 +323,16 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return { success: false };
       const accessToken = nanoid(24);
-      await db.insert(vehicles).values({ ...input, accessToken });
+      const res = await db.insert(vehicles).values({ ...input, accessToken });
+      const newId = Number(res[0].insertId);
+      if (input.technicianId) {
+        await db.insert(itemLogs).values({
+          itemType: "vehicle",
+          itemId: newId,
+          technicianId: input.technicianId,
+          action: "Atribuído",
+        });
+      }
       return { success: true, accessToken };
     }),
     update: adminProcedure.input(z.object({
@@ -295,8 +345,20 @@ export const appRouter = router({
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
-      const { id, ...data } = input;
-      await db.update(vehicles).set(data).where(eq(vehicles.id, id));
+      const { id, technicianId, ...data } = input;
+      const current = (await db.select().from(vehicles).where(eq(vehicles.id, id)).limit(1))[0];
+      if (current && technicianId !== undefined && technicianId !== current.technicianId) {
+        const action = technicianId ? "Atribuído" : "Retirado";
+        await db.insert(itemLogs).values({
+          itemType: "vehicle",
+          itemId: id,
+          technicianId: technicianId || null,
+          action,
+        });
+      }
+      const updateData: any = { ...data };
+      if (technicianId !== undefined) updateData.technicianId = technicianId;
+      await db.update(vehicles).set(updateData).where(eq(vehicles.id, id));
       return { success: true };
     }),
     addNote: protectedProcedure.input(z.object({ id: z.number(), note: z.string().min(1) })).mutation(async ({ input, ctx }) => {
@@ -494,12 +556,21 @@ export const appRouter = router({
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
-      await db.insert(epis).values({
+      const res = await db.insert(epis).values({
         technicianId: input.technicianId,
         name: input.name,
         status: input.status ?? "Em uso",
         note: null,
       });
+      const newId = Number(res[0].insertId);
+      if (input.technicianId) {
+        await db.insert(itemLogs).values({
+          itemType: "epi",
+          itemId: newId,
+          technicianId: input.technicianId,
+          action: "Atribuído",
+        });
+      }
       return { success: true };
     }),
     update: protectedProcedure.input(z.object({ id: z.number(), technicianId: z.number().optional(), note: z.string().optional(), status: z.string().optional() })).mutation(async ({ input, ctx }) => {
@@ -508,8 +579,19 @@ export const appRouter = router({
       const item = (await db.select().from(epis).where(eq(epis.id, input.id)).limit(1))[0];
       if (!item) throw new Error("NOT_FOUND");
       if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
-      const { id, ...data } = input;
-      await db.update(epis).set(data).where(eq(epis.id, id));
+      const { id, technicianId, ...data } = input;
+      if (technicianId !== undefined && technicianId !== item.technicianId) {
+        const action = technicianId ? "Atribuído" : "Retirado";
+        await db.insert(itemLogs).values({
+          itemType: "epi",
+          itemId: id,
+          technicianId: technicianId || null,
+          action,
+        });
+      }
+      const updateData: any = { ...data };
+      if (technicianId !== undefined) updateData.technicianId = technicianId;
+      await db.update(epis).set(updateData).where(eq(epis.id, id));
       return { success: true };
     }),
     delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {

@@ -98,6 +98,16 @@ export const photos = mysqlTable("photos", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+export const itemLogs = mysqlTable("itemLogs", {
+  id: int("id").autoincrement().primaryKey(),
+  itemType: varchar("itemType", { length: 40 }).notNull(), // "tool" | "vehicle" | "epi"
+  itemId: int("itemId").notNull(),
+  technicianId: int("technicianId"), // null if removed/unassigned
+  action: varchar("action", { length: 50 }).notNull(), // "Atribuído" | "Retirado"
+  note: text("note"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 export type AdminCredential = typeof adminCredentials.$inferSelect;
