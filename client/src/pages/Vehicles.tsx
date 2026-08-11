@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 import { MobileAppNav } from "@/components/MobileAppNav";
+import { TopNav } from "@/components/TopNav";
 import { CalendarDays, Camera, CarFront, ChevronLeft, Copy, Link2, MessageSquarePlus, Pencil, Plus, Settings2, Trash2, History } from "lucide-react";
 import { ItemLogsModal } from "@/components/ItemLogsModal";
 import { useRef, useState } from "react";
@@ -67,11 +68,11 @@ export default function Vehicles() {
   const detailVehicle = vehiclesList.find((v: any) => v.id === detailId);
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] p-6 md:p-10">
-      <MobileAppNav />
-      <div className="max-w-[1400px] mx-auto">
+    <div className="min-h-screen bg-[#f5f7fb]">
+      <TopNav />
+      <div className="p-6 md:p-10 max-w-[1400px] mx-auto">
+        <MobileAppNav />
         <div className="flex items-center gap-3 mb-2">
-          <a href="/" className="h-9 w-9 rounded-xl border border-[#e7ebf2] grid place-items-center hover:bg-white transition"><ChevronLeft className="h-4 w-4 text-[#60708d]" /></a>
           <div className="h-10 w-10 rounded-xl bg-[#159a78]/10 text-[#159a78] grid place-items-center"><CarFront className="h-5 w-5" /></div>
           <div>
             <p className="text-[10px] font-bold tracking-[.2em] text-[#159a78] uppercase">Frota</p>

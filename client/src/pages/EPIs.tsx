@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 import { MobileAppNav } from "@/components/MobileAppNav";
+import { TopNav } from "@/components/TopNav";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
@@ -178,9 +179,10 @@ export default function EPIs() {
   const epiRequests = requests.filter((r: any) => r.type === "epi");
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] p-6 md:p-10">
-      <MobileAppNav />
-      <div className="max-w-[1500px] mx-auto">
+    <div className="min-h-screen bg-[#f5f7fb]">
+      <TopNav />
+      <div className="p-6 md:p-10 max-w-[1500px] mx-auto">
+        <MobileAppNav />
         {/* Header */}
         <div className="flex items-end justify-between mb-8">
           <div>

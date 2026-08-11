@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { MobileAppNav } from "@/components/MobileAppNav";
+import { TopNav } from "@/components/TopNav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -54,9 +55,10 @@ export default function TechnicianRelation() {
   const techEpis = episList.filter((e: any) => e.technicianId === techId);
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] p-6 md:p-10">
-      <MobileAppNav />
-      <div className="max-w-[1400px] mx-auto">
+    <div className="min-h-screen bg-[#f5f7fb]">
+      <TopNav />
+      <div className="p-6 md:p-10 max-w-[1400px] mx-auto">
+        <MobileAppNav />
         <div className="flex items-center gap-3 mb-2">
           <a href="/" className="h-9 w-9 rounded-xl border border-[#e7ebf2] grid place-items-center hover:bg-white transition">
             <ChevronLeft className="h-4 w-4 text-[#60708d]" />

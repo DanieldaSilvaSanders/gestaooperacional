@@ -204,3 +204,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Criar endpoint tRPC para consultar o histórico de movimentações de um item específico
 - [x] Exibir o histórico de movimentações (com data, hora e técnico) nas telas e diálogos de ferramentas, EPIs e veículos
 - [x] Testar a auditoria em vitest, validar no navegador e salvar checkpoint final
+
+## Barra de Navegação Superior Compartilhada (Top Header Nav)
+- [x] Criar componente `TopNav.tsx` com abas para Visão Geral, Ferramentas, Veículos, Sobreaviso, EPIs, Relação por Técnico, Usuários e Solicitações
+- [x] Integrar `TopNav.tsx` nas páginas principais e layouts do sistema
+- [x] Testar navegação fluida em desktop e mobile, validar build e salvar checkpoint final
