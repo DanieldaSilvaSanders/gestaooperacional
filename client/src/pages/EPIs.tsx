@@ -10,7 +10,7 @@ import { trpc } from "@/lib/trpc";
 import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
 import { Badge } from "@/components/ui/badge";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { ChevronRight, Plus, Trash2, AlertCircle, CheckCircle2, Clock, ShieldCheck, Camera, History } from "lucide-react";
 import { ItemLogsModal } from "@/components/ItemLogsModal";
@@ -294,13 +294,14 @@ export default function EPIs() {
                     </button>
                     {isAdmin && (
                       <AlertDialog>
-                        <button
-                          onClick={() => setDeleteId(epi.id)}
-                          className="p-2 hover:bg-red-50 rounded-lg text-red-600 transition"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      {deleteId === epi.id && (
+                        <AlertDialogTrigger asChild>
+                          <button
+                            onClick={() => setDeleteId(epi.id)}
+                            className="p-2 hover:bg-red-50 rounded-lg text-red-600 transition"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
                             <AlertDialogTitle>Remover EPI</AlertDialogTitle>
@@ -316,8 +317,7 @@ export default function EPIs() {
                             </AlertDialogAction>
                           </div>
                         </AlertDialogContent>
-                      )}
-                    </AlertDialog>
+                      </AlertDialog>
                   )}
                   </div>
                 </div>

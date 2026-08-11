@@ -222,3 +222,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Conectar o modal à mutation `requests.create` existente no backend
 - [x] Atualizar o cartão "Nova solicitação" da Home para abrir este modal de envio direto
 - [x] Testar o envio de solicitações, validar notificações automáticas e build de produção
+
+## Correção da Exclusão de EPIs
+- [x] Verificar procedimento `epis.delete` no backend tRPC e garantir restrição de permissão de admin
+- [x] Conectar o botão de exclusão nos cards/tabela de EPIs em `EPIs.tsx` com confirmação e invalidação de cache
+- [x] Testar a exclusão de EPIs em vitest e validar no navegador com build de produção
