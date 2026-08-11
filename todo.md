@@ -190,3 +190,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Ocultar itens já vinculados a algum técnico das listas de disponíveis/livres para alocação
 - [x] Cobrir os novos fluxos de vínculo com testes automatizados em vitest
 - [x] Validar a nova aba e os vínculos no navegador e salvar checkpoint final
+
+## Busca por ID e Atribuição Direta de Técnicos (Ferramentas, EPIs e Veículos)
+- [x] Adicionar campo de busca por ID (além de nome/placa) nas telas de Ferramentas, EPIs e Veículos
+- [x] Adicionar botão/opção de atribuir técnico diretamente na listagem (vincular/retirar do técnico)
+- [x] Ocultar itens já alocados das opções de livre atribuição e exibir o nome do técnico responsável em cada linha
+- [x] Validar as alterações com build, testes automatizados e smoke test no navegador
+- [x] Salvar checkpoint final e entregar a funcionalidade solicitada

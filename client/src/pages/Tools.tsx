@@ -31,6 +31,14 @@ export default function Tools() {
   const [obsId, setObsId] = useState<number | null>(null);
   const [form, setForm] = useState({ technicianId: 0, name: "", serialNumber: "", condition: "Em uso", publicNote: "", privateNote: "" });
   const [obsText, setObsText] = useState("");
+  const [searchId, setSearchId] = useState("");
+  const [searchText, setSearchText] = useState("");
+
+  const filteredTools = toolsList.filter((t: any) => {
+    if (searchId && !String(t.id).includes(searchId)) return false;
+    if (searchText && !t.name.toLowerCase().includes(searchText.toLowerCase()) && !(t.serialNumber || "").toLowerCase().includes(searchText.toLowerCase())) return false;
+    return true;
+  });
 
   const openEdit = (t: any) => { setForm({ technicianId: t.technicianId, name: t.name, serialNumber: t.serialNumber ?? "", condition: t.condition, publicNote: t.publicNote ?? "", privateNote: t.privateNote ?? "" }); setEditId(t.id); };
   const resetForm = () => setForm({ technicianId: 0, name: "", serialNumber: "", condition: "Em uso", publicNote: "", privateNote: "" });
@@ -56,9 +64,26 @@ export default function Tools() {
           {isAdmin ? "Gerencie todas as ferramentas da equipe. Observações privadas são exclusivas do gestor." : "Suas ferramentas vinculadas. Adicione observações quando necessário."}
         </p>
 
+        {/* Barra de pesquisa por ID e nome */}
+        <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 flex flex-wrap gap-4 items-center">
+          <div className="w-40">
+            <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
+            <Input placeholder="Ex: 5" value={searchId} onChange={e => setSearchId(e.target.value)} className="h-9 text-xs rounded-xl" />
+          </div>
+          <div className="flex-1 min-w-[200px]">
+            <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por nome ou série</Label>
+            <Input placeholder="Ex: Furadeira..." value={searchText} onChange={e => setSearchText(e.target.value)} className="h-9 text-xs rounded-xl" />
+          </div>
+          {(searchId || searchText) && (
+            <Button variant="ghost" size="sm" onClick={() => { setSearchId(""); setSearchText(""); }} className="text-xs text-[#1456d9] mt-5">
+              Limpar busca
+            </Button>
+          )}
+        </div>
+
         {isLoading ? (
           <div className="grid place-items-center py-20"><div className="h-8 w-8 rounded-full border-4 border-[#dfe6f2] border-t-[#1456d9] animate-spin" /></div>
-        ) : toolsList.length === 0 ? (
+        ) : filteredTools.length === 0 ? (
           <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
             <CardContent className="py-16 text-center">
               <Wrench className="h-12 w-12 mx-auto text-[#c8d1e0] mb-4" />
@@ -77,19 +102,41 @@ export default function Tools() {
                     <TableHead className="font-semibold text-[#4a5568]">Condição</TableHead>
                     <TableHead className="font-semibold text-[#4a5568]">Observação pública</TableHead>
                     {isAdmin && <TableHead className="font-semibold text-[#4a5568]"><span className="flex items-center gap-1"><EyeOff className="h-3.5 w-3.5" /> Privada</span></TableHead>}
+                    {isAdmin && <TableHead className="font-semibold text-[#4a5568]">Técnico responsável</TableHead>}
                     <TableHead className="text-right font-semibold text-[#4a5568]">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {toolsList.map((t: any) => (
+                  {filteredTools.map((t: any) => {
+                    const assignedTech = usersList.find((u: any) => u.id === t.technicianId);
+                    return (
                     <TableRow key={t.id} className="hover:bg-[#f8fafd] transition">
-                      <TableCell className="font-medium">{t.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold bg-[#e8efff] text-[#1456d9] px-1.5 py-0.5 rounded">ID #{t.id}</span>
+                          <span>{t.name}</span>
+                        </div>
+                      </TableCell>
                       <TableCell className="text-[#60708d]">{t.serialNumber || "—"}</TableCell>
                       <TableCell>
                         <Badge variant="secondary" className="rounded-full text-[11px]">{t.condition}</Badge>
                       </TableCell>
-                      <TableCell className="max-w-[200px] truncate text-sm text-[#60708d]">{t.publicNote || "—"}</TableCell>
-                      {isAdmin && <TableCell className="max-w-[180px] truncate text-sm text-[#c64b68] italic">{t.privateNote || "—"}</TableCell>}
+                      <TableCell className="max-w-[150px] truncate text-sm text-[#60708d]">{t.publicNote || "—"}</TableCell>
+                      {isAdmin && <TableCell className="max-w-[150px] truncate text-sm text-[#c64b68] italic">{t.privateNote || "—"}</TableCell>}
+                      <TableCell>
+                        {isAdmin && (
+                          <select
+                            value={t.technicianId || ""}
+                            onChange={(e) => updateMut.mutate({ id: t.id, technicianId: Number(e.target.value) || 0 })}
+                            className="h-8 px-2 text-xs rounded-lg border border-[#e7ebf2] bg-white text-[#17243c]"
+                          >
+                            <option value="0">Sem técnico (Retirar)</option>
+                            {usersList.filter((u: any) => u.role === "user").map((u: any) => (
+                              <option key={u.id} value={u.id}>{u.name || u.email}</option>
+                            ))}
+                          </select>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button onClick={() => { setObsId(t.id); setObsText(""); }} className="h-8 w-8 rounded-lg hover:bg-[#e8efff] grid place-items-center transition" title="Observação"><MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /></button>
@@ -98,7 +145,7 @@ export default function Tools() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))}
+                  );})}
                 </TableBody>
               </Table>
             </CardContent>

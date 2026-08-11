@@ -38,7 +38,15 @@ export default function Vehicles() {
   const [form, setForm] = useState({ technicianId: 0, plate: "", model: "", year: 0, notes: "" });
   const [noteText, setNoteText] = useState("");
   const [maintText, setMaintText] = useState("");
+  const [searchId, setSearchId] = useState("");
+  const [searchText, setSearchText] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const filteredVehicles = vehiclesList.filter((v: any) => {
+    if (searchId && !String(v.id).includes(searchId)) return false;
+    if (searchText && !v.model.toLowerCase().includes(searchText.toLowerCase()) && !v.plate.toLowerCase().includes(searchText.toLowerCase())) return false;
+    return true;
+  });
 
   const openEdit = (v: any) => { setForm({ technicianId: v.technicianId, plate: v.plate, model: v.model, year: v.year ?? 0, notes: v.notes ?? "" }); setEditId(v.id); };
   const resetForm = () => setForm({ technicianId: 0, plate: "", model: "", year: 0, notes: "" });
@@ -77,9 +85,26 @@ export default function Vehicles() {
           {isAdmin ? "Gerencie veículos vinculados, manutenções e fotos da frota." : "Seus veículos vinculados. Anexe fotos e solicite manutenções."}
         </p>
 
+        {/* Barra de pesquisa por ID, modelo e placa */}
+        <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 flex flex-wrap gap-4 items-center">
+          <div className="w-40">
+            <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
+            <Input placeholder="Ex: 2" value={searchId} onChange={e => setSearchId(e.target.value)} className="h-9 text-xs rounded-xl" />
+          </div>
+          <div className="flex-1 min-w-[200px]">
+            <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por modelo ou placa</Label>
+            <Input placeholder="Ex: Strada ou ABC-1234..." value={searchText} onChange={e => setSearchText(e.target.value)} className="h-9 text-xs rounded-xl" />
+          </div>
+          {(searchId || searchText) && (
+            <Button variant="ghost" size="sm" onClick={() => { setSearchId(""); setSearchText(""); }} className="text-xs text-[#159a78] mt-5">
+              Limpar busca
+            </Button>
+          )}
+        </div>
+
         {isLoading ? (
           <div className="grid place-items-center py-20"><div className="h-8 w-8 rounded-full border-4 border-[#dfe6f2] border-t-[#159a78] animate-spin" /></div>
-        ) : vehiclesList.length === 0 ? (
+        ) : filteredVehicles.length === 0 ? (
           <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
             <CardContent className="py-16 text-center">
               <CarFront className="h-12 w-12 mx-auto text-[#c8d1e0] mb-4" />
@@ -97,21 +122,43 @@ export default function Vehicles() {
                     <TableHead className="font-semibold text-[#4a5568]">Placa</TableHead>
                     <TableHead className="font-semibold text-[#4a5568]">Ano</TableHead>
                     <TableHead className="font-semibold text-[#4a5568]">Observações</TableHead>
-                    {isAdmin && <TableHead className="font-semibold text-[#4a5568]">Link de acesso</TableHead>}
+                    {isAdmin && <TableHead className="font-semibold text-[#4a5568]">Técnico responsável</TableHead>}
+                    {isAdmin && <TableHead className="font-semibold text-[#4a5568]">Acesso público</TableHead>}
                     <TableHead className="text-right font-semibold text-[#4a5568]">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {vehiclesList.map((v: any) => (
+                  {filteredVehicles.map((v: any) => {
+                    const assignedTech = usersList.find((u: any) => u.id === v.technicianId);
+                    return (
                     <TableRow key={v.id} className="hover:bg-[#f8fafd] transition">
-                      <TableCell className="font-medium">{v.model}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold bg-[#e8f7f2] text-[#159a78] px-1.5 py-0.5 rounded">ID #{v.id}</span>
+                          <span>{v.model}</span>
+                        </div>
+                      </TableCell>
                       <TableCell><Badge variant="outline" className="rounded-full font-mono">{v.plate}</Badge></TableCell>
                       <TableCell className="text-[#60708d]">{v.year || "—"}</TableCell>
-                      <TableCell className="max-w-[200px] truncate text-sm text-[#60708d]">{v.notes || "—"}</TableCell>
+                      <TableCell className="max-w-[150px] truncate text-sm text-[#60708d]">{v.notes || "—"}</TableCell>
+                      {isAdmin && (
+                        <TableCell>
+                          <select
+                            value={v.technicianId || ""}
+                            onChange={(e) => updateMut.mutate({ id: v.id, technicianId: Number(e.target.value) || 0 })}
+                            className="h-8 px-2 text-xs rounded-lg border border-[#e7ebf2] bg-white text-[#17243c]"
+                          >
+                            <option value="0">Sem técnico (Retirar)</option>
+                            {usersList.filter((u: any) => u.role === "user").map((u: any) => (
+                              <option key={u.id} value={u.id}>{u.name || "Técnico"}</option>
+                            ))}
+                          </select>
+                        </TableCell>
+                      )}
                       {isAdmin && (
                         <TableCell>
                           <button onClick={() => { navigator.clipboard.writeText(v.accessToken); toast.success("Token copiado"); }} className="flex items-center gap-1 text-xs text-[#1456d9] hover:underline">
-                            <Copy className="h-3 w-3" /> Copiar token
+                            <Copy className="h-3 w-3" /> Token
                           </button>
                         </TableCell>
                       )}
@@ -126,7 +173,7 @@ export default function Vehicles() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))}
+                  );})}
                 </TableBody>
               </Table>
             </CardContent>

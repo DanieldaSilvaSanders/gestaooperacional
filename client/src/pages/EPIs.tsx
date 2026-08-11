@@ -22,6 +22,15 @@ export default function EPIs() {
   const { data: requests = [] } = trpc.requests.list.useQuery();
   const utils = trpc.useUtils();
 
+  const [searchId, setSearchId] = useState("");
+  const [searchText, setSearchText] = useState("");
+
+  const filteredEpis = epis.filter((epi: any) => {
+    if (searchId && !String(epi.id).includes(searchId)) return false;
+    if (searchText && !epi.name.toLowerCase().includes(searchText.toLowerCase())) return false;
+    return true;
+  });
+
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showSwapDialog, setShowSwapDialog] = useState(false);
   const [selectedEpi, setSelectedEpi] = useState<any>(null);
@@ -243,15 +252,37 @@ export default function EPIs() {
           )}
         </div>
 
+        {/* Barra de pesquisa por ID e nome */}
+        <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 flex flex-wrap gap-4 items-center">
+          <div className="w-40">
+            <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
+            <Input placeholder="Ex: 3" value={searchId} onChange={e => setSearchId(e.target.value)} className="h-9 text-xs rounded-xl" />
+          </div>
+          <div className="flex-1 min-w-[200px]">
+            <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por nome</Label>
+            <Input placeholder="Ex: Capacete..." value={searchText} onChange={e => setSearchText(e.target.value)} className="h-9 text-xs rounded-xl" />
+          </div>
+          {(searchId || searchText) && (
+            <Button variant="ghost" size="sm" onClick={() => { setSearchId(""); setSearchText(""); }} className="text-xs text-[#1456d9] mt-5">
+              Limpar busca
+            </Button>
+          )}
+        </div>
+
         {/* EPIs Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-          {epis.map((epi: any) => (
+          {filteredEpis.map((epi: any) => {
+            const assignedTech = users.find((u: any) => u.id === epi.technicianId);
+            return (
             <Card key={epi.id} className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden hover:shadow-lg transition">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <CardTitle className="text-base">{epi.name}</CardTitle>
-                    <p className="text-xs text-[#8390a7] mt-1">Técnico: {epi.technicianId}</p>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[10px] font-bold bg-[#e8efff] text-[#1456d9] px-1.5 py-0.5 rounded">ID #{epi.id}</span>
+                      <CardTitle className="text-base">{epi.name}</CardTitle>
+                    </div>
+                    <p className="text-xs text-[#8390a7]">Técnico: {assignedTech?.name || "Nenhum"}</p>
                   </div>
                   {isAdmin && (
                     <AlertDialog>
@@ -282,6 +313,21 @@ export default function EPIs() {
                   )}
                 </div>
               </CardHeader>
+              {isAdmin && (
+                <div className="px-6 pb-3 pt-0">
+                  <Label className="text-[11px] text-[#8390a7] mb-1 block">Atribuir / Retirar técnico:</Label>
+                  <select
+                    value={epi.technicianId || ""}
+                    onChange={(e) => updateEpiMutation.mutate({ id: epi.id, technicianId: Number(e.target.value) || 0 })}
+                    className="w-full h-8 px-2 text-xs rounded-lg border border-[#e7ebf2] bg-white text-[#17243c]"
+                  >
+                    <option value="0">Sem técnico (Retirar)</option>
+                    {users.filter((u: any) => u.role === "user").map((u: any) => (
+                      <option key={u.id} value={u.id}>{u.name || "Técnico"}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <CardContent className="space-y-3">
                 <div className="flex items-center gap-2">
                   <div className={`p-2 rounded-lg ${getStatusColor(epi.status)}`}>
@@ -377,7 +423,7 @@ export default function EPIs() {
                 </div>
               </CardContent>
             </Card>
-          ))}
+          );})}
         </div>
         <input ref={photoFileRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
 
