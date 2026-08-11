@@ -207,6 +207,21 @@ export default function Tools() {
           <DialogContent className="sm:max-w-lg rounded-2xl">
             <DialogHeader><DialogTitle>Editar ferramenta</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
+              {isAdmin && (
+                <div>
+                  <Label>Técnico responsável (Vincular / Desvincular)</Label>
+                  <select
+                    value={form.technicianId || ""}
+                    onChange={e => setForm(f => ({ ...f, technicianId: Number(e.target.value) || 0 }))}
+                    className="w-full h-10 px-3 mt-1 text-sm rounded-xl border border-[#e7ebf2] bg-white text-[#17243c]"
+                  >
+                    <option value="0">Sem técnico (Desvincular)</option>
+                    {usersList.filter((u: any) => u.role === "user").map((u: any) => (
+                      <option key={u.id} value={u.id}>{u.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div><Label>Nome</Label><Input className="mt-1" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></div>
               <div className="grid grid-cols-2 gap-3">
                 <div><Label>Nº Série</Label><Input className="mt-1" value={form.serialNumber} onChange={e => setForm(f => ({ ...f, serialNumber: e.target.value }))} /></div>
