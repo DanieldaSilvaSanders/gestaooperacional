@@ -14,6 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast } from "sonner";
 import { ChevronRight, Plus, Trash2, AlertCircle, CheckCircle2, Clock, ShieldCheck, Camera, History } from "lucide-react";
 import { ItemLogsModal } from "@/components/ItemLogsModal";
+import { ImageViewer } from "@/components/ImageViewer";
 import { useRef, useState } from "react";
 
 export default function EPIs() {
@@ -527,6 +528,7 @@ export default function EPIs() {
 
 
 function EpiPhotos({ epiId }: { epiId: number }) {
+  const [fullscreenImg, setFullscreenImg] = useState<string | null>(null);
   const utils = trpc.useUtils();
   const deletePhotoMut = trpc.photos.delete.useMutation({
     onSuccess: () => {
@@ -539,10 +541,11 @@ function EpiPhotos({ epiId }: { epiId: number }) {
   if (photos.length === 0) return null;
   return (
     <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <ImageViewer src={fullscreenImg} onClose={() => setFullscreenImg(null)} />
       {photos.map((photo: any) => (
         <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
-          <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden">
-            <img src={photo.url} alt="Foto do EPI" className="max-h-full max-w-full object-contain rounded" loading="lazy" />
+          <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenImg(photo.url)} title="Clique para ver em tela cheia">
+            <img src={photo.url} alt="Foto do EPI" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition" loading="lazy" />
           </div>
           <button
             onClick={() => {

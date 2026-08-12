@@ -12,6 +12,7 @@ import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
 import { CalendarDays, Camera, CarFront, ChevronLeft, Copy, Link2, MessageSquarePlus, Pencil, Plus, Settings2, Trash2, History } from "lucide-react";
 import { ItemLogsModal } from "@/components/ItemLogsModal";
+import { ImageViewer } from "@/components/ImageViewer";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -54,6 +55,7 @@ export default function Vehicles() {
   const [form, setForm] = useState({ technicianId: 0, plate: "", model: "", year: 0, notes: "" });
   const [noteText, setNoteText] = useState("");
   const [maintText, setMaintText] = useState("");
+  const [fullscreenImg, setFullscreenImg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const openEdit = (v: any) => { setForm({ technicianId: v.technicianId, plate: v.plate, model: v.model, year: v.year ?? 0, notes: v.notes ?? "" }); setEditId(v.id); };
@@ -299,6 +301,7 @@ export default function Vehicles() {
 }
 
 function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean }) {
+  const [fullscreenImg, setFullscreenImg] = useState<string | null>(null);
   const { data: photos = [] } = trpc.vehicles.getPhotos.useQuery({ vehicleId: vehicle.id });
   const { data: maintenances = [] } = trpc.vehicles.maintenances.useQuery({ vehicleId: vehicle.id });
   const utils = trpc.useUtils();
@@ -345,6 +348,7 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
 
   return (
     <div className="space-y-6 mt-4">
+      <ImageViewer src={fullscreenImg} onClose={() => setFullscreenImg(null)} />
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-[#8390a7] mb-2">Informações</p>
         <div className="grid grid-cols-3 gap-4 text-sm">
@@ -377,8 +381,8 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {photos.map((p: any) => (
               <div key={p.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
-                <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden">
-                  <img src={p.url} alt="Foto do veículo" className="max-h-full max-w-full object-contain rounded" loading="lazy" />
+                <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenImg(p.url)} title="Clique para ver em tela cheia">
+                  <img src={p.url} alt="Foto do veículo" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition" loading="lazy" />
                 </div>
                 <button
                   onClick={() => {
@@ -448,6 +452,7 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
 
 
 function MaintenancePhotos({ maintenanceId }: { maintenanceId: number }) {
+  const [fullscreenImg, setFullscreenImg] = useState<string | null>(null);
   const utils = trpc.useUtils();
   const deletePhotoMut = trpc.photos.delete.useMutation({
     onSuccess: () => {
@@ -460,10 +465,11 @@ function MaintenancePhotos({ maintenanceId }: { maintenanceId: number }) {
   if (photos.length === 0) return null;
   return (
     <div className="mt-3 grid grid-cols-2 gap-2">
+      <ImageViewer src={fullscreenImg} onClose={() => setFullscreenImg(null)} />
       {photos.map((photo: any) => (
         <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
-          <div className="h-28 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden">
-            <img src={photo.url} alt="Foto da manutenção" className="max-h-full max-w-full object-contain rounded" loading="lazy" />
+          <div className="h-28 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenImg(photo.url)} title="Clique para ver em tela cheia">
+            <img src={photo.url} alt="Foto da manutenção" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition" loading="lazy" />
           </div>
           <button
             onClick={() => {
