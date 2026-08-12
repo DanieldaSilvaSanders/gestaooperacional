@@ -563,7 +563,7 @@ export const appRouter = router({
       const list = await db.select().from(photos).where(andOp(eq(photos.entityType, "vehicle"), eq(photos.entityId, input.vehicleId))).orderBy(desc(photos.createdAt));
       return list.map(p => ({
         ...p,
-        url: p.url || `/manus-storage/${p.fileKey}`,
+        url: p.fileKey ? `/manus-storage/${p.fileKey}` : (p.url || ""),
       }));
     }),
     clearNotes: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ input, ctx }) => {
@@ -1120,7 +1120,7 @@ export const appRouter = router({
       const list = await db.select().from(photos).where(and(eq(photos.entityType, input.entityType), eq(photos.entityId, input.entityId))).orderBy(desc(photos.createdAt));
       return list.map(p => ({
         ...p,
-        url: p.url || `/manus-storage/${p.fileKey}`,
+        url: p.fileKey ? `/manus-storage/${p.fileKey}` : (p.url || ""),
       }));
     }),
     delete: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
