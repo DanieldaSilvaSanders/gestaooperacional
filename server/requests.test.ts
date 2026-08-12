@@ -44,7 +44,12 @@ describe("requests workflow", () => {
     const limit = vi.fn(() => ({ offset }));
     const orderBy = vi.fn(() => ({ limit }));
     const where = vi.fn(() => ({ orderBy, limit }));
-    const leftJoin = vi.fn(() => ({ orderBy, where, limit }));
+    const leftJoinObj: any = {};
+    leftJoinObj.leftJoin = vi.fn(() => leftJoinObj);
+    leftJoinObj.orderBy = orderBy;
+    leftJoinObj.where = where;
+    leftJoinObj.limit = limit;
+    const leftJoin = vi.fn(() => leftJoinObj);
     const from = vi.fn(() => ({ leftJoin, where }));
     mocks.getDb.mockResolvedValue({
       select: vi.fn(() => ({ from })),

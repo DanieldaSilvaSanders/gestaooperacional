@@ -935,7 +935,17 @@ export const appRouter = router({
         updatedAt: requests.updatedAt,
         technicianName: users.name,
         technicianEmail: users.email,
-      }).from(requests).leftJoin(users, eq(requests.technicianId, users.id));
+        epiName: epis.name,
+        toolName: tools.name,
+        vehicleModel: vehicles.model,
+        vehiclePlate: vehicles.plate,
+        maintLocation: maintenances.location,
+      }).from(requests)
+        .leftJoin(users, eq(requests.technicianId, users.id))
+        .leftJoin(epis, and(eq(requests.itemType, "epi"), eq(requests.itemId, epis.id)))
+        .leftJoin(tools, and(eq(requests.itemType, "tool"), eq(requests.itemId, tools.id)))
+        .leftJoin(vehicles, and(eq(requests.itemType, "vehicle"), eq(requests.itemId, vehicles.id)))
+        .leftJoin(maintenances, eq(requests.maintenanceId, maintenances.id));
 
       const items = whereClause
         ? await baseQuery.where(whereClause).orderBy(desc(requests.createdAt)).limit(pageSize).offset(offset)

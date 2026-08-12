@@ -170,7 +170,12 @@ function AdminRequestsContent() {
               <Badge className={getStatusColor(req.status)}>{getStatusLabel(req.status)}</Badge>
             </div>
             <p className="font-semibold text-sm text-[#17243c]">{req.reason}</p>
-            <p className="text-xs text-[#8390a7] mt-1">Técnico ID: {req.technicianId}</p>
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <span className="text-xs bg-[#e7ebf2] text-[#17243c] px-2 py-0.5 rounded-md font-medium">
+                Item: {req.epiName || req.toolName || (req.vehicleModel ? `${req.vehicleModel} (${req.vehiclePlate})` : null) || req.maintLocation || (req.itemId ? `#${req.itemId}` : "Geral")}
+              </span>
+              <span className="text-xs text-[#8390a7]">Técnico ID: {req.technicianId} {req.technicianName ? `(${req.technicianName})` : ""}</span>
+            </div>
           </div>
         </div>
 
