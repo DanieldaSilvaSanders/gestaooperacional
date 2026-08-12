@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -6,17 +6,14 @@ import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-or
  * Columns use camelCase to match both database fields and generated types.
  */
 export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 255 }).notNull().unique(),
   name: varchar("name", { length: 255 }),
   email: varchar("email", { length: 255 }),
   role: mysqlEnum("role", ["admin", "user"]).default("user").notNull(),
   loginMethod: varchar("loginMethod", { length: 64 }).default("manus").notNull(),
+  phone: varchar("phone", { length: 32 }),
+  active: boolean("active").default(true).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
@@ -24,18 +21,24 @@ export const users = mysqlTable("users", {
 
 export const adminCredentials = mysqlTable("admin_credentials", {
   id: int("id").autoincrement().primaryKey(),
+  userId: int("userId"),
   login: varchar("login", { length: 120 }).notNull().unique(),
   passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
+  email: varchar("email", { length: 255 }),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
 export const tools = mysqlTable("tools", {
   id: int("id").autoincrement().primaryKey(),
   name: varchar("name", { length: 160 }).notNull(),
+  serialNumber: varchar("serialNumber", { length: 100 }),
   status: varchar("status", { length: 80 }).default("Em uso").notNull(),
+  condition: varchar("condition", { length: 100 }),
   technicianId: int("technicianId"),
   accessToken: varchar("accessToken", { length: 64 }).notNull(),
   notes: text("notes"),
+  publicNote: text("publicNote"),
+  privateNote: text("privateNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
@@ -70,12 +73,14 @@ export const maintenances = mysqlTable("maintenances", {
 export const requests = mysqlTable("requests", {
   id: int("id").autoincrement().primaryKey(),
   type: varchar("type", { length: 50 }).notNull(),
+  itemType: varchar("itemType", { length: 50 }),
   reason: text("reason").notNull(),
   technicianId: int("technicianId").notNull(),
   status: varchar("status", { length: 50 }).default("pending").notNull(),
   targetDate: timestamp("targetDate"),
   swapWithTechnicianId: int("swapWithTechnicianId"),
   itemId: int("itemId"),
+  maintenanceId: int("maintenanceId"),
   resolutionDestination: varchar("resolutionDestination", { length: 50 }),
   responseNote: text("responseNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
