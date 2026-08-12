@@ -168,44 +168,48 @@ function AdminRequestsContent() {
           </div>
         )}
 
-        {req.status === "pending" && (
-          <div className="flex gap-2 pt-3 border-t border-[#e7ebf2]">
-            <Dialog open={selectedRequest?.id === req.id} onOpenChange={(open) => { if (!open) setSelectedRequest(null); }}>
-              <DialogTrigger asChild>
-                <Button
-                  size="sm"
-                  className="flex-1 h-8 text-xs bg-green-600 hover:bg-green-700"
-                  onClick={() => { setSelectedRequest(req); setResponseNote(""); setScheduleForm({ scheduledAt: "", location: "", serviceDescription: "" }); }}
-                >
-                  <CheckCircle2 className="h-3 w-3 mr-1" />
-                  Aprovar
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle>Aprovar solicitação</DialogTitle>
-                  <DialogDescription>Adicione uma mensagem de resposta (opcional).</DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4">
-                  {req.type === "maintenance" ? (
-                    <>
-                      <div><Label htmlFor={`scheduled-${req.id}`}>Data e hora do serviço</Label><Input id={`scheduled-${req.id}`} type="datetime-local" value={scheduleForm.scheduledAt} onChange={(e) => setScheduleForm(f => ({ ...f, scheduledAt: e.target.value }))} /></div>
-                      <div><Label htmlFor={`location-${req.id}`}>Local</Label><Input id={`location-${req.id}`} placeholder="Oficina ou endereço" value={scheduleForm.location} onChange={(e) => setScheduleForm(f => ({ ...f, location: e.target.value }))} /></div>
-                      <div><Label htmlFor={`service-${req.id}`}>Descrição do serviço</Label><Textarea id={`service-${req.id}`} placeholder="Serviço aprovado..." value={scheduleForm.serviceDescription} onChange={(e) => setScheduleForm(f => ({ ...f, serviceDescription: e.target.value }))} className="min-h-[80px]" /></div>
-                    </>
-                  ) : (
-                    <div><Label htmlFor="response">Mensagem de resposta</Label><Textarea id="response" placeholder="Solicitação aprovada..." value={responseNote} onChange={(e) => setResponseNote(e.target.value)} className="min-h-[80px]" /></div>
-                  )}
-                  <Button onClick={() => approveRequest(req)} disabled={updateStatusMutation.isPending || scheduleMaintenanceMutation.isPending} className="w-full bg-green-600 hover:bg-green-700">
-                    {updateStatusMutation.isPending || scheduleMaintenanceMutation.isPending ? "Processando..." : req.type === "maintenance" ? "Aprovar e agendar" : "Aprovar"}
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-
+        {(req.status === "pending" || req.status === "review") && (
+          <div className="flex flex-wrap gap-2 pt-3 border-t border-[#e7ebf2]">
+            {/* Aprovar com Descarte */}
             <Button
               size="sm"
-              className="flex-1 h-8 text-xs bg-red-600 hover:bg-red-700"
+              className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white"
+              onClick={() =>
+                updateStatusMutation.mutate({
+                  id: req.id,
+                  status: "approved",
+                  resolutionDestination: "descarte",
+                  responseNote: "Aprovado para Descarte. Item retornou ao estoque do gestor.",
+                })
+              }
+              disabled={updateStatusMutation.isPending}
+            >
+              <CheckCircle2 className="h-3 w-3 mr-1" />
+              Aprovado / Descarte
+            </Button>
+
+            {/* Aprovar com Manutenção */}
+            <Button
+              size="sm"
+              className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+              onClick={() =>
+                updateStatusMutation.mutate({
+                  id: req.id,
+                  status: "approved",
+                  resolutionDestination: "manutencao",
+                  responseNote: "Aprovado para Manutenção. Item retornou ao estoque do gestor.",
+                })
+              }
+              disabled={updateStatusMutation.isPending}
+            >
+              <CheckCircle2 className="h-3 w-3 mr-1" />
+              Aprovado / Manutenção
+            </Button>
+
+            {/* Recusado */}
+            <Button
+              size="sm"
+              className="h-8 text-xs bg-red-600 hover:bg-red-700 text-white"
               onClick={() =>
                 updateStatusMutation.mutate({
                   id: req.id,
@@ -216,24 +220,26 @@ function AdminRequestsContent() {
               disabled={updateStatusMutation.isPending}
             >
               <XCircle className="h-3 w-3 mr-1" />
-              Recusar
+              Recusado
             </Button>
 
-            <Button
-              size="sm"
-              className="flex-1 h-8 text-xs bg-blue-600 hover:bg-blue-700"
-              onClick={() =>
-                updateStatusMutation.mutate({
-                  id: req.id,
-                  status: "review",
-                  responseNote: "Solicitação em análise.",
-                })
-              }
-              disabled={updateStatusMutation.isPending}
-            >
-              <Clock className="h-3 w-3 mr-1" />
-              Analisar
-            </Button>
+            {req.status === "pending" && (
+              <Button
+                size="sm"
+                className="h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white"
+                onClick={() =>
+                  updateStatusMutation.mutate({
+                    id: req.id,
+                    status: "review",
+                    responseNote: "Solicitação em análise pelo gestor.",
+                  })
+                }
+                disabled={updateStatusMutation.isPending}
+              >
+                <Clock className="h-3 w-3 mr-1" />
+                Em análise
+              </Button>
+            )}
           </div>
         )}
       </CardContent>

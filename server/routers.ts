@@ -775,6 +775,9 @@ export const appRouter = router({
         targetDate: requests.targetDate,
         swapWithTechnicianId: requests.swapWithTechnicianId,
         maintenanceId: requests.maintenanceId,
+        itemType: requests.itemType,
+        itemId: requests.itemId,
+        resolutionDestination: requests.resolutionDestination,
         responseNote: requests.responseNote,
         createdAt: requests.createdAt,
         updatedAt: requests.updatedAt,
@@ -802,18 +805,36 @@ export const appRouter = router({
     updateStatus: adminProcedure.input(z.object({
       id: z.number(),
       status: z.enum(["approved", "rejected", "review"]),
+      resolutionDestination: z.enum(["descarte", "manutencao"]).optional(),
       responseNote: z.string().optional(),
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
-      const existing = (await db.select({ id: requests.id, type: requests.type, maintenanceId: requests.maintenanceId }).from(requests).where(eq(requests.id, input.id)).limit(1))[0];
+      const existing = (await db.select().from(requests).where(eq(requests.id, input.id)).limit(1))[0];
       if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Solicitação não encontrada." });
-      await db.update(requests).set({ status: input.status, responseNote: input.responseNote }).where(eq(requests.id, input.id));
+
+      await db.update(requests).set({
+        status: input.status,
+        resolutionDestination: input.resolutionDestination || null,
+        responseNote: input.responseNote,
+      }).where(eq(requests.id, input.id));
+
       if (existing.type === "maintenance" && existing.maintenanceId) {
         const maintenanceStatus = input.status === "approved" ? "scheduled" : input.status;
         await db.update(maintenances).set({ status: maintenanceStatus }).where(eq(maintenances.id, existing.maintenanceId));
       }
-      const statusLabel = input.status === "approved" ? "aprovada" : input.status === "rejected" ? "recusada" : "colocada em análise";
+
+      if (input.status === "approved" && input.resolutionDestination && existing.itemId) {
+        if (existing.itemType === "tool") {
+          await db.update(tools).set({ technicianId: 0, condition: input.resolutionDestination === "descarte" ? "Descarte" : "Manutenção" }).where(eq(tools.id, existing.itemId));
+          await db.insert(itemLogs).values({ itemType: "tool", itemId: existing.itemId, technicianId: null, action: `Aprovado para ${input.resolutionDestination}` });
+        } else if (existing.itemType === "epi") {
+          await db.update(epis).set({ technicianId: 0, status: input.resolutionDestination === "descarte" ? "Descarte" : "Manutenção" }).where(eq(epis.id, existing.itemId));
+          await db.insert(itemLogs).values({ itemType: "epi", itemId: existing.itemId, technicianId: null, action: `Aprovado para ${input.resolutionDestination}` });
+        }
+      }
+
+      const statusLabel = input.status === "approved" ? `aprovada (${input.resolutionDestination || 'geral'})` : input.status === "rejected" ? "recusada" : "colocada em análise";
       void sendOwnerNotification("Solicitação atualizada", `A solicitação #${input.id} foi ${statusLabel} pelo gestor.`);
       return { success: true };
     }),

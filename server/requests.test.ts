@@ -61,6 +61,6 @@ describe("requests workflow", () => {
     });
     const caller = appRouter.createCaller(ctx(admin));
     await caller.requests.updateStatus({ id: 3, status: "approved", responseNote: "Liberado pelo gestor" });
-    expect(set).toHaveBeenCalledWith({ status: "approved", responseNote: "Liberado pelo gestor" });
+    expect(set).toHaveBeenCalledWith({ status: "approved", resolutionDestination: null, responseNote: "Liberado pelo gestor" });
   });
 });
