@@ -12,7 +12,7 @@ import { trpc } from "@/lib/trpc";
 import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle2, Clock3, Edit2, Loader2, Plus, RotateCcw, Trash2, UserRound, UserRoundX } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock3, Edit2, Eye, EyeOff, Loader2, Plus, RotateCcw, Trash2, UserRound, UserRoundX } from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -61,6 +61,7 @@ function AdminUsersContent() {
   const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
   const [deletingUser, setDeletingUser] = useState<ManagedUser | null>(null);
   const [formData, setFormData] = useState<UserForm>(emptyForm);
+  const [showPassword, setShowPassword] = useState(false);
 
   const resetForm = () => setFormData(emptyForm);
   const openCreate = () => {
@@ -162,7 +163,12 @@ function AdminUsersContent() {
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${mode}-password`}>Senha {mode === "edit" ? "(deixe em branco para manter)" : ""}</Label>
-          <Input id={`${mode}-password`} type="password" autoComplete={mode === "create" ? "new-password" : "current-password"} placeholder="••••••••" value={formData.password} onChange={(event) => setFormData({ ...formData, password: event.target.value })} required={mode === "create"} minLength={4} />
+          <div className="relative">
+            <Input id={`${mode}-password`} type={showPassword ? "text" : "password"} autoComplete={mode === "create" ? "new-password" : "current-password"} placeholder="••••••••" value={formData.password} onChange={(event) => setFormData({ ...formData, password: event.target.value })} required={mode === "create"} minLength={4} className="pr-10" />
+            <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700" title={showPassword ? "Ocultar senha" : "Ver senha"}>
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor={`${mode}-email`}>Email de contato (opcional)</Label>
