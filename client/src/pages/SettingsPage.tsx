@@ -54,8 +54,8 @@ export default function SettingsPage() {
             <div className="h-10 w-10 rounded-xl bg-[#d9f36a] text-[#10213f] grid place-items-center font-black text-lg">GO</div>
           )}
           <div>
-            <p className="font-bold tracking-tight">Gestão</p>
-            <p className="text-[11px] text-white/50 uppercase tracking-[.18em]">Operacional</p>
+            <p className="font-bold tracking-tight text-sm">Gestão Operacional</p>
+            <p className="text-[10px] text-white/60 uppercase tracking-[.18em]">PAINEL INTEGRADO</p>
           </div>
         </div>
         <p className="px-3 text-[10px] font-bold tracking-[.2em] text-white/40 uppercase mb-3">Workspace</p>
