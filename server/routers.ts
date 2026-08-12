@@ -649,25 +649,34 @@ export const appRouter = router({
       return db.select().from(epis).where(ctx.user.role === "admin" ? undefined : eq(epis.technicianId, ctx.user.id)).orderBy(desc(epis.createdAt));
     }),
     create: adminProcedure.input(z.object({
-      technicianId: z.number(),
+      technicianId: z.number().optional(),
       name: z.string().min(2),
       status: z.string().optional(),
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
+      const techId = input.technicianId && input.technicianId > 0 ? input.technicianId : 0;
+      const defaultStatus = techId > 0 ? (input.status ?? "Em uso") : "Disponível";
       const res = await db.insert(epis).values({
-        technicianId: input.technicianId,
+        technicianId: techId,
         name: input.name,
-        status: input.status ?? "Em uso",
+        status: defaultStatus,
         note: null,
       });
       const newId = Number(res[0].insertId);
-      if (input.technicianId) {
+      if (techId > 0) {
         await db.insert(itemLogs).values({
           itemType: "epi",
           itemId: newId,
-          technicianId: input.technicianId,
+          technicianId: techId,
           action: "Atribuído",
+        });
+      } else {
+        await db.insert(itemLogs).values({
+          itemType: "epi",
+          itemId: newId,
+          technicianId: null,
+          action: "Cadastrado no estoque",
         });
       }
       return { success: true };

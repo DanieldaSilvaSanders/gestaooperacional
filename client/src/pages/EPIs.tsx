@@ -109,14 +109,15 @@ export default function EPIs() {
   });
 
   const handleCreateEpi = () => {
-    if (!formData.name || !selectedTechnicianId) {
-      toast.error("Preencha todos os campos");
+    if (!formData.name) {
+      toast.error("Preencha o nome do EPI");
       return;
     }
+    const techId = selectedTechnicianId && selectedTechnicianId !== "none" ? parseInt(selectedTechnicianId) : undefined;
     createEpiMutation.mutate({
-      technicianId: parseInt(selectedTechnicianId),
+      technicianId: techId,
       name: formData.name,
-      status: formData.status,
+      status: techId ? formData.status : "Disponível",
     });
   };
 
@@ -205,12 +206,13 @@ export default function EPIs() {
                 </DialogHeader>
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="technician">Técnico</Label>
+                    <Label htmlFor="technician">Técnico (Opcional - deixar em branco para estoque)</Label>
                     <Select value={selectedTechnicianId} onValueChange={setSelectedTechnicianId}>
                       <SelectTrigger id="technician">
-                        <SelectValue placeholder="Selecione um técnico" />
+                        <SelectValue placeholder="Nenhum (Disponível em estoque)" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="none">Nenhum (Disponível em estoque)</SelectItem>
                         {users
                           .filter((u: any) => u.role === "user")
                           .map((u: any) => (
