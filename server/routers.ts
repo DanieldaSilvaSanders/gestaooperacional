@@ -826,20 +826,36 @@ export const appRouter = router({
         await db.update(maintenances).set({ status: maintenanceStatus }).where(eq(maintenances.id, existing.maintenanceId));
       }
 
-      if (input.status === "approved" && input.resolutionDestination && existing.itemId) {
+      if (input.status === "approved" && input.resolutionDestination) {
         const destLabel = input.resolutionDestination === "descarte" ? "Descarte" : "Troca/Manutenção";
-        if (existing.itemType === "tool") {
-          const item = (await db.select({ publicNote: tools.publicNote }).from(tools).where(eq(tools.id, existing.itemId)).limit(1))[0];
+        let targetItemId = existing.itemId;
+        let targetItemType = existing.itemType;
+
+        if (!targetItemId && existing.technicianId) {
+          if (existing.type === "epi") {
+            const foundEpi = (await db.select({ id: epis.id }).from(epis).where(and(eq(epis.technicianId, existing.technicianId))).limit(1))[0];
+            if (foundEpi) {
+              targetItemId = foundEpi.id;
+              targetItemType = "epi";
+            }
+          }
+        }
+
+        if (targetItemId && targetItemType === "tool") {
+          const item = (await db.select({ publicNote: tools.publicNote }).from(tools).where(eq(tools.id, targetItemId)).limit(1))[0];
           const noteToAdd = `Retornado ao estoque do gestor (${destLabel}) em ${new Date().toLocaleDateString("pt-BR")}`;
           const updatedNote = item?.publicNote ? `${item.publicNote}\n---\n${noteToAdd}` : noteToAdd;
-          await db.update(tools).set({ technicianId: 0, condition: destLabel, publicNote: updatedNote }).where(eq(tools.id, existing.itemId));
-          await db.insert(itemLogs).values({ itemType: "tool", itemId: existing.itemId, technicianId: null, action: `Retornado ao estoque: ${destLabel}` });
-        } else if (existing.itemType === "epi") {
-          const item = (await db.select({ note: epis.note }).from(epis).where(eq(epis.id, existing.itemId)).limit(1))[0];
+          await db.update(tools).set({ technicianId: 0, condition: destLabel, publicNote: updatedNote }).where(eq(tools.id, targetItemId));
+          await db.insert(itemLogs).values({ itemType: "tool", itemId: targetItemId, technicianId: null, action: `Retornado ao estoque: ${destLabel}` });
+        } else if (targetItemId && targetItemType === "epi") {
+          const item = (await db.select({ note: epis.note }).from(epis).where(eq(epis.id, targetItemId)).limit(1))[0];
           const noteToAdd = `Retornado ao estoque do gestor (${destLabel}) em ${new Date().toLocaleDateString("pt-BR")}`;
           const updatedNote = item?.note ? `${item.note}\n---\n${noteToAdd}` : noteToAdd;
-          await db.update(epis).set({ technicianId: 0, status: destLabel, note: updatedNote }).where(eq(epis.id, existing.itemId));
-          await db.insert(itemLogs).values({ itemType: "epi", itemId: existing.itemId, technicianId: null, action: `Retornado ao estoque: ${destLabel}` });
+          await db.update(epis).set({ technicianId: 0, status: destLabel, note: updatedNote }).where(eq(epis.id, targetItemId));
+          await db.insert(itemLogs).values({ itemType: "epi", itemId: targetItemId, technicianId: null, action: `Retornado ao estoque: ${destLabel}` });
+        } else if (!targetItemId && existing.technicianId) {
+          // Fallback: unassign any item of that type belonging to the technician
+          await db.update(epis).set({ technicianId: 0, status: destLabel }).where(eq(epis.technicianId, existing.technicianId));
         }
       }
 
