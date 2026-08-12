@@ -23,6 +23,7 @@ export default function TechnicianRelation() {
   const updateToolMut = trpc.tools.update.useMutation({
     onSuccess: () => {
       utils.tools.list.invalidate();
+      utils.users.list.invalidate();
       toast.success("Vínculo da ferramenta atualizado");
     },
     onError: (err) => toast.error(err.message),
@@ -31,6 +32,7 @@ export default function TechnicianRelation() {
   const updateVehicleMut = trpc.vehicles.update.useMutation({
     onSuccess: () => {
       utils.vehicles.list.invalidate();
+      utils.users.list.invalidate();
       toast.success("Vínculo do veículo atualizado");
     },
     onError: (err) => toast.error(err.message),
@@ -39,6 +41,7 @@ export default function TechnicianRelation() {
   const updateEpiMut = trpc.epis.update.useMutation({
     onSuccess: () => {
       utils.epis.list.invalidate();
+      utils.users.list.invalidate();
       toast.success("Vínculo do EPI atualizado");
     },
     onError: (err) => toast.error(err.message),
