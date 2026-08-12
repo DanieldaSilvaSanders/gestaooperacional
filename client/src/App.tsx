@@ -17,6 +17,7 @@ const VehiclePublicAccess = lazy(() => import("./pages/VehiclePublicAccess"));
 const TechnicianRelation = lazy(() => import("./pages/TechnicianRelation"));
 const GestorLogin = lazy(() => import("./pages/GestorLogin"));
 const TechnicianLogin = lazy(() => import("./pages/TechnicianLogin"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 
 function Router() {
   return (
@@ -32,6 +33,7 @@ function Router() {
       <Route path={"/tecnicos-relacao"} component={TechnicianRelation} />
       <Route path={"/admin/usuarios"} component={AdminUsers} />
       <Route path={"/admin/solicitacoes"} component={AdminRequests} />
+      <Route path={"/admin/configuracoes"} component={SettingsPage} />
       <Route path={"/veiculo/acesso"} component={VehiclePublicAccess} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
