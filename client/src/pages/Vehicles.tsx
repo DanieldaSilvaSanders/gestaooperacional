@@ -131,6 +131,7 @@ export default function Vehicles() {
                     <TableHead className="font-semibold text-[#4a5568]">Modelo</TableHead>
                     <TableHead className="font-semibold text-[#4a5568]">Placa</TableHead>
                     <TableHead className="font-semibold text-[#4a5568]">Ano</TableHead>
+                    <TableHead className="font-semibold text-[#4a5568]">Status</TableHead>
                     <TableHead className="font-semibold text-[#4a5568]">Observações</TableHead>
                     {isAdmin && <TableHead className="font-semibold text-[#4a5568]">Técnico responsável</TableHead>}
                     {isAdmin && <TableHead className="font-semibold text-[#4a5568]">Acesso público</TableHead>}
@@ -150,6 +151,11 @@ export default function Vehicles() {
                       </TableCell>
                       <TableCell><Badge variant="outline" className="rounded-full font-mono">{v.plate}</Badge></TableCell>
                       <TableCell className="text-[#60708d]">{v.year || "—"}</TableCell>
+                      <TableCell>
+                        <Badge className={`rounded-full text-[11px] font-semibold ${v.technicianId && v.technicianId > 0 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                          {v.technicianId && v.technicianId > 0 ? "Em uso" : "Disponível — em estoque"}
+                        </Badge>
+                      </TableCell>
                       <TableCell className="max-w-[150px] truncate text-sm text-[#60708d]">{v.notes || "—"}</TableCell>
                       {isAdmin && (
                         <TableCell>
