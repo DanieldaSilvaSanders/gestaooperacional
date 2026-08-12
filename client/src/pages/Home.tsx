@@ -77,7 +77,7 @@ export default function Home() {
             ) : (
               <div className="h-10 w-10 rounded-xl bg-[#d9f36a] text-[#10213f] grid place-items-center font-black text-lg">GO</div>
             )}
-            <div><p className="font-bold tracking-tight text-sm">Gestão Operacional</p><p className="text-[10px] text-white/60 uppercase tracking-[.18em]">PAINEL INTEGRADO</p></div>
+            <div><p className="font-bold tracking-tight text-sm">Gestão Operacional</p></div>
           </div>
         );
       })()}

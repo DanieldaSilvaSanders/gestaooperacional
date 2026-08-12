@@ -32,7 +32,6 @@ export function TopNav() {
           </div>
           <div>
             <span className="font-bold tracking-wide text-sm sm:text-base block leading-none">Gestão Operacional</span>
-            <span className="text-[10px] text-[#8390a7] uppercase tracking-wider">Painel Integrado</span>
           </div>
         </div>
 
