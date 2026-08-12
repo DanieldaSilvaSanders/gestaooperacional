@@ -143,7 +143,7 @@
 - [x] Tratamento de erros completo — toasts de mutações e estados de erro de queries
 - [x] Loading states em todas as operações — spinners, botões desabilitados e rótulos de processamento
 - [x] Confirmação de ações destrutivas — AlertDialog e confirm antes de remoções
-- [x] Paginação para listas grandes
+- [ ] Paginação para listas grandes
 - [x] Cache de queries tRPC — invalidação explícita após mutações
 - [x] Otimização de performance — carregamento sob demanda e consultas protegidas por enabled
 - [x] Carregamento sob demanda das páginas operacionais

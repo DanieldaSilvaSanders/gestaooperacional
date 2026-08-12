@@ -23,24 +23,21 @@ export function TopNav() {
   ];
 
   return (
-    <header className="bg-[#0b1329] text-[#f1f5f9] border-b border-[#1e293b] sticky top-0 z-50 shadow-lg">
-      <div className="max-w-[1550px] mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
+    <header className="bg-[#10213f] text-white border-b border-[#1c325b] sticky top-0 z-50 shadow-md">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Brand / Logo */}
-        <div className="flex items-center gap-3 cursor-pointer py-3" onClick={() => setLocation("/")}>
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#159a78] to-[#107c62] text-white flex items-center justify-center font-bold text-base shadow-md">
-            OM
+        <div className="flex items-center gap-3 cursor-pointer" onClick={() => setLocation("/")}>
+          <div className="h-9 w-9 rounded-xl bg-[#d9f36a] text-[#10213f] font-black flex items-center justify-center text-sm tracking-tighter shadow">
+            GO
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold tracking-tight text-base sm:text-lg block leading-none text-white">Ops Manager</span>
-              <span className="text-[10px] bg-[#159a78]/20 text-[#159a78] px-2 py-0.5 rounded-full font-semibold uppercase">PRO</span>
-            </div>
-            <span className="text-[11px] text-[#94a3b8] tracking-wide">Gestão Operacional</span>
+            <span className="font-bold tracking-wide text-sm sm:text-base block leading-none">Gestão Operacional</span>
+            <span className="text-[10px] text-[#8390a7] uppercase tracking-wider">Painel Integrado</span>
           </div>
         </div>
 
         {/* Desktop Navigation Tabs */}
-        <nav className="hidden xl:flex items-center gap-1.5 overflow-x-auto py-2">
+        <nav className="hidden xl:flex items-center gap-1 overflow-x-auto py-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = location === item.path;
@@ -48,10 +45,10 @@ export function TopNav() {
               <button
                 key={item.path}
                 onClick={() => setLocation(item.path)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
                   active
-                    ? "bg-[#159a78] text-white shadow-md shadow-[#159a78]/20"
-                    : "text-[#94a3b8] hover:text-white hover:bg-[#1e293b]"
+                    ? "bg-[#1456d9] text-white shadow"
+                    : "text-[#a0aec0] hover:text-white hover:bg-[#1c325b]"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -64,20 +61,20 @@ export function TopNav() {
         {/* User Profile & Logout / Mobile Toggle */}
         <div className="flex items-center gap-3">
           {user && (
-            <div className="hidden sm:flex items-center gap-2.5 bg-[#162238] px-3.5 py-2 rounded-xl border border-[#233554]">
-              <div className="h-8 w-8 rounded-lg bg-[#159a78] text-white grid place-items-center text-xs font-bold shadow">
+            <div className="hidden sm:flex items-center gap-2 bg-[#1c325b] px-3 py-1.5 rounded-xl border border-[#2a457a]">
+              <div className="h-7 w-7 rounded-lg bg-[#1456d9] text-white grid place-items-center text-xs font-bold">
                 {(user.name || user.email || "U").charAt(0).toUpperCase()}
               </div>
               <div className="text-left">
-                <p className="text-xs font-bold leading-tight text-white">{user.name || "Usuário"}</p>
-                <p className="text-[10px] text-[#94a3b8] capitalize">{user.role === 'admin' ? 'Administrador' : 'Técnico'}</p>
+                <p className="text-xs font-semibold leading-tight">{user.name || "Usuário"}</p>
+                <p className="text-[10px] text-[#8390a7] capitalize">{user.role}</p>
               </div>
             </div>
           )}
 
           <button
             onClick={() => logout()}
-            className="hidden sm:flex items-center gap-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 px-3 py-2 rounded-xl text-xs font-semibold transition border border-red-500/20"
+            className="hidden sm:flex items-center gap-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 px-3 py-1.5 rounded-xl text-xs font-semibold transition border border-red-500/20"
             title="Sair do sistema"
           >
             <LogOut className="h-3.5 w-3.5" /> Sair
@@ -86,7 +83,7 @@ export function TopNav() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="xl:hidden p-2.5 rounded-xl bg-[#162238] text-white hover:bg-[#233554] transition border border-[#233554]"
+            className="xl:hidden p-2 rounded-xl bg-[#1c325b] text-white hover:bg-[#2a457a] transition"
             title="Menu de navegação"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -96,8 +93,8 @@ export function TopNav() {
 
       {/* Mobile Dropdown Menu */}
       {mobileMenuOpen && (
-        <div className="xl:hidden bg-[#0b1329] border-b border-[#1e293b] px-4 py-4 space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+        <div className="xl:hidden bg-[#10213f] border-b border-[#1c325b] px-4 py-4 space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="grid grid-cols-2 gap-2 mb-4">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = location === item.path;
@@ -105,37 +102,31 @@ export function TopNav() {
                 <button
                   key={item.path}
                   onClick={() => { setLocation(item.path); setMobileMenuOpen(false); }}
-                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-left ${
+                  className={`flex items-center gap-2 p-3 rounded-xl text-xs font-semibold transition text-left ${
                     active
-                      ? "bg-[#159a78] text-white shadow"
-                      : "text-[#94a3b8] hover:text-white hover:bg-[#1e293b]"
+                      ? "bg-[#1456d9] text-white"
+                      : "bg-[#1c325b] text-[#cbd5e0] hover:bg-[#2a457a]"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
                 </button>
               );
             })}
           </div>
-          {user && (
-            <div className="pt-3 border-t border-[#1e293b] flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-[#159a78] text-white grid place-items-center text-xs font-bold">
-                  {(user.name || "U").charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white">{user.name}</p>
-                  <p className="text-[10px] text-[#94a3b8] capitalize">{user.role}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => logout()}
-                className="flex items-center gap-1.5 bg-red-500/10 text-red-400 px-3 py-1.5 rounded-xl text-xs font-semibold border border-red-500/20"
-              >
-                <LogOut className="h-3.5 w-3.5" /> Sair
-              </button>
-            </div>
-          )}
+          <div className="pt-3 border-t border-[#1c325b] flex items-center justify-between">
+            {user && (
+              <span className="text-xs text-[#a0aec0]">
+                Logado como <strong className="text-white">{user.name || user.email}</strong> ({user.role})
+              </span>
+            )}
+            <button
+              onClick={() => logout()}
+              className="flex items-center gap-1.5 bg-red-500/10 text-red-400 px-3 py-1.5 rounded-xl text-xs font-semibold"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Sair
+            </button>
+          </div>
         </div>
       )}
     </header>
