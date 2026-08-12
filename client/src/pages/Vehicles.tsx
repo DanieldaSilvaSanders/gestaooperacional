@@ -1,21 +1,22 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
 import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
-import { CalendarDays, Camera, CarFront, ChevronLeft, Copy, Link2, MessageSquarePlus, Pencil, Plus, Settings2, Trash2, History } from "lucide-react";
+import { CarFront, Plus, Trash2, History, Upload, Image as ImageIcon, Pencil, Camera } from "lucide-react";
 import { ItemLogsModal } from "@/components/ItemLogsModal";
 import { ImageViewer } from "@/components/ImageViewer";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { processFilesForUpload } from "@/lib/imageUtils";
 
 export default function Vehicles() {
   const { user } = useAuth();
@@ -35,11 +36,10 @@ export default function Vehicles() {
   const deleteMut = trpc.vehicles.delete.useMutation({ onSuccess: () => { utils.vehicles.list.invalidate(); toast.success("Veículo removido"); } });
   const addNoteMut = trpc.vehicles.addNote.useMutation({ onSuccess: () => { utils.vehicles.list.invalidate(); setNoteId(null); toast.success("Observação adicionada"); } });
   const createMaintMut = trpc.vehicles.createMaintenance.useMutation({ onSuccess: () => { utils.vehicles.maintenances.invalidate(); setMaintVehicleId(null); toast.success("Manutenção solicitada"); } });
+  
   const uploadMut = trpc.photos.upload.useMutation({
     onSuccess: () => {
       if (photoVehicleId) utils.vehicles.getPhotos.invalidate({ vehicleId: photoVehicleId });
-      toast.success("Foto enviada");
-      setPhotoVehicleId(null);
     },
     onError: (err) => toast.error(err.message || "Não foi possível enviar a foto."),
   });
@@ -51,25 +51,53 @@ export default function Vehicles() {
   const [photoVehicleId, setPhotoVehicleId] = useState<number | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const [form, setForm] = useState({ technicianId: 0, plate: "", model: "", year: 0, notes: "" });
   const [noteText, setNoteText] = useState("");
   const [maintText, setMaintText] = useState("");
-  const [fullscreenImg, setFullscreenImg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const openEdit = (v: any) => { setForm({ technicianId: v.technicianId, plate: v.plate, model: v.model, year: v.year ?? 0, notes: v.notes ?? "" }); setEditId(v.id); };
+  const openEdit = (v: any) => { setForm({ technicianId: v.technicianId || 0, plate: v.plate, model: v.model, year: v.year ?? 0, notes: v.notes ?? "" }); setEditId(v.id); };
   const resetForm = () => setForm({ technicianId: 0, plate: "", model: "", year: 0, notes: "" });
 
+  const processAndUploadFiles = async (files: FileList | File[]) => {
+    if (!photoVehicleId) return;
+    setIsUploading(true);
+    try {
+      const compressedFiles = await processFilesForUpload(files);
+      toast.info(`Compactando e enviando ${compressedFiles.length} foto(s)...`);
+      
+      for (const file of compressedFiles) {
+        const reader = new FileReader();
+        await new Promise<void>((resolve) => {
+          reader.onload = () => {
+            const base64 = (reader.result as string).split(",")[1];
+            uploadMut.mutate(
+              { entityType: "vehicle", entityId: photoVehicleId, fileName: file.name, mimeType: file.type, base64 },
+              {
+                onSettled: () => resolve(),
+              }
+            );
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      toast.success("Todas as fotos foram compactadas e enviadas com sucesso!");
+      utils.vehicles.getPhotos.invalidate({ vehicleId: photoVehicleId });
+      setPhotoVehicleId(null);
+    } catch (err: any) {
+      toast.error(err?.message || "Erro no envio das fotos.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !photoVehicleId) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = (reader.result as string).split(",")[1];
-      uploadMut.mutate({ entityType: "vehicle", entityId: photoVehicleId, fileName: file.name, mimeType: file.type, base64 });
-    };
-    reader.readAsDataURL(file);
+    if (!e.target.files || e.target.files.length === 0) return;
+    await processAndUploadFiles(e.target.files);
+    e.target.value = "";
   };
 
   const detailVehicle = vehiclesList.find((v: any) => v.id === detailId);
@@ -95,18 +123,18 @@ export default function Vehicles() {
           {isAdmin ? "Gerencie veículos vinculados, manutenções e fotos da frota." : "Seus veículos vinculados. Anexe fotos e solicite manutenções."}
         </p>
 
-        {/* Barra de pesquisa por ID, modelo e placa */}
+        {/* Barra de pesquisa */}
         <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 flex flex-wrap gap-4 items-center">
           <div className="w-40">
             <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
-            <Input placeholder="Ex: 2" value={searchId} onChange={e => setSearchId(e.target.value)} className="h-9 text-xs rounded-xl" />
+            <Input placeholder="Ex: 2" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
           </div>
           <div className="flex-1 min-w-[200px]">
             <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por modelo ou placa</Label>
-            <Input placeholder="Ex: Strada ou ABC-1234..." value={searchText} onChange={e => setSearchText(e.target.value)} className="h-9 text-xs rounded-xl" />
+            <Input placeholder="Ex: Strada ou ABC-1234..." value={searchText} onChange={e => { setSearchText(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
           </div>
           {(searchId || searchText) && (
-            <Button variant="ghost" size="sm" onClick={() => { setSearchId(""); setSearchText(""); }} className="text-xs text-[#159a78] mt-5">
+            <Button variant="ghost" size="sm" onClick={() => { setSearchId(""); setSearchText(""); setPage(1); }} className="text-xs text-[#159a78] mt-5">
               Limpar busca
             </Button>
           )}
@@ -118,127 +146,104 @@ export default function Vehicles() {
           <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
             <CardContent className="py-16 text-center">
               <CarFront className="h-12 w-12 mx-auto text-[#c8d1e0] mb-4" />
-              <p className="font-semibold text-lg">Nenhum veículo cadastrado</p>
-              <p className="text-sm text-[#8390a7] mt-2">{isAdmin ? "Cadastre o primeiro veículo da frota." : "Nenhum veículo vinculado ao seu perfil."}</p>
+              <p className="font-semibold text-gray-700">Nenhum veículo encontrado</p>
+              <p className="text-xs text-[#8390a7] mt-1">Cadastre um novo veículo ou ajuste sua busca.</p>
             </CardContent>
           </Card>
         ) : (
-          <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
-            <CardContent className="p-0 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-[#f8fafd]">
-                    <TableHead className="font-semibold text-[#4a5568]">Modelo</TableHead>
-                    <TableHead className="font-semibold text-[#4a5568]">Placa</TableHead>
-                    <TableHead className="font-semibold text-[#4a5568]">Ano</TableHead>
-                    <TableHead className="font-semibold text-[#4a5568]">Status</TableHead>
-                    <TableHead className="font-semibold text-[#4a5568]">Observações</TableHead>
-                    {isAdmin && <TableHead className="font-semibold text-[#4a5568]">Técnico responsável</TableHead>}
-                    {isAdmin && <TableHead className="font-semibold text-[#4a5568]">Acesso público</TableHead>}
-                    <TableHead className="text-right font-semibold text-[#4a5568]">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredVehicles.map((v: any) => {
-                    const assignedTech = usersList.find((u: any) => u.id === v.technicianId);
-                    return (
-                    <TableRow key={v.id} className="hover:bg-[#f8fafd] transition">
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold bg-[#e8f7f2] text-[#159a78] px-1.5 py-0.5 rounded">ID #{v.id}</span>
-                          <span>{v.model}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell><Badge variant="outline" className="rounded-full font-mono">{v.plate}</Badge></TableCell>
-                      <TableCell className="text-[#60708d]">{v.year || "—"}</TableCell>
+          <div className="bg-white rounded-2xl border border-[#e7ebf2] shadow-sm overflow-hidden">
+            <Table>
+              <TableHeader className="bg-[#f8fafc]">
+                <TableRow>
+                  <TableHead className="w-16">ID</TableHead>
+                  <TableHead>Veículo</TableHead>
+                  <TableHead>Placa</TableHead>
+                  <TableHead>Ano</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Técnico Vinculado</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredVehicles.map((v: any) => {
+                  const assignedUser = usersList.find((u: any) => u.id === v.technicianId);
+                  const isAssigned = Boolean(v.technicianId && v.technicianId > 0);
+                  return (
+                    <TableRow key={v.id} className="hover:bg-[#fcfdfd]">
+                      <TableCell className="font-semibold text-xs text-[#8390a7]">#{v.id}</TableCell>
+                      <TableCell className="font-medium text-[#10213f]">{v.model}</TableCell>
+                      <TableCell><span className="font-mono bg-gray-100 text-gray-800 px-2 py-0.5 rounded text-xs">{v.plate}</span></TableCell>
+                      <TableCell className="text-sm text-gray-600">{v.year || "—"}</TableCell>
                       <TableCell>
-                        <Badge className={`rounded-full text-[11px] font-semibold ${v.technicianId && v.technicianId > 0 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
-                          {v.technicianId && v.technicianId > 0 ? "Em uso" : "Disponível — em estoque"}
-                        </Badge>
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${isAssigned ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                          {isAssigned ? "Em uso" : "Disponível"}
+                        </span>
                       </TableCell>
-                      <TableCell className="max-w-[150px] truncate text-sm text-[#60708d]">{v.notes || "—"}</TableCell>
-                      {isAdmin && (
-                        <TableCell>
-                          <select
-                            value={v.technicianId || ""}
-                            onChange={(e) => updateMut.mutate({ id: v.id, technicianId: Number(e.target.value) || 0 })}
-                            className="h-8 px-2 text-xs rounded-lg border border-[#e7ebf2] bg-white text-[#17243c]"
-                          >
-                            <option value="0">Sem técnico (Retirar)</option>
-                            {usersList.filter((u: any) => u.role === "user").map((u: any) => (
-                              <option key={u.id} value={u.id}>{u.name || "Técnico"}</option>
-                            ))}
-                          </select>
-                        </TableCell>
-                      )}
-                      {isAdmin && (
-                        <TableCell>
-                          <button onClick={() => { navigator.clipboard.writeText(v.accessToken); toast.success("Token copiado"); }} className="flex items-center gap-1 text-xs text-[#1456d9] hover:underline">
-                            <Copy className="h-3 w-3" /> Token
-                          </button>
-                        </TableCell>
-                      )}
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => setHistoryTarget({ id: v.id, name: `${v.model} (${v.plate})` })} className="h-8 w-8 rounded-lg hover:bg-[#f3e8ff] grid place-items-center transition" title="Histórico de movimentações"><History className="h-4 w-4 text-[#7c3aed]" /></button>
-                          <button onClick={() => setDetailId(v.id)} className="h-8 w-8 rounded-lg hover:bg-[#e8f7f2] grid place-items-center transition" title="Detalhes"><Settings2 className="h-4 w-4 text-[#159a78]" /></button>
-                          <button onClick={() => { setNoteId(v.id); setNoteText(""); }} className="h-8 w-8 rounded-lg hover:bg-[#e8efff] grid place-items-center transition" title="Observação"><MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /></button>
-                          <button onClick={() => { setPhotoVehicleId(v.id); fileRef.current?.click(); }} className="h-8 w-8 rounded-lg hover:bg-[#f3e8ff] grid place-items-center transition" title="Foto"><Camera className="h-4 w-4 text-[#7c3aed]" /></button>
-                          <button onClick={() => setMaintVehicleId(v.id)} className="h-8 w-8 rounded-lg hover:bg-[#fff3dc] grid place-items-center transition" title="Manutenção"><CalendarDays className="h-4 w-4 text-[#d38b13]" /></button>
-                          {isAdmin && <button onClick={() => openEdit(v)} className="h-8 w-8 rounded-lg hover:bg-[#fff3dc] grid place-items-center transition" title="Editar"><Pencil className="h-4 w-4 text-[#d38b13]" /></button>}
-                          {isAdmin && <button onClick={() => { if (confirm("Remover este veículo?")) deleteMut.mutate({ id: v.id }); }} className="h-8 w-8 rounded-lg hover:bg-[#fde8ee] grid place-items-center transition" title="Excluir"><Trash2 className="h-4 w-4 text-[#c64b68]" /></button>}
-                        </div>
+                      <TableCell className="text-sm">{assignedUser ? assignedUser.name : <span className="text-[#8390a7]">Nenhum (No estoque)</span>}</TableCell>
+                      <TableCell className="text-right space-x-2">
+                        <Button size="sm" variant="outline" onClick={() => setDetailId(v.id)} className="rounded-xl text-xs h-8">
+                          Detalhes / Fotos
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => { setPhotoVehicleId(v.id); fileRef.current?.click(); }} className="rounded-xl text-xs h-8 text-[#159a78] border-[#159a78]/30 hover:bg-[#159a78]/10" title="Adicionar fotos (múltiplas ou arrastar)">
+                          <Camera className="h-3.5 w-3.5 mr-1" /> Fotos
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setHistoryTarget({ id: v.id, name: `${v.model} (${v.plate})` })} className="rounded-xl text-xs h-8 text-[#8390a7]" title="Histórico">
+                          <History className="h-3.5 w-3.5" />
+                        </Button>
+                        {isAdmin && (
+                          <>
+                            <Button size="sm" variant="ghost" onClick={() => openEdit(v)} className="h-8 w-8 p-0 rounded-xl"><Pencil className="h-3.5 w-3.5 text-blue-600" /></Button>
+                            <Button size="sm" variant="ghost" onClick={() => { if (window.confirm("Deseja realmente excluir este veículo?")) deleteMut.mutate({ id: v.id }); }} className="h-8 w-8 p-0 rounded-xl"><Trash2 className="h-3.5 w-3.5 text-red-600" /></Button>
+                          </>
+                        )}
                       </TableCell>
                     </TableRow>
-                  );})}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         )}
+
+        {/* Paginação */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between pt-4 mt-4 bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm">
-            <p className="text-xs text-[#8390a7]">Página {page} de {totalPages} (Total: {vehiclesData?.total ?? 0} veículos)</p>
+          <div className="flex items-center justify-between mt-6 px-2">
+            <p className="text-xs text-[#8390a7]">Página {page} de {totalPages}</p>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(p - 1, 1))} disabled={page === 1}>Anterior</Button>
-              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(p + 1, totalPages))} disabled={!vehiclesData?.hasNextPage && page >= totalPages}>Próxima</Button>
+              <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))} className="rounded-xl text-xs">Anterior</Button>
+              <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="rounded-xl text-xs">Próxima</Button>
             </div>
           </div>
         )}
 
-        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+        <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoUpload} />
 
+        {/* Modal: Histórico de movimentações */}
         {historyTarget && (
-          <ItemLogsModal
-            itemType="vehicle"
-            itemId={historyTarget.id}
-            itemName={historyTarget.name}
-            isOpen={true}
-            onClose={() => setHistoryTarget(null)}
-          />
+          <ItemLogsModal isOpen={true} onClose={() => setHistoryTarget(null)} itemType="vehicle" itemId={historyTarget.id} itemName={historyTarget.name} />
         )}
 
-        {/* Dialog: Criar veículo */}
+        {/* Dialog: Cadastrar veículo */}
         <Dialog open={showCreate} onOpenChange={setShowCreate}>
-          <DialogContent className="sm:max-w-lg rounded-2xl">
-            <DialogHeader><DialogTitle>Cadastrar veículo</DialogTitle></DialogHeader>
+          <DialogContent className="sm:max-w-md rounded-2xl">
+            <DialogHeader><DialogTitle>Cadastrar novo veículo</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
-              {isAdmin && usersList.length > 0 && (
-                <div><Label>Técnico responsável</Label>
-                  <Select value={String(form.technicianId || "")} onValueChange={v => setForm(f => ({ ...f, technicianId: Number(v) }))}>
-                    <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione" /></SelectTrigger>
-                    <SelectContent>{usersList.filter((u: any) => u.role === "user").map((u: any) => <SelectItem key={u.id} value={String(u.id)}>{u.name || u.email}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-3">
-                <div><Label>Modelo</Label><Input className="mt-1" value={form.model} onChange={e => setForm(f => ({ ...f, model: e.target.value }))} placeholder="Ex: Fiat Strada" /></div>
-                <div><Label>Placa</Label><Input className="mt-1" value={form.plate} onChange={e => setForm(f => ({ ...f, plate: e.target.value }))} placeholder="ABC-1D23" /></div>
+              <div><Label>Modelo</Label><Input className="mt-1" value={form.model} onChange={e => setForm(f => ({ ...f, model: e.target.value }))} placeholder="Ex: Fiat Strada" /></div>
+              <div><Label>Placa</Label><Input className="mt-1" value={form.plate} onChange={e => setForm(f => ({ ...f, plate: e.target.value }))} placeholder="Ex: ABC-1234" /></div>
+              <div><Label>Ano</Label><Input type="number" className="mt-1" value={form.year || ""} onChange={e => setForm(f => ({ ...f, year: Number(e.target.value) }))} placeholder="Ex: 2024" /></div>
+              <div>
+                <Label>Vincular a Técnico (Opcional)</Label>
+                <Select value={String(form.technicianId)} onValueChange={val => setForm(f => ({ ...f, technicianId: Number(val) }))}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione o técnico..." /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">Nenhum (No estoque)</SelectItem>
+                    {usersList.map((u: any) => (<SelectItem key={u.id} value={String(u.id)}>{u.name}</SelectItem>))}
+                  </SelectContent>
+                </Select>
               </div>
-              <div><Label>Ano</Label><Input type="number" className="mt-1" value={form.year || ""} onChange={e => setForm(f => ({ ...f, year: Number(e.target.value) }))} placeholder="2024" /></div>
-              <div><Label>Observações iniciais</Label><Textarea className="mt-1" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} /></div>
-              <Button onClick={() => createMut.mutate({ technicianId: form.technicianId, plate: form.plate, model: form.model, year: form.year || undefined, notes: form.notes || undefined })} disabled={!form.plate || !form.model || !form.technicianId || createMut.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
-                {createMut.isPending ? "Salvando..." : "Cadastrar veículo"}
+              <div><Label>Observações</Label><Textarea className="mt-1" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} placeholder="Estado de conservação, acessórios..." /></div>
+              <Button onClick={() => createMut.mutate({ plate: form.plate, model: form.model, year: form.year || undefined, technicianId: form.technicianId > 0 ? form.technicianId : 0, notes: form.notes || undefined })} disabled={!form.plate || !form.model || createMut.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
+                {createMut.isPending ? "Cadastrando..." : "Cadastrar veículo"}
               </Button>
             </div>
           </DialogContent>
@@ -246,43 +251,25 @@ export default function Vehicles() {
 
         {/* Dialog: Editar veículo */}
         <Dialog open={editId !== null} onOpenChange={() => setEditId(null)}>
-          <DialogContent className="sm:max-w-lg rounded-2xl">
+          <DialogContent className="sm:max-w-md rounded-2xl">
             <DialogHeader><DialogTitle>Editar veículo</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
-              <div className="grid grid-cols-2 gap-3">
-                <div><Label>Modelo</Label><Input className="mt-1" value={form.model} onChange={e => setForm(f => ({ ...f, model: e.target.value }))} /></div>
-                <div><Label>Placa</Label><Input className="mt-1" value={form.plate} onChange={e => setForm(f => ({ ...f, plate: e.target.value }))} /></div>
-              </div>
+              <div><Label>Modelo</Label><Input className="mt-1" value={form.model} onChange={e => setForm(f => ({ ...f, model: e.target.value }))} /></div>
+              <div><Label>Placa</Label><Input className="mt-1" value={form.plate} onChange={e => setForm(f => ({ ...f, plate: e.target.value }))} /></div>
               <div><Label>Ano</Label><Input type="number" className="mt-1" value={form.year || ""} onChange={e => setForm(f => ({ ...f, year: Number(e.target.value) }))} /></div>
+              <div>
+                <Label>Vincular a Técnico</Label>
+                <Select value={String(form.technicianId)} onValueChange={val => setForm(f => ({ ...f, technicianId: Number(val) }))}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione o técnico..." /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">Nenhum (No estoque)</SelectItem>
+                    {usersList.map((u: any) => (<SelectItem key={u.id} value={String(u.id)}>{u.name}</SelectItem>))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div><Label>Observações</Label><Textarea className="mt-1" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} /></div>
-              <Button onClick={() => editId && updateMut.mutate({ id: editId, plate: form.plate, model: form.model, year: form.year || undefined, notes: form.notes || undefined })} disabled={updateMut.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
+              <Button onClick={() => editId && updateMut.mutate({ id: editId, plate: form.plate, model: form.model, year: form.year || undefined, technicianId: form.technicianId > 0 ? form.technicianId : undefined, notes: form.notes || undefined })} disabled={updateMut.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
                 {updateMut.isPending ? "Salvando..." : "Salvar alterações"}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* Dialog: Observação */}
-        <Dialog open={noteId !== null} onOpenChange={() => setNoteId(null)}>
-          <DialogContent className="sm:max-w-md rounded-2xl">
-            <DialogHeader><DialogTitle>Adicionar observação</DialogTitle></DialogHeader>
-            <div className="space-y-4 mt-2">
-              <Textarea value={noteText} onChange={e => setNoteText(e.target.value)} placeholder="Escreva sua observação sobre este veículo..." rows={4} />
-              <Button onClick={() => noteId && addNoteMut.mutate({ id: noteId, note: noteText })} disabled={!noteText.trim() || addNoteMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
-                {addNoteMut.isPending ? "Enviando..." : "Enviar observação"}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* Dialog: Solicitar manutenção */}
-        <Dialog open={maintVehicleId !== null} onOpenChange={() => setMaintVehicleId(null)}>
-          <DialogContent className="sm:max-w-md rounded-2xl">
-            <DialogHeader><DialogTitle>Solicitar manutenção</DialogTitle></DialogHeader>
-            <div className="space-y-4 mt-2">
-              <Textarea value={maintText} onChange={e => setMaintText(e.target.value)} placeholder="Descreva o problema ou necessidade de manutenção..." rows={4} />
-              <Button onClick={() => maintVehicleId && createMaintMut.mutate({ vehicleId: maintVehicleId, requestNote: maintText })} disabled={!maintText.trim() || createMaintMut.isPending} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white font-semibold">
-                {createMaintMut.isPending ? "Enviando..." : "Solicitar manutenção"}
               </Button>
             </div>
           </DialogContent>
@@ -290,9 +277,25 @@ export default function Vehicles() {
 
         {/* Dialog: Detalhes do veículo */}
         <Dialog open={detailId !== null} onOpenChange={() => setDetailId(null)}>
-          <DialogContent className="sm:max-w-2xl rounded-2xl max-h-[85vh] overflow-y-auto">
+          <DialogContent className="sm:max-w-3xl rounded-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Detalhes — {detailVehicle?.model} ({detailVehicle?.plate})</DialogTitle></DialogHeader>
-            {detailVehicle && <VehicleDetail vehicle={detailVehicle} isAdmin={isAdmin} />}
+            {detailVehicle && (
+              <VehicleDetail
+                vehicle={detailVehicle}
+                isAdmin={isAdmin}
+                onTriggerUpload={(vehicleId) => {
+                  setPhotoVehicleId(vehicleId);
+                  fileRef.current?.click();
+                }}
+                onFilesDropped={async (files) => {
+                  setPhotoVehicleId(detailVehicle.id);
+                  await processAndUploadFiles(files);
+                }}
+                isUploading={isUploading}
+                isDragging={isDragging}
+                setIsDragging={setIsDragging}
+              />
+            )}
           </DialogContent>
         </Dialog>
       </div>
@@ -300,8 +303,24 @@ export default function Vehicles() {
   );
 }
 
-function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean }) {
-  const [fullscreenImg, setFullscreenImg] = useState<string | null>(null);
+function VehicleDetail({
+  vehicle,
+  isAdmin,
+  onTriggerUpload,
+  onFilesDropped,
+  isUploading,
+  isDragging,
+  setIsDragging,
+}: {
+  vehicle: any;
+  isAdmin: boolean;
+  onTriggerUpload: (id: number) => void;
+  onFilesDropped: (files: FileList | File[]) => void;
+  isUploading: boolean;
+  isDragging: boolean;
+  setIsDragging: (val: boolean) => void;
+}) {
+  const [fullscreenIndex, setFullscreenIndex] = useState<number | null>(null);
   const { data: photos = [] } = trpc.vehicles.getPhotos.useQuery({ vehicleId: vehicle.id });
   const { data: maintenances = [] } = trpc.vehicles.maintenances.useQuery({ vehicleId: vehicle.id });
   const utils = trpc.useUtils();
@@ -331,24 +350,37 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
     onError: (error) => toast.error(error.message || "Não foi possível enviar a foto."),
   });
 
-  const handleMaintenancePhoto = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !maintenancePhotoId) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = (reader.result as string).split(",")[1];
-      uploadMaintenancePhotoMut.mutate({ entityType: "maintenance", entityId: maintenancePhotoId, fileName: file.name, mimeType: file.type, base64 });
-    };
-    reader.readAsDataURL(file);
+  const handleMaintenancePhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!event.target.files || event.target.files.length === 0 || !maintenancePhotoId) return;
+    const compressed = await processFilesForUpload(event.target.files);
+    for (const file of compressed) {
+      const reader = new FileReader();
+      await new Promise<void>((resolve) => {
+        reader.onload = () => {
+          const base64 = (reader.result as string).split(",")[1];
+          uploadMaintenancePhotoMut.mutate({ entityType: "maintenance", entityId: maintenancePhotoId, fileName: file.name, mimeType: file.type, base64 }, { onSettled: () => resolve() });
+        };
+        reader.readAsDataURL(file);
+      });
+    }
     event.target.value = "";
   };
 
+  const photoUrls = photos.map((p: any) => p.url);
   const statusLabel: Record<string, string> = { pending: "Pendente", scheduled: "Agendada", completed: "Concluída", rejected: "Recusada", review: "Em análise" };
   const statusColor: Record<string, string> = { pending: "bg-amber-100 text-amber-700", scheduled: "bg-blue-100 text-blue-700", completed: "bg-green-100 text-green-700", rejected: "bg-red-100 text-red-700", review: "bg-purple-100 text-purple-700" };
 
   return (
     <div className="space-y-6 mt-4">
-      <ImageViewer src={fullscreenImg} onClose={() => setFullscreenImg(null)} />
+      {fullscreenIndex !== null && (
+        <ImageViewer
+          src={photoUrls[fullscreenIndex]}
+          images={photoUrls}
+          currentIndex={fullscreenIndex}
+          onClose={() => setFullscreenIndex(null)}
+          onNavigate={(idx) => setFullscreenIndex(idx)}
+        />
+      )}
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-[#8390a7] mb-2">Informações</p>
         <div className="grid grid-cols-3 gap-4 text-sm">
@@ -375,17 +407,47 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
         )}
       </div>
 
+      {/* Seção de Fotos com Arrastar e Soltar */}
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-[#8390a7] mb-2">Fotos ({photos.length})</p>
-        {photos.length === 0 ? <p className="text-sm text-[#8390a7]">Nenhuma foto anexada.</p> : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {photos.map((p: any) => (
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#8390a7]">Fotos ({photos.length})</p>
+          <Button size="sm" onClick={() => onTriggerUpload(vehicle.id)} className="rounded-xl text-xs h-8 bg-[#159a78] hover:bg-[#117a5f] text-white gap-1.5" disabled={isUploading}>
+            <Upload className="h-3.5 w-3.5" /> Adicionar fotos
+          </Button>
+        </div>
+
+        {/* Dropzone */}
+        <div
+          onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={async (e) => {
+            e.preventDefault();
+            setIsDragging(false);
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+              await onFilesDropped(e.dataTransfer.files);
+            }
+          }}
+          onClick={() => onTriggerUpload(vehicle.id)}
+          className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition ${
+            isDragging ? "border-[#159a78] bg-[#159a78]/10" : "border-[#e7ebf2] bg-[#fcfdfd] hover:border-[#159a78]/50"
+          }`}
+        >
+          <ImageIcon className="h-8 w-8 mx-auto text-[#8390a7] mb-2" />
+          <p className="text-xs font-semibold text-gray-700">Arraste e solte várias fotos aqui ou clique para selecionar</p>
+          <p className="text-[11px] text-[#8390a7] mt-1">As imagens serão compactadas automaticamente antes do envio</p>
+          {isUploading && <p className="text-xs font-bold text-[#159a78] mt-2 animate-pulse">Processando e compactando imagens...</p>}
+        </div>
+
+        {photos.length > 0 && (
+          <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {photos.map((p: any, idx: number) => (
               <div key={p.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
-                <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenImg(p.url)} title="Clique para ver em tela cheia">
+                <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
                   <img src={p.url} alt="Foto do veículo" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition" loading="lazy" />
                 </div>
                 <button
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     if (window.confirm("Deseja realmente excluir esta foto?")) {
                       deletePhotoMut.mutate({ id: p.id });
                     }
@@ -429,7 +491,7 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
         )}
       </div>
 
-      <input ref={maintenanceFileRef} type="file" accept="image/*" className="hidden" onChange={handleMaintenancePhoto} />
+      <input ref={maintenanceFileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleMaintenancePhoto} />
 
       {/* Inline schedule form */}
       {scheduleId && (
@@ -452,7 +514,7 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
 
 
 function MaintenancePhotos({ maintenanceId }: { maintenanceId: number }) {
-  const [fullscreenImg, setFullscreenImg] = useState<string | null>(null);
+  const [fullscreenIndex, setFullscreenIndex] = useState<number | null>(null);
   const utils = trpc.useUtils();
   const deletePhotoMut = trpc.photos.delete.useMutation({
     onSuccess: () => {
@@ -462,29 +524,42 @@ function MaintenancePhotos({ maintenanceId }: { maintenanceId: number }) {
     onError: (err) => toast.error(err.message || "Erro ao excluir foto"),
   });
   const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "maintenance", entityId: maintenanceId });
+  const photoUrls = photos.map((p: any) => p.url);
+
   if (photos.length === 0) return null;
   return (
-    <div className="mt-3 grid grid-cols-2 gap-2">
-      <ImageViewer src={fullscreenImg} onClose={() => setFullscreenImg(null)} />
-      {photos.map((photo: any) => (
-        <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
-          <div className="h-28 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenImg(photo.url)} title="Clique para ver em tela cheia">
-            <img src={photo.url} alt="Foto da manutenção" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition" loading="lazy" />
+    <div className="mt-3">
+      {fullscreenIndex !== null && (
+        <ImageViewer
+          src={photoUrls[fullscreenIndex]}
+          images={photoUrls}
+          currentIndex={fullscreenIndex}
+          onClose={() => setFullscreenIndex(null)}
+          onNavigate={(idx) => setFullscreenIndex(idx)}
+        />
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        {photos.map((photo: any, idx: number) => (
+          <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
+            <div className="h-28 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
+              <img src={photo.url} alt="Foto da manutenção" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition" loading="lazy" />
+            </div>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                if (window.confirm("Deseja realmente excluir esta foto?")) {
+                  deletePhotoMut.mutate({ id: photo.id });
+                }
+              }}
+              disabled={deletePhotoMut.isPending}
+              className="absolute top-2 right-2 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
+              title="Excluir foto"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
           </div>
-          <button
-            onClick={() => {
-              if (window.confirm("Deseja realmente excluir esta foto?")) {
-                deletePhotoMut.mutate({ id: photo.id });
-              }
-            }}
-            disabled={deletePhotoMut.isPending}
-            className="absolute top-2 right-2 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
-            title="Excluir foto"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
