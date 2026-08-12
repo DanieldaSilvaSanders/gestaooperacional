@@ -27,9 +27,16 @@ export function TopNav() {
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Brand / Logo */}
         <div className="flex items-center gap-3 cursor-pointer" onClick={() => setLocation("/")}>
-          <div className="h-9 w-9 rounded-xl bg-[#d9f36a] text-[#10213f] font-black flex items-center justify-center text-sm tracking-tighter shadow">
-            GO
-          </div>
+          {(() => {
+            const customLogo = typeof window !== "undefined" ? localStorage.getItem("app_custom_logo") : null;
+            return customLogo ? (
+              <img src={customLogo} alt="Logo" className="h-9 w-9 rounded-xl object-cover shadow" />
+            ) : (
+              <div className="h-9 w-9 rounded-xl bg-[#d9f36a] text-[#10213f] font-black flex items-center justify-center text-sm tracking-tighter shadow">
+                GO
+              </div>
+            );
+          })()}
           <div>
             <span className="font-bold tracking-wide text-sm sm:text-base block leading-none">Gestão Operacional</span>
           </div>
