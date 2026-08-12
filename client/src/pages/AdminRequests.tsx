@@ -279,7 +279,7 @@ function AdminRequestsContent() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-xs text-[#8390a7] font-semibold mb-2">PENDENTES</p>
-                  <p className="text-3xl font-bold text-[#17243c]">{pendingRequests.length}</p>
+                  <p className="text-3xl font-bold text-[#17243c]">{requestsData?.pendingCount ?? 0}</p>
                 </div>
                 <div className="h-10 w-10 rounded-xl bg-yellow-100 text-yellow-600 grid place-items-center">
                   <Clock className="h-5 w-5" />
@@ -293,7 +293,7 @@ function AdminRequestsContent() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-xs text-[#8390a7] font-semibold mb-2">EM ANÁLISE</p>
-                  <p className="text-3xl font-bold text-[#17243c]">{reviewRequests.length}</p>
+                  <p className="text-3xl font-bold text-[#17243c]">{requestsData?.reviewCount ?? 0}</p>
                 </div>
                 <div className="h-10 w-10 rounded-xl bg-blue-100 text-blue-600 grid place-items-center">
                   <Eye className="h-5 w-5" />
@@ -307,7 +307,7 @@ function AdminRequestsContent() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-xs text-[#8390a7] font-semibold mb-2">CONCLUÍDAS</p>
-                  <p className="text-3xl font-bold text-[#17243c]">{completedRequests.length}</p>
+                  <p className="text-3xl font-bold text-[#17243c]">{requestsData?.completedCount ?? 0}</p>
                 </div>
                 <div className="h-10 w-10 rounded-xl bg-green-100 text-green-600 grid place-items-center">
                   <CheckCircle2 className="h-5 w-5" />
@@ -393,13 +393,13 @@ function AdminRequestsContent() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
           <TabsList className="grid w-full max-w-md grid-cols-3 bg-[#e7ebf2]">
             <TabsTrigger value="pending" className="rounded-lg">
-              Pendentes ({pendingRequests.length})
+              Pendentes ({requestsData?.pendingCount ?? 0})
             </TabsTrigger>
             <TabsTrigger value="review" className="rounded-lg">
-              Em análise ({reviewRequests.length})
+              Em análise ({requestsData?.reviewCount ?? 0})
             </TabsTrigger>
             <TabsTrigger value="completed" className="rounded-lg">
-              Concluídas ({completedRequests.length})
+              Concluídas ({requestsData?.completedCount ?? 0})
             </TabsTrigger>
           </TabsList>
 

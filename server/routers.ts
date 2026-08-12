@@ -941,12 +941,54 @@ export const appRouter = router({
         ? await baseQuery.where(whereClause).orderBy(desc(requests.createdAt)).limit(pageSize).offset(offset)
         : await baseQuery.orderBy(desc(requests.createdAt)).limit(pageSize).offset(offset);
 
+      // Calcular contadores por status considerando os mesmos filtros (exceto status)
+      const baseConditionsNoStatus: any[] = [];
+      if (ctx.user.role !== "admin") {
+        baseConditionsNoStatus.push(eq(requests.technicianId, ctx.user.id));
+      } else if (input?.technicianId) {
+        baseConditionsNoStatus.push(eq(requests.technicianId, input.technicianId));
+      }
+      if (input?.type && input.type !== "all") {
+        baseConditionsNoStatus.push(eq(requests.type, input.type as any));
+      }
+      if (input?.search && input.search.trim() !== "") {
+        const queryTerm = `%${input.search.trim()}%`;
+        baseConditionsNoStatus.push(or(like(requests.reason, queryTerm), like(requests.responseNote, queryTerm)));
+      }
+      if (input?.startDate) {
+        const start = new Date(input.startDate);
+        if (!isNaN(start.getTime())) baseConditionsNoStatus.push(gte(requests.createdAt, start));
+      }
+      if (input?.endDate) {
+        const end = new Date(input.endDate);
+        if (!isNaN(end.getTime())) {
+          end.setHours(23, 59, 59, 999);
+          baseConditionsNoStatus.push(lte(requests.createdAt, end));
+        }
+      }
+
+      const countByStatus = async (statusVal: string) => {
+        const cList = [...baseConditionsNoStatus, eq(requests.status, statusVal as any)];
+        const wc = and(...cList);
+        const res = await db.select({ count: sql<number>`count(*)` }).from(requests).where(wc);
+        return Number(res[0]?.count || 0);
+      };
+
+      const [pendingCount, reviewCount, completedCount] = await Promise.all([
+        countByStatus("pending"),
+        countByStatus("review"),
+        countByStatus("approved"),
+      ]);
+
       return {
         items,
         total,
         page,
         pageSize,
         hasNextPage: offset + items.length < total,
+        pendingCount,
+        reviewCount,
+        completedCount,
       };
     }),
     create: protectedProcedure.input(z.object({
