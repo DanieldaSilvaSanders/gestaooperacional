@@ -441,9 +441,18 @@ function VehicleDetail({
         {photos.length > 0 && (
           <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
             {photos.map((p: any, idx: number) => (
-              <div key={p.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
-                <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
-                  <img src={p.url} alt="Foto do veículo" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition" loading="lazy" />
+              <div key={p.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-2 shadow-sm">
+                <div className="h-36 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
+                  <img
+                    src={p.url}
+                    alt={`Foto do veículo ${idx + 1}`}
+                    className="h-full w-full object-cover rounded hover:scale-105 transition duration-200"
+                    loading="lazy"
+                    onError={(e) => {
+                      // Fallback visual caso a imagem falhe ao carregar
+                      (e.target as HTMLElement).style.display = "none";
+                    }}
+                  />
                 </div>
                 <button
                   onClick={(e) => {
@@ -453,7 +462,7 @@ function VehicleDetail({
                     }
                   }}
                   disabled={deletePhotoMut.isPending}
-                  className="absolute top-2 right-2 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
+                  className="absolute top-3 right-3 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
                   title="Excluir foto"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -540,9 +549,17 @@ function MaintenancePhotos({ maintenanceId }: { maintenanceId: number }) {
       )}
       <div className="grid grid-cols-2 gap-2">
         {photos.map((photo: any, idx: number) => (
-          <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
+          <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-2 shadow-sm">
             <div className="h-28 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
-              <img src={photo.url} alt="Foto da manutenção" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition" loading="lazy" />
+              <img
+                src={photo.url}
+                alt={`Foto da manutenção ${idx + 1}`}
+                className="h-full w-full object-cover rounded hover:scale-105 transition duration-200"
+                loading="lazy"
+                onError={(e) => {
+                  (e.target as HTMLElement).style.display = "none";
+                }}
+              />
             </div>
             <button
               onClick={(e) => {
