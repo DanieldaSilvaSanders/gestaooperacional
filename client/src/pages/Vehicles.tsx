@@ -28,7 +28,14 @@ export default function Vehicles() {
   const deleteMut = trpc.vehicles.delete.useMutation({ onSuccess: () => { utils.vehicles.list.invalidate(); toast.success("Veículo removido"); } });
   const addNoteMut = trpc.vehicles.addNote.useMutation({ onSuccess: () => { utils.vehicles.list.invalidate(); setNoteId(null); toast.success("Observação adicionada"); } });
   const createMaintMut = trpc.vehicles.createMaintenance.useMutation({ onSuccess: () => { utils.vehicles.maintenances.invalidate(); setMaintVehicleId(null); toast.success("Manutenção solicitada"); } });
-  const uploadMut = trpc.photos.upload.useMutation({ onSuccess: () => { toast.success("Foto enviada"); setPhotoVehicleId(null); } });
+  const uploadMut = trpc.photos.upload.useMutation({
+    onSuccess: () => {
+      if (photoVehicleId) utils.vehicles.getPhotos.invalidate({ vehicleId: photoVehicleId });
+      toast.success("Foto enviada");
+      setPhotoVehicleId(null);
+    },
+    onError: (err) => toast.error(err.message || "Não foi possível enviar a foto."),
+  });
 
   const [showCreate, setShowCreate] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
@@ -291,6 +298,13 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
     },
     onError: (err) => toast.error(err.message || "Erro ao excluir foto"),
   });
+  const clearNotesMut = trpc.vehicles.clearNotes.useMutation({
+    onSuccess: () => {
+      utils.vehicles.list.invalidate();
+      toast.success("Observações removidas");
+    },
+    onError: (err) => toast.error(err.message || "Erro ao remover observações"),
+  });
 
   const [scheduleId, setScheduleId] = useState<number | null>(null);
   const [schedForm, setSchedForm] = useState({ scheduledAt: "", location: "", serviceDescription: "" });
@@ -325,7 +339,23 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
           <div><span className="text-[#8390a7]">Modelo:</span> <strong>{vehicle.model}</strong></div>
           <div><span className="text-[#8390a7]">Ano:</span> <strong>{vehicle.year || "—"}</strong></div>
         </div>
-        {vehicle.notes && <p className="mt-3 text-sm bg-[#f5f7fb] rounded-xl p-3 whitespace-pre-wrap">{vehicle.notes}</p>}
+        {vehicle.notes && (
+          <div className="mt-3 flex items-start justify-between bg-[#f5f7fb] rounded-xl p-3">
+            <p className="text-sm whitespace-pre-wrap">{vehicle.notes}</p>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-red-600 hover:text-red-700 hover:bg-red-50 text-xs h-7 ml-2 shrink-0"
+              onClick={() => {
+                if (window.confirm("Deseja realmente remover as observações deste veículo?")) {
+                  clearNotesMut.mutate({ id: vehicle.id });
+                }
+              }}
+            >
+              Remover observações
+            </Button>
+          </div>
+        )}
       </div>
 
       <div>

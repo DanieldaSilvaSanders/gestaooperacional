@@ -12,7 +12,7 @@ import { getOverview, listTools, listVehicles, listRequests, getDb } from "./db"
 import { verifyAdminPassword } from "./auth";
 import { adminCredentials, tools, vehicles, maintenances, requests, epis, photos, users, itemLogs } from "../drizzle/schema";
 import { onCall } from "../drizzle/schema";
-import { storagePut } from "./storage";
+import { storagePut, storageGetSignedUrl } from "./storage";
 import { notifyOwner } from "./_core/notification";
 
 async function sendOwnerNotification(title: string, content: string) {
@@ -387,7 +387,20 @@ export const appRouter = router({
         if (!v || v.technicianId !== ctx.user.id) return [];
       }
       const { and: andOp } = await import("drizzle-orm");
-      return db.select().from(photos).where(andOp(eq(photos.entityType, "vehicle"), eq(photos.entityId, input.vehicleId))).orderBy(desc(photos.createdAt));
+      const list = await db.select().from(photos).where(andOp(eq(photos.entityType, "vehicle"), eq(photos.entityId, input.vehicleId))).orderBy(desc(photos.createdAt));
+      return Promise.all(list.map(async p => {
+        const signedUrl = await storageGetSignedUrl(p.fileKey).catch(() => p.url);
+        return { ...p, url: signedUrl };
+      }));
+    }),
+    clearNotes: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const item = (await db.select().from(vehicles).where(eq(vehicles.id, input.id)).limit(1))[0];
+      if (!item) throw new Error("NOT_FOUND");
+      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      await db.update(vehicles).set({ notes: null }).where(eq(vehicles.id, input.id));
+      return { success: true };
     }),
     maintenances: protectedProcedure.input(z.object({ vehicleId: z.number() })).query(async ({ input, ctx }) => {
       const db = await getDb();
@@ -764,7 +777,11 @@ export const appRouter = router({
         const epi = (await db.select({ technicianId: epis.technicianId }).from(epis).where(eq(epis.id, input.entityId)).limit(1))[0];
         if (!epi || (ctx.user.role !== "admin" && epi.technicianId !== ctx.user.id)) return [];
       }
-      return db.select().from(photos).where(and(eq(photos.entityType, input.entityType), eq(photos.entityId, input.entityId))).orderBy(desc(photos.createdAt));
+      const list = await db.select().from(photos).where(and(eq(photos.entityType, input.entityType), eq(photos.entityId, input.entityId))).orderBy(desc(photos.createdAt));
+      return Promise.all(list.map(async p => {
+        const signedUrl = await storageGetSignedUrl(p.fileKey).catch(() => p.url);
+        return { ...p, url: signedUrl };
+      }));
     }),
     delete: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
       const db = await getDb();

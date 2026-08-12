@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   storagePut: vi.fn(),
+  storageGetSignedUrl: vi.fn(async (key) => `/manus-storage/${key}`),
   getDb: vi.fn(),
 }));
 
-vi.mock("./storage", () => ({ storagePut: mocks.storagePut }));
+vi.mock("./storage", () => ({ storagePut: mocks.storagePut, storageGetSignedUrl: mocks.storageGetSignedUrl }));
 vi.mock("./db", () => ({
   getDb: mocks.getDb,
   upsertUser: vi.fn(),
