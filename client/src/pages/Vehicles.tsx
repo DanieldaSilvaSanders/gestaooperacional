@@ -284,6 +284,13 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
   const utils = trpc.useUtils();
   const scheduleMut = trpc.vehicles.scheduleMaintenance.useMutation({ onSuccess: () => { utils.vehicles.maintenances.invalidate(); toast.success("Manutenção agendada"); } });
   const completeMut = trpc.vehicles.completeMaintenance.useMutation({ onSuccess: () => { utils.vehicles.maintenances.invalidate(); toast.success("Manutenção concluída"); } });
+  const deletePhotoMut = trpc.photos.delete.useMutation({
+    onSuccess: () => {
+      utils.vehicles.getPhotos.invalidate({ vehicleId: vehicle.id });
+      toast.success("Foto excluída com sucesso");
+    },
+    onError: (err) => toast.error(err.message || "Erro ao excluir foto"),
+  });
 
   const [scheduleId, setScheduleId] = useState<number | null>(null);
   const [schedForm, setSchedForm] = useState({ scheduledAt: "", location: "", serviceDescription: "" });
@@ -324,8 +331,26 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-[#8390a7] mb-2">Fotos ({photos.length})</p>
         {photos.length === 0 ? <p className="text-sm text-[#8390a7]">Nenhuma foto anexada.</p> : (
-          <div className="grid grid-cols-4 gap-2">
-            {photos.map((p: any) => <img key={p.id} src={p.url} className="rounded-xl object-cover h-24 w-full" />)}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {photos.map((p: any) => (
+              <div key={p.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
+                <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden">
+                  <img src={p.url} alt="Foto do veículo" className="max-h-full max-w-full object-contain rounded" loading="lazy" />
+                </div>
+                <button
+                  onClick={() => {
+                    if (window.confirm("Deseja realmente excluir esta foto?")) {
+                      deletePhotoMut.mutate({ id: p.id });
+                    }
+                  }}
+                  disabled={deletePhotoMut.isPending}
+                  className="absolute top-2 right-2 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
+                  title="Excluir foto"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -380,7 +405,37 @@ function VehicleDetail({ vehicle, isAdmin }: { vehicle: any; isAdmin: boolean })
 
 
 function MaintenancePhotos({ maintenanceId }: { maintenanceId: number }) {
+  const utils = trpc.useUtils();
+  const deletePhotoMut = trpc.photos.delete.useMutation({
+    onSuccess: () => {
+      utils.photos.list.invalidate({ entityType: "maintenance", entityId: maintenanceId });
+      toast.success("Foto excluída com sucesso");
+    },
+    onError: (err) => toast.error(err.message || "Erro ao excluir foto"),
+  });
   const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "maintenance", entityId: maintenanceId });
   if (photos.length === 0) return null;
-  return <div className="mt-3 grid grid-cols-4 gap-2">{photos.map((photo: any) => <img key={photo.id} src={photo.url} alt="Foto da manutenção" className="h-16 w-full rounded-lg object-cover" loading="lazy" />)}</div>;
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2">
+      {photos.map((photo: any) => (
+        <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
+          <div className="h-28 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden">
+            <img src={photo.url} alt="Foto da manutenção" className="max-h-full max-w-full object-contain rounded" loading="lazy" />
+          </div>
+          <button
+            onClick={() => {
+              if (window.confirm("Deseja realmente excluir esta foto?")) {
+                deletePhotoMut.mutate({ id: photo.id });
+              }
+            }}
+            disabled={deletePhotoMut.isPending}
+            className="absolute top-2 right-2 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
+            title="Excluir foto"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
 }

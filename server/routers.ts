@@ -766,6 +766,26 @@ export const appRouter = router({
       }
       return db.select().from(photos).where(and(eq(photos.entityType, input.entityType), eq(photos.entityId, input.entityId))).orderBy(desc(photos.createdAt));
     }),
+    delete: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível." });
+      const photo = (await db.select().from(photos).where(eq(photos.id, input.id)).limit(1))[0];
+      if (!photo) throw new TRPCError({ code: "NOT_FOUND", message: "Foto não encontrada." });
+      if (ctx.user.role !== "admin") {
+        if (photo.entityType === "vehicle") {
+          const v = (await db.select({ technicianId: vehicles.technicianId }).from(vehicles).where(eq(vehicles.id, photo.entityId)).limit(1))[0];
+          if (!v || v.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN" });
+        } else if (photo.entityType === "maintenance") {
+          const m = (await db.select({ technicianId: maintenances.technicianId }).from(maintenances).where(eq(maintenances.id, photo.entityId)).limit(1))[0];
+          if (!m || m.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN" });
+        } else {
+          const e = (await db.select({ technicianId: epis.technicianId }).from(epis).where(eq(epis.id, photo.entityId)).limit(1))[0];
+          if (!e || e.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN" });
+        }
+      }
+      await db.delete(photos).where(eq(photos.id, input.id));
+      return { success: true };
+    }),
   }),
 });
 export type AppRouter = typeof appRouter;

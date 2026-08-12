@@ -233,3 +233,13 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Implementar lógica de saudação baseada na hora local (Bom dia antes das 12h, Boa tarde entre 12h e 18h, Boa noite após as 18h)
 - [x] Atualizar o componente Home.tsx para renderizar a data, hora e saudação dinâmicas
 - [x] Validar com testes e build de produção
+
+## Correção do Contador de Solicitações Pendentes
+- [x] Filtrar estatísticas da Home para contar apenas solicitações com status 'pending' ou 'review'
+- [x] Atualizar o banner do gestor e os cards de estatísticas com o total real de pendências
+- [x] Validar com testes automatizados e build de produção
+
+## Correção e Exclusão de Fotos
+- [x] Criar procedimento tRPC `photos.delete` no backend para remover o registro da foto
+- [x] Ajustar os componentes de galeria (`VehiclePhotos`, `EpiPhotos`, etc.) para renderizar imagens com proporção correta (`object-cover` ou `object-contain`) e botão de exclusão com confirmação
+- [x] Testar em vitest e validar build de produção

@@ -515,7 +515,37 @@ export default function EPIs() {
 
 
 function EpiPhotos({ epiId }: { epiId: number }) {
+  const utils = trpc.useUtils();
+  const deletePhotoMut = trpc.photos.delete.useMutation({
+    onSuccess: () => {
+      utils.photos.list.invalidate({ entityType: "epi", entityId: epiId });
+      toast.success("Foto excluída com sucesso");
+    },
+    onError: (err) => toast.error(err.message || "Erro ao excluir foto"),
+  });
   const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "epi", entityId: epiId });
   if (photos.length === 0) return null;
-  return <div className="mt-3 grid grid-cols-4 gap-2">{photos.map((photo: any) => <img key={photo.id} src={photo.url} alt="Foto do EPI" className="h-16 w-full rounded-lg object-cover" loading="lazy" />)}</div>;
+  return (
+    <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+      {photos.map((photo: any) => (
+        <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
+          <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden">
+            <img src={photo.url} alt="Foto do EPI" className="max-h-full max-w-full object-contain rounded" loading="lazy" />
+          </div>
+          <button
+            onClick={() => {
+              if (window.confirm("Deseja realmente excluir esta foto?")) {
+                deletePhotoMut.mutate({ id: photo.id });
+              }
+            }}
+            disabled={deletePhotoMut.isPending}
+            className="absolute top-2 right-2 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
+            title="Excluir foto"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
 }
