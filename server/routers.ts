@@ -37,7 +37,7 @@ export const appRouter = router({
 
       const loginClean = input.email.toLowerCase().trim();
       const credentials = await db.select().from(adminCredentials)
-        .where(eq(adminCredentials.login, loginClean))
+        .where(or(eq(adminCredentials.login, loginClean), eq(adminCredentials.email, loginClean)))
         .limit(1);
       const credential = credentials[0];
       if (!credential) {
