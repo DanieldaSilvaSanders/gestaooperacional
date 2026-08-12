@@ -44,6 +44,17 @@ export default function Vehicles() {
     onError: (err) => toast.error(err.message || "Não foi possível enviar a foto."),
   });
 
+  const updateCaptionMut = trpc.photos.updateCaption.useMutation({
+    onSuccess: () => {
+      if (photoVehicleId) utils.vehicles.getPhotos.invalidate({ vehicleId: photoVehicleId });
+      toast.success("Legenda atualizada com sucesso!");
+    },
+    onError: (err) => toast.error(err.message || "Erro ao atualizar legenda."),
+  });
+
+  const [editingCaptionId, setEditingCaptionId] = useState<number | null>(null);
+  const [captionText, setCaptionText] = useState("");
+
   const [showCreate, setShowCreate] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [noteId, setNoteId] = useState<number | null>(null);
@@ -367,6 +378,7 @@ function VehicleDetail({
   };
 
   const photoUrls = photos.map((p: any) => p.url);
+  const photoCaptions = photos.map((p: any) => p.caption || "");
   const statusLabel: Record<string, string> = { pending: "Pendente", scheduled: "Agendada", completed: "Concluída", rejected: "Recusada", review: "Em análise" };
   const statusColor: Record<string, string> = { pending: "bg-amber-100 text-amber-700", scheduled: "bg-blue-100 text-blue-700", completed: "bg-green-100 text-green-700", rejected: "bg-red-100 text-red-700", review: "bg-purple-100 text-purple-700" };
 
@@ -376,6 +388,7 @@ function VehicleDetail({
         <ImageViewer
           src={photoUrls[fullscreenIndex]}
           images={photoUrls}
+          captions={photoCaptions}
           currentIndex={fullscreenIndex}
           onClose={() => setFullscreenIndex(null)}
           onNavigate={(idx) => setFullscreenIndex(idx)}
@@ -439,21 +452,55 @@ function VehicleDetail({
         </div>
 
         {photos.length > 0 && (
-          <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
             {photos.map((p: any, idx: number) => (
-              <div key={p.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-2 shadow-sm">
-                <div className="h-36 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
+              <div key={p.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-3 shadow-sm">
+                <div className="h-36 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer mb-2" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
                   <img
                     src={p.url}
                     alt={`Foto do veículo ${idx + 1}`}
                     className="h-full w-full object-cover rounded hover:scale-105 transition duration-200"
                     loading="lazy"
                     onError={(e) => {
-                      // Fallback visual caso a imagem falhe ao carregar
                       (e.target as HTMLElement).style.display = "none";
                     }}
                   />
                 </div>
+                
+                {editingCaptionId === p.id ? (
+                  <div className="space-y-1.5 mt-2">
+                    <input
+                      type="text"
+                      value={captionText}
+                      onChange={(e) => setCaptionText(e.target.value)}
+                      placeholder="Adicione uma legenda..."
+                      className="w-full text-xs px-2.5 py-1.5 border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#1456d9]"
+                    />
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button size="sm" variant="ghost" className="h-7 text-xs px-2" onClick={() => setEditingCaptionId(null)}>Cancelar</Button>
+                      <Button size="sm" className="h-7 text-xs bg-[#1456d9] hover:bg-[#0f45b0] text-white px-2.5" onClick={() => {
+                        updateCaptionMut.mutate({ id: p.id, caption: captionText });
+                        setEditingCaptionId(null);
+                      }}>Salvar</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between text-xs mt-1">
+                    <span className="text-gray-600 truncate flex-1 italic" title={p.caption || "Sem legenda"}>
+                      {p.caption ? `💬 ${p.caption}` : "💬 Sem legenda (clique para editar)"}
+                    </span>
+                    <button
+                      onClick={() => {
+                        setEditingCaptionId(p.id);
+                        setCaptionText(p.caption || "");
+                      }}
+                      className="text-[#1456d9] hover:underline ml-2 font-medium shrink-0"
+                    >
+                      {p.caption ? "Editar" : "Adicionar legenda"}
+                    </button>
+                  </div>
+                )}
+
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -462,7 +509,7 @@ function VehicleDetail({
                     }
                   }}
                   disabled={deletePhotoMut.isPending}
-                  className="absolute top-3 right-3 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
+                  className="absolute top-4 right-4 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
                   title="Excluir foto"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

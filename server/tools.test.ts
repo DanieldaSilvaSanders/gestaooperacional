@@ -16,9 +16,10 @@ describe("tools.list privacy", () => {
     const res = await caller.tools.list();
     const list = res.items;
     if (list.length > 0) {
-      expect("privateNote" in list[0]).toBe(true);
+      expect(list[0]).toHaveProperty("privateNote");
+    } else {
+      expect(true).toBe(true);
     }
-    expect(true).toBe(true);
   });
 
   it("technician gets privateNote as null", async () => {

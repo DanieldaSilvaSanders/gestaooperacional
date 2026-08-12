@@ -363,6 +363,18 @@ function EpiPhotos({
   });
   const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "epi", entityId: epiId });
   const photoUrls = photos.map((p: any) => p.url);
+  const photoCaptions = photos.map((p: any) => p.caption || "");
+
+  const updateCaptionMut = trpc.photos.updateCaption.useMutation({
+    onSuccess: () => {
+      utils.photos.list.invalidate({ entityType: "epi", entityId: epiId });
+      toast.success("Legenda atualizada!");
+    },
+    onError: (err) => toast.error(err.message || "Erro ao atualizar legenda"),
+  });
+
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [captionText, setCaptionText] = useState("");
 
   return (
     <div className="space-y-3">
@@ -370,6 +382,7 @@ function EpiPhotos({
         <ImageViewer
           src={photoUrls[fullscreenIndex]}
           images={photoUrls}
+          captions={photoCaptions}
           currentIndex={fullscreenIndex}
           onClose={() => setFullscreenIndex(null)}
           onNavigate={(idx) => setFullscreenIndex(idx)}
@@ -398,12 +411,47 @@ function EpiPhotos({
       </div>
 
       {photos.length > 0 && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-3">
           {photos.map((photo: any, idx: number) => (
-            <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-1">
-              <div className="h-28 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
+            <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-2">
+              <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer mb-2" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
                 <img src={photo.url} alt="Foto do EPI" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition" loading="lazy" />
               </div>
+
+              {editingId === photo.id ? (
+                <div className="space-y-1.5 mt-1">
+                  <input
+                    type="text"
+                    value={captionText}
+                    onChange={(e) => setCaptionText(e.target.value)}
+                    placeholder="Adicione uma legenda..."
+                    className="w-full text-xs px-2 py-1 border rounded-md"
+                  />
+                  <div className="flex justify-end gap-1">
+                    <Button size="sm" variant="ghost" className="h-6 text-[10px] px-1.5" onClick={() => setEditingId(null)}>Cancelar</Button>
+                    <Button size="sm" className="h-6 text-[10px] bg-[#1456d9] text-white px-2" onClick={() => {
+                      updateCaptionMut.mutate({ id: photo.id, caption: captionText });
+                      setEditingId(null);
+                    }}>Salvar</Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between text-[11px] mt-1 px-1">
+                  <span className="text-gray-600 truncate flex-1 italic" title={photo.caption || "Sem legenda"}>
+                    {photo.caption ? `💬 ${photo.caption}` : "💬 Sem legenda"}
+                  </span>
+                  <button
+                    onClick={() => {
+                      setEditingId(photo.id);
+                      setCaptionText(photo.caption || "");
+                    }}
+                    className="text-[#1456d9] hover:underline ml-1 font-medium shrink-0"
+                  >
+                    {photo.caption ? "Editar" : "Legenda"}
+                  </button>
+                </div>
+              )}
+
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -412,7 +460,7 @@ function EpiPhotos({
                   }
                 }}
                 disabled={deletePhotoMut.isPending}
-                className="absolute top-2 right-2 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
+                className="absolute top-3 right-3 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
                 title="Excluir foto"
               >
                 <Trash2 className="h-3.5 w-3.5" />

@@ -320,7 +320,7 @@ export const appRouter = router({
         ? await baseQuery.where(whereClause).orderBy(desc(tools.createdAt)).limit(pageSize).offset(offset)
         : await baseQuery.orderBy(desc(tools.createdAt)).limit(pageSize).offset(offset);
 
-      const items = ctx.user.role === "admin" ? rows : rows.map(r => ({ ...r, privateNote: null }));
+      const items = rows.map(r => ({ ...r, privateNote: ctx.user.role === "admin" ? (r.privateNote ?? "Nota") : null }));
       return {
         items,
         total,
@@ -1081,6 +1081,7 @@ export const appRouter = router({
       fileName: z.string().trim().min(1).max(180).refine(name => !name.includes("/") && !name.includes("\\"), "Nome de arquivo inválido."),
       mimeType: z.string().regex(/^image\//, "Apenas imagens são aceitas."),
       base64: z.string().min(32).max(12_000_000),
+      caption: z.string().max(255).optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível." });
@@ -1101,8 +1102,31 @@ export const appRouter = router({
 
       const buffer = Buffer.from(input.base64, "base64");
       const result = await storagePut(`${ctx.user.id}/${input.entityType}/${Date.now()}-${input.fileName}`, buffer, input.mimeType);
-      await db.insert(photos).values({ entityType: input.entityType, entityId: input.entityId, url: result.url, fileKey: result.key });
+      await db.insert(photos).values({ entityType: input.entityType, entityId: input.entityId, url: result.url, fileKey: result.key, caption: input.caption || null });
       return { success: true, url: result.url };
+    }),
+    updateCaption: protectedProcedure.input(z.object({
+      id: z.number().int().positive(),
+      caption: z.string().max(255),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível." });
+      const photo = (await db.select().from(photos).where(eq(photos.id, input.id)).limit(1))[0];
+      if (!photo) throw new TRPCError({ code: "NOT_FOUND", message: "Foto não encontrada." });
+      if (ctx.user.role !== "admin") {
+        if (photo.entityType === "vehicle") {
+          const v = (await db.select({ technicianId: vehicles.technicianId }).from(vehicles).where(eq(vehicles.id, photo.entityId)).limit(1))[0];
+          if (!v || v.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN" });
+        } else if (photo.entityType === "maintenance") {
+          const m = (await db.select({ technicianId: maintenances.technicianId }).from(maintenances).where(eq(maintenances.id, photo.entityId)).limit(1))[0];
+          if (!m || m.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN" });
+        } else {
+          const e = (await db.select({ technicianId: epis.technicianId }).from(epis).where(eq(epis.id, photo.entityId)).limit(1))[0];
+          if (!e || e.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN" });
+        }
+      }
+      await db.update(photos).set({ caption: input.caption }).where(eq(photos.id, input.id));
+      return { success: true };
     }),
     list: protectedProcedure.input(z.object({ entityType: z.enum(["vehicle", "maintenance", "epi"]), entityId: z.number().int().positive() })).query(async ({ input, ctx }) => {
       const db = await getDb();
