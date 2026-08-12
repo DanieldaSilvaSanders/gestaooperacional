@@ -825,12 +825,19 @@ export const appRouter = router({
       }
 
       if (input.status === "approved" && input.resolutionDestination && existing.itemId) {
+        const destLabel = input.resolutionDestination === "descarte" ? "Descarte" : "Troca/Manutenção";
         if (existing.itemType === "tool") {
-          await db.update(tools).set({ technicianId: 0, condition: input.resolutionDestination === "descarte" ? "Descarte" : "Manutenção" }).where(eq(tools.id, existing.itemId));
-          await db.insert(itemLogs).values({ itemType: "tool", itemId: existing.itemId, technicianId: null, action: `Aprovado para ${input.resolutionDestination}` });
+          const item = (await db.select({ publicNote: tools.publicNote }).from(tools).where(eq(tools.id, existing.itemId)).limit(1))[0];
+          const noteToAdd = `Retornado ao estoque do gestor (${destLabel}) em ${new Date().toLocaleDateString("pt-BR")}`;
+          const updatedNote = item?.publicNote ? `${item.publicNote}\n---\n${noteToAdd}` : noteToAdd;
+          await db.update(tools).set({ technicianId: 0, condition: destLabel, publicNote: updatedNote }).where(eq(tools.id, existing.itemId));
+          await db.insert(itemLogs).values({ itemType: "tool", itemId: existing.itemId, technicianId: null, action: `Retornado ao estoque: ${destLabel}` });
         } else if (existing.itemType === "epi") {
-          await db.update(epis).set({ technicianId: 0, status: input.resolutionDestination === "descarte" ? "Descarte" : "Manutenção" }).where(eq(epis.id, existing.itemId));
-          await db.insert(itemLogs).values({ itemType: "epi", itemId: existing.itemId, technicianId: null, action: `Aprovado para ${input.resolutionDestination}` });
+          const item = (await db.select({ note: epis.note }).from(epis).where(eq(epis.id, existing.itemId)).limit(1))[0];
+          const noteToAdd = `Retornado ao estoque do gestor (${destLabel}) em ${new Date().toLocaleDateString("pt-BR")}`;
+          const updatedNote = item?.note ? `${item.note}\n---\n${noteToAdd}` : noteToAdd;
+          await db.update(epis).set({ technicianId: 0, status: destLabel, note: updatedNote }).where(eq(epis.id, existing.itemId));
+          await db.insert(itemLogs).values({ itemType: "epi", itemId: existing.itemId, technicianId: null, action: `Retornado ao estoque: ${destLabel}` });
         }
       }
 
