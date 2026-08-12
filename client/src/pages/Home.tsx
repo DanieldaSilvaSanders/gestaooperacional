@@ -190,7 +190,7 @@ function LoginScreen() {
           <p className="text-[#d9f36a] text-xs font-bold tracking-[.2em] uppercase">Acesso ao sistema</p>
           <h2 className="text-4xl font-bold tracking-tight mt-3">Bem-vindo de volta.</h2>
           <p className="mt-3 text-white/55 leading-relaxed">Entre com sua conta corporativa para continuar.</p>
-          <Button onClick={() => startLogin()} className="mt-9 w-full h-12 rounded-xl bg-[#d9f36a] text-[#10213f] hover:bg-[#c6e354] font-bold">Entrar com minha conta <ChevronRight className="h-4 w-4 ml-2" /></Button>
+          <Button onClick={() => window.location.href = '/tecnico/login'} className="mt-9 w-full h-12 rounded-xl bg-[#d9f36a] text-[#10213f] hover:bg-[#c6e354] font-bold">Acesso do Técnico <ChevronRight className="h-4 w-4 ml-2" /></Button>
           <Button onClick={() => window.location.href = '/gestor/login'} variant="outline" className="mt-3 w-full h-12 rounded-xl border-white/20 text-white hover:bg-white/10">Acesso do Gestor <ShieldCheck className="h-4 w-4 ml-2" /></Button>
           <p className="text-center text-xs text-white/35 mt-7">Seu acesso é gerenciado pelo gestor do setor.</p>
         </div>

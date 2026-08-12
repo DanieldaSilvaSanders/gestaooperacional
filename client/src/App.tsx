@@ -16,12 +16,14 @@ const AdminRequests = lazy(() => import("./pages/AdminRequests"));
 const VehiclePublicAccess = lazy(() => import("./pages/VehiclePublicAccess"));
 const TechnicianRelation = lazy(() => import("./pages/TechnicianRelation"));
 const GestorLogin = lazy(() => import("./pages/GestorLogin"));
+const TechnicianLogin = lazy(() => import("./pages/TechnicianLogin"));
 
 function Router() {
   return (
     <Suspense fallback={<div className="min-h-screen grid place-items-center bg-[#f5f7fb]"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[#dfe6f2] border-t-[#1456d9]" /></div>}>
       <Switch>
       <Route path={"/gestor/login"} component={GestorLogin} />
+      <Route path={"/tecnico/login"} component={TechnicianLogin} />
       <Route path={"/"} component={Home} />
       <Route path={"/ferramentas"} component={Tools} />
       <Route path={"/veiculos"} component={Vehicles} />

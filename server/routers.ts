@@ -70,6 +70,49 @@ export const appRouter = router({
       const fullUser = (await db.select().from(users).where(eq(users.id, user.id)).limit(1))[0] ?? user;
       return { success: true as const, user: fullUser };
     }),
+    tecnicoLogin: publicProcedure.input(z.object({
+      login: z.string().min(1),
+      password: z.string().min(1),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false as const, message: "Serviço indisponível." };
+
+      const loginClean = input.login.toLowerCase().trim();
+      const credentials = await db.select().from(adminCredentials)
+        .where(eq(adminCredentials.email, loginClean))
+        .limit(1);
+      const credential = credentials[0];
+      if (!credential) {
+        return { success: false as const, message: "Login ou senha incorretos." };
+      }
+
+      const isValidPassword = await verifyAdminPassword(input.password, credential.passwordHash);
+      if (!isValidPassword) {
+        return { success: false as const, message: "Login ou senha incorretos." };
+      }
+
+      const account = await db.select({ id: users.id, openId: users.openId, name: users.name, email: users.email, role: users.role, active: users.active })
+        .from(users)
+        .where(eq(users.id, credential.userId))
+        .limit(1);
+      const user = account[0];
+      if (!user || user.active === false) {
+        return { success: false as const, message: "Esta conta está desativada ou não foi encontrada." };
+      }
+
+      const sessionToken = await sdk.signSession({
+        openId: user.openId,
+        appId: ENV.appId,
+        name: user.name ?? loginClean,
+      }, { expiresInMs: ONE_YEAR_MS });
+      ctx.res.cookie(COOKIE_NAME, sessionToken, {
+        ...getSessionCookieOptions(ctx.req),
+        maxAge: ONE_YEAR_MS,
+      });
+
+      const fullUser = (await db.select().from(users).where(eq(users.id, user.id)).limit(1))[0] ?? user;
+      return { success: true as const, user: fullUser };
+    }),
     logout: publicProcedure.mutation(({ ctx }) => {
       ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), maxAge: -1 });
       return { success: true } as const;
