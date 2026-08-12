@@ -40,16 +40,18 @@ describe("requests workflow", () => {
   });
 
   it("lists requests with advanced filters", async () => {
-    const orderBy = vi.fn(async () => [{ id: 3, type: "epi", status: "pending" }]);
-    const where = vi.fn(() => ({ orderBy }));
-    const leftJoin = vi.fn(() => ({ orderBy, where }));
+    const offset = vi.fn(async () => [{ id: 3, type: "epi", status: "pending" }]);
+    const limit = vi.fn(() => ({ offset }));
+    const orderBy = vi.fn(() => ({ limit }));
+    const where = vi.fn(() => ({ orderBy, limit }));
+    const leftJoin = vi.fn(() => ({ orderBy, where, limit }));
     const from = vi.fn(() => ({ leftJoin, where }));
     mocks.getDb.mockResolvedValue({
       select: vi.fn(() => ({ from })),
     });
     const caller = appRouter.createCaller(ctx(admin));
     const result = await caller.requests.list({ search: "EPI", status: "pending", type: "epi" });
-    expect(result).toEqual([{ id: 3, type: "epi", status: "pending" }]);
+    expect(result.items).toEqual([{ id: 3, type: "epi", status: "pending" }]);
   });
 
   it("updates a request and persists the manager response", async () => {

@@ -49,7 +49,10 @@ function AdminRequestsContent() {
     endDate: endDate || undefined,
   };
 
-  const { data: requests = [], refetch: refetchRequests } = trpc.requests.list.useQuery(queryInput);
+  const [page, setPage] = useState(1);
+  const { data: requestsData, refetch: refetchRequests } = trpc.requests.list.useQuery({ ...queryInput, page, pageSize: 9 });
+  const requests = requestsData?.items ?? [];
+  const totalPages = Math.ceil((requestsData?.total ?? 0) / 9) || 1;
   const { data: maintenances = [], refetch: refetchMaintenances } = trpc.vehicles.maintenances.useQuery({ vehicleId: 0 });
   const updateStatusMutation = trpc.requests.updateStatus.useMutation({
     onSuccess: () => {
@@ -452,6 +455,15 @@ function AdminRequestsContent() {
             )}
           </TabsContent>
         </Tabs>
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between pt-4 mt-4 bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm">
+            <p className="text-xs text-[#8390a7]">Página {page} de {totalPages} (Total: {requestsData?.total ?? 0} solicitações)</p>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(p - 1, 1))} disabled={page === 1}>Anterior</Button>
+              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(p + 1, totalPages))} disabled={!requestsData?.hasNextPage && page >= totalPages}>Próxima</Button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

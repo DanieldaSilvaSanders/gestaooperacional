@@ -20,7 +20,13 @@ export default function Vehicles() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const utils = trpc.useUtils();
-  const { data: vehiclesList = [], isLoading } = trpc.vehicles.list.useQuery();
+  const [searchId, setSearchId] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const [page, setPage] = useState(1);
+  const { data: vehiclesData, isLoading } = trpc.vehicles.list.useQuery({ page, pageSize: 10, search: searchText || undefined, searchId: searchId || undefined });
+  const vehiclesList = vehiclesData?.items ?? [];
+  const totalPages = Math.ceil((vehiclesData?.total ?? 0) / 10) || 1;
+  const filteredVehicles = vehiclesList;
   const { data: usersList = [] } = trpc.users.list.useQuery(undefined, { enabled: isAdmin });
 
   const createMut = trpc.vehicles.create.useMutation({ onSuccess: (data) => { utils.vehicles.list.invalidate(); setShowCreate(false); toast.success("Veículo cadastrado. Token: " + (data as any)?.accessToken); } });
@@ -48,15 +54,7 @@ export default function Vehicles() {
   const [form, setForm] = useState({ technicianId: 0, plate: "", model: "", year: 0, notes: "" });
   const [noteText, setNoteText] = useState("");
   const [maintText, setMaintText] = useState("");
-  const [searchId, setSearchId] = useState("");
-  const [searchText, setSearchText] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-
-  const filteredVehicles = vehiclesList.filter((v: any) => {
-    if (searchId && !String(v.id).includes(searchId)) return false;
-    if (searchText && !v.model.toLowerCase().includes(searchText.toLowerCase()) && !v.plate.toLowerCase().includes(searchText.toLowerCase())) return false;
-    return true;
-  });
 
   const openEdit = (v: any) => { setForm({ technicianId: v.technicianId, plate: v.plate, model: v.model, year: v.year ?? 0, notes: v.notes ?? "" }); setEditId(v.id); };
   const resetForm = () => setForm({ technicianId: 0, plate: "", model: "", year: 0, notes: "" });
@@ -77,7 +75,7 @@ export default function Vehicles() {
   return (
     <div className="min-h-screen bg-[#f5f7fb]">
       <TopNav />
-      <div className="p-6 md:p-10 max-w-[1400px] mx-auto">
+      <div className="p-6 md:p-10 max-w-[1500px] mx-auto pb-20">
         <MobileAppNav />
         <div className="flex items-center gap-3 mb-2">
           <div className="h-10 w-10 rounded-xl bg-[#159a78]/10 text-[#159a78] grid place-items-center"><CarFront className="h-5 w-5" /></div>
@@ -195,6 +193,15 @@ export default function Vehicles() {
               </Table>
             </CardContent>
           </Card>
+        )}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between pt-4 mt-4 bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm">
+            <p className="text-xs text-[#8390a7]">Página {page} de {totalPages} (Total: {vehiclesData?.total ?? 0} veículos)</p>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(p - 1, 1))} disabled={page === 1}>Anterior</Button>
+              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(p + 1, totalPages))} disabled={!vehiclesData?.hasNextPage && page >= totalPages}>Próxima</Button>
+            </div>
+          </div>
         )}
 
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />

@@ -19,19 +19,18 @@ import { useRef, useState } from "react";
 export default function EPIs() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
-  const { data: epis = [], refetch: refetchEpis } = trpc.epis.list.useQuery();
-  const { data: users = [] } = trpc.users.list.useQuery();
-  const { data: requests = [] } = trpc.requests.list.useQuery();
-  const utils = trpc.useUtils();
-
+  const [page, setPage] = useState(1);
   const [searchId, setSearchId] = useState("");
   const [searchText, setSearchText] = useState("");
 
-  const filteredEpis = epis.filter((epi: any) => {
-    if (searchId && !String(epi.id).includes(searchId)) return false;
-    if (searchText && !epi.name.toLowerCase().includes(searchText.toLowerCase())) return false;
-    return true;
-  });
+  const { data: users = [] } = trpc.users.list.useQuery();
+  const { data: requestsData } = trpc.requests.list.useQuery({ pageSize: 50 });
+  const requests = requestsData?.items ?? [];
+  const utils = trpc.useUtils();
+  const { data: episData, refetch: refetchEpis } = trpc.epis.list.useQuery({ page, pageSize: 10, search: searchText || undefined, searchId: searchId || undefined });
+  const epis = episData?.items ?? [];
+  const totalPages = Math.ceil((episData?.total ?? 0) / 10) || 1;
+  const filteredEpis = epis;
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showSwapDialog, setShowSwapDialog] = useState(false);
@@ -511,6 +510,15 @@ export default function EPIs() {
               </div>
             </CardContent>
           </Card>
+        )}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between pt-4 mt-4 bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm">
+            <p className="text-xs text-[#8390a7]">Página {page} de {totalPages} (Total: {episData?.total ?? 0} EPIs)</p>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(p - 1, 1))} disabled={page === 1}>Anterior</Button>
+              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(p + 1, totalPages))} disabled={!episData?.hasNextPage && page >= totalPages}>Próxima</Button>
+            </div>
+          </div>
         )}
       </div>
     </div>

@@ -282,10 +282,52 @@ export const appRouter = router({
   }),
 
   tools: router({
-    list: protectedProcedure.query(async ({ ctx }) => {
-      const rows = await listTools(ctx.user);
-      if (ctx.user.role === "admin") return rows;
-      return rows.map(r => ({ ...r, privateNote: null }));
+    list: protectedProcedure.input(z.object({
+      page: z.number().int().min(1).default(1),
+      pageSize: z.number().int().min(1).max(100).default(20),
+      search: z.string().optional(),
+      searchId: z.string().optional(),
+    }).optional()).query(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { items: [], total: 0, page: 1, pageSize: 20, hasNextPage: false };
+      const page = input?.page ?? 1;
+      const pageSize = input?.pageSize ?? 20;
+      const offset = (page - 1) * pageSize;
+      
+      const conditions: any[] = [];
+      if (ctx.user.role !== "admin") {
+        conditions.push(eq(tools.technicianId, ctx.user.id));
+      }
+      if (input?.search && input.search.trim() !== "") {
+        const term = `%${input.search.trim()}%`;
+        conditions.push(or(like(tools.name, term), like(tools.serialNumber, term)));
+      }
+      if (input?.searchId && input.searchId.trim() !== "") {
+        const idNum = parseInt(input.searchId.trim());
+        if (!isNaN(idNum)) {
+          conditions.push(eq(tools.id, idNum));
+        }
+      }
+
+      const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+      const countRes = whereClause 
+        ? await db.select({ count: sql<number>`count(*)` }).from(tools).where(whereClause)
+        : await db.select({ count: sql<number>`count(*)` }).from(tools);
+      const total = Number(countRes[0]?.count || 0);
+      
+      const baseQuery = db.select().from(tools);
+      const rows = whereClause
+        ? await baseQuery.where(whereClause).orderBy(desc(tools.createdAt)).limit(pageSize).offset(offset)
+        : await baseQuery.orderBy(desc(tools.createdAt)).limit(pageSize).offset(offset);
+
+      const items = ctx.user.role === "admin" ? rows : rows.map(r => ({ ...r, privateNote: null }));
+      return {
+        items,
+        total,
+        page,
+        pageSize,
+        hasNextPage: offset + items.length < total,
+      };
     }),
     create: adminProcedure.input(z.object({
       technicianId: z.number(),
@@ -366,7 +408,52 @@ export const appRouter = router({
   }),
 
   vehicles: router({
-    list: protectedProcedure.query(({ ctx }) => listVehicles(ctx.user)),
+    list: protectedProcedure.input(z.object({
+      page: z.number().int().min(1).default(1),
+      pageSize: z.number().int().min(1).max(100).default(20),
+      search: z.string().optional(),
+      searchId: z.string().optional(),
+    }).optional()).query(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { items: [], total: 0, page: 1, pageSize: 20, hasNextPage: false };
+      const page = input?.page ?? 1;
+      const pageSize = input?.pageSize ?? 20;
+      const offset = (page - 1) * pageSize;
+
+      const conditions: any[] = [];
+      if (ctx.user.role !== "admin") {
+        conditions.push(eq(vehicles.technicianId, ctx.user.id));
+      }
+      if (input?.search && input.search.trim() !== "") {
+        const term = `%${input.search.trim()}%`;
+        conditions.push(or(like(vehicles.model, term), like(vehicles.plate, term)));
+      }
+      if (input?.searchId && input.searchId.trim() !== "") {
+        const idNum = parseInt(input.searchId.trim());
+        if (!isNaN(idNum)) {
+          conditions.push(eq(vehicles.id, idNum));
+        }
+      }
+
+      const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+      const countRes = whereClause
+        ? await db.select({ count: sql<number>`count(*)` }).from(vehicles).where(whereClause)
+        : await db.select({ count: sql<number>`count(*)` }).from(vehicles);
+      const total = Number(countRes[0]?.count || 0);
+
+      const baseQuery = db.select().from(vehicles);
+      const items = whereClause
+        ? await baseQuery.where(whereClause).orderBy(desc(vehicles.createdAt)).limit(pageSize).offset(offset)
+        : await baseQuery.orderBy(desc(vehicles.createdAt)).limit(pageSize).offset(offset);
+
+      return {
+        items,
+        total,
+        page,
+        pageSize,
+        hasNextPage: offset + items.length < total,
+      };
+    }),
     publicByToken: publicProcedure.input(z.object({
       token: z.string().trim().min(8, "Token de acesso inválido."),
     })).query(async ({ input }) => {
@@ -643,10 +730,51 @@ export const appRouter = router({
   }),
 
   epis: router({
-    list: protectedProcedure.query(async ({ ctx }) => {
+    list: protectedProcedure.input(z.object({
+      page: z.number().int().min(1).default(1),
+      pageSize: z.number().int().min(1).max(100).default(20),
+      search: z.string().optional(),
+      searchId: z.string().optional(),
+    }).optional()).query(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [];
-      return db.select().from(epis).where(ctx.user.role === "admin" ? undefined : eq(epis.technicianId, ctx.user.id)).orderBy(desc(epis.createdAt));
+      if (!db) return { items: [], total: 0, page: 1, pageSize: 20, hasNextPage: false };
+      const page = input?.page ?? 1;
+      const pageSize = input?.pageSize ?? 20;
+      const offset = (page - 1) * pageSize;
+
+      const conditions: any[] = [];
+      if (ctx.user.role !== "admin") {
+        conditions.push(eq(epis.technicianId, ctx.user.id));
+      }
+      if (input?.search && input.search.trim() !== "") {
+        const term = `%${input.search.trim()}%`;
+        conditions.push(like(epis.name, term));
+      }
+      if (input?.searchId && input.searchId.trim() !== "") {
+        const idNum = parseInt(input.searchId.trim());
+        if (!isNaN(idNum)) {
+          conditions.push(eq(epis.id, idNum));
+        }
+      }
+
+      const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+      const countRes = whereClause
+        ? await db.select({ count: sql<number>`count(*)` }).from(epis).where(whereClause)
+        : await db.select({ count: sql<number>`count(*)` }).from(epis);
+      const total = Number(countRes[0]?.count || 0);
+
+      const baseQuery = db.select().from(epis);
+      const items = whereClause
+        ? await baseQuery.where(whereClause).orderBy(desc(epis.createdAt)).limit(pageSize).offset(offset)
+        : await baseQuery.orderBy(desc(epis.createdAt)).limit(pageSize).offset(offset);
+
+      return {
+        items,
+        total,
+        page,
+        pageSize,
+        hasNextPage: offset + items.length < total,
+      };
     }),
     create: adminProcedure.input(z.object({
       technicianId: z.number().optional(),
@@ -738,9 +866,11 @@ export const appRouter = router({
       startDate: z.string().optional(),
       endDate: z.string().optional(),
       technicianId: z.number().optional(),
+      page: z.number().int().min(1).default(1),
+      pageSize: z.number().int().min(1).max(100).default(20),
     }).optional()).query(async ({ input, ctx }) => {
       const db = await getDb();
-      if (!db) return [];
+      if (!db) return { items: [], total: 0, page: 1, pageSize: 20, hasNextPage: false };
 
       
       const conditions: any[] = [];
@@ -778,7 +908,17 @@ export const appRouter = router({
         }
       }
 
-      const query = db.select({
+      const page = input?.page ?? 1;
+      const pageSize = input?.pageSize ?? 20;
+      const offset = (page - 1) * pageSize;
+
+      const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+      const countQuery = db.select({ count: sql<number>`count(*)` }).from(requests).leftJoin(users, eq(requests.technicianId, users.id));
+      const countRes = whereClause ? await countQuery.where(whereClause) : await countQuery;
+      const total = Number(countRes[0]?.count || 0);
+
+      const baseQuery = db.select({
         id: requests.id,
         type: requests.type,
         technicianId: requests.technicianId,
@@ -797,10 +937,17 @@ export const appRouter = router({
         technicianEmail: users.email,
       }).from(requests).leftJoin(users, eq(requests.technicianId, users.id));
 
-      if (conditions.length > 0) {
-        return query.where(and(...conditions)).orderBy(desc(requests.createdAt));
-      }
-      return query.orderBy(desc(requests.createdAt));
+      const items = whereClause
+        ? await baseQuery.where(whereClause).orderBy(desc(requests.createdAt)).limit(pageSize).offset(offset)
+        : await baseQuery.orderBy(desc(requests.createdAt)).limit(pageSize).offset(offset);
+
+      return {
+        items,
+        total,
+        page,
+        pageSize,
+        hasNextPage: offset + items.length < total,
+      };
     }),
     create: protectedProcedure.input(z.object({
       type: z.enum(["oncall", "epi", "maintenance"]),

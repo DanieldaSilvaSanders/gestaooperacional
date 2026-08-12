@@ -31,7 +31,8 @@ const actions = [
 export default function Home() {
   const { user, loading, logout } = useAuth();
   const { data: overview } = trpc.dashboard.overview.useQuery(undefined, { enabled: !!user });
-  const { data: reqs } = trpc.requests.list.useQuery(undefined, { enabled: !!user });
+  const { data: reqsData } = trpc.requests.list.useQuery({ pageSize: 50 }, { enabled: !!user });
+  const reqs = reqsData?.items ?? [];
   const [active, setActive] = useState("overview");
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);

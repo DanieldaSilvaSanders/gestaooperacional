@@ -16,9 +16,12 @@ export default function TechnicianRelation() {
   const utils = trpc.useUtils();
 
   const { data: usersList = [] } = trpc.users.list.useQuery();
-  const { data: toolsList = [] } = trpc.tools.list.useQuery();
-  const { data: vehiclesList = [] } = trpc.vehicles.list.useQuery();
-  const { data: episList = [] } = trpc.epis.list.useQuery();
+  const toolsQuery = trpc.tools.list.useQuery({ pageSize: 100 });
+  const vehiclesQuery = trpc.vehicles.list.useQuery({ pageSize: 100 });
+  const episQuery = trpc.epis.list.useQuery({ pageSize: 100 });
+  const toolsList = toolsQuery.data?.items ?? [];
+  const vehiclesList = vehiclesQuery.data?.items ?? [];
+  const episList = episQuery.data?.items ?? [];
 
   const updateToolMut = trpc.tools.update.useMutation({
     onSuccess: () => {

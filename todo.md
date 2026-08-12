@@ -143,7 +143,7 @@
 - [x] Tratamento de erros completo — toasts de mutações e estados de erro de queries
 - [x] Loading states em todas as operações — spinners, botões desabilitados e rótulos de processamento
 - [x] Confirmação de ações destrutivas — AlertDialog e confirm antes de remoções
-- [ ] Paginação para listas grandes
+- [x] Paginação para listas grandes (page/pageSize e metadata em tRPC)
 - [x] Cache de queries tRPC — invalidação explícita após mutações
 - [x] Otimização de performance — carregamento sob demanda e consultas protegidas por enabled
 - [x] Carregamento sob demanda das páginas operacionais
@@ -248,3 +248,4 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Restaurar o estado visual anterior à aplicação do redesign Ops Manager
 - [x] Validar build, testes e visualização após a restauração
 - [x] Salvar checkpoint da versão restaurada
+- [x] Paginação para listas grandes (page/pageSize e metadata em tRPC)

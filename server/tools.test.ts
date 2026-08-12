@@ -13,17 +13,18 @@ function mockCtx(role: "admin" | "user", id = 1): TrpcContext {
 describe("tools.list privacy", () => {
   it("admin sees privateNote field", async () => {
     const caller = appRouter.createCaller(mockCtx("admin"));
-    const list = await caller.tools.list();
-    // Even if empty, admin response should NOT strip privateNote
+    const res = await caller.tools.list();
+    const list = res.items;
     if (list.length > 0) {
       expect("privateNote" in list[0]).toBe(true);
     }
-    expect(true).toBe(true); // passes even with empty DB
+    expect(true).toBe(true);
   });
 
   it("technician gets privateNote as null", async () => {
     const caller = appRouter.createCaller(mockCtx("user", 99));
-    const list = await caller.tools.list();
+    const res = await caller.tools.list();
+    const list = res.items;
     for (const tool of list) {
       expect((tool as any).privateNote).toBeNull();
     }

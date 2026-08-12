@@ -20,7 +20,13 @@ export default function Tools() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const utils = trpc.useUtils();
-  const { data: toolsList = [], isLoading } = trpc.tools.list.useQuery();
+  const [page, setPage] = useState(1);
+  const [searchId, setSearchId] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const { data: toolsData, isLoading } = trpc.tools.list.useQuery({ page, pageSize: 10, search: searchText || undefined, searchId: searchId || undefined });
+  const toolsList = toolsData?.items ?? [];
+  const totalPages = Math.ceil((toolsData?.total ?? 0) / 10) || 1;
+  const filteredTools = toolsList;
   const { data: usersList = [] } = trpc.users.list.useQuery(undefined, { enabled: isAdmin });
 
   const createMut = trpc.tools.create.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setShowCreate(false); toast.success("Ferramenta cadastrada"); } });
@@ -33,15 +39,7 @@ export default function Tools() {
   const [obsId, setObsId] = useState<number | null>(null);
   const [form, setForm] = useState({ technicianId: 0, name: "", serialNumber: "", condition: "Em uso", publicNote: "", privateNote: "" });
   const [obsText, setObsText] = useState("");
-  const [searchId, setSearchId] = useState("");
-  const [searchText, setSearchText] = useState("");
   const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
-
-  const filteredTools = toolsList.filter((t: any) => {
-    if (searchId && !String(t.id).includes(searchId)) return false;
-    if (searchText && !t.name.toLowerCase().includes(searchText.toLowerCase()) && !(t.serialNumber || "").toLowerCase().includes(searchText.toLowerCase())) return false;
-    return true;
-  });
 
   const openEdit = (t: any) => { setForm({ technicianId: t.technicianId, name: t.name, serialNumber: t.serialNumber ?? "", condition: t.condition, publicNote: t.publicNote ?? "", privateNote: t.privateNote ?? "" }); setEditId(t.id); };
   const resetForm = () => setForm({ technicianId: 0, name: "", serialNumber: "", condition: "Em uso", publicNote: "", privateNote: "" });
@@ -156,6 +154,15 @@ export default function Tools() {
               </Table>
             </CardContent>
           </Card>
+        )}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between pt-4 mt-4 bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm">
+            <p className="text-xs text-[#8390a7]">Página {page} de {totalPages} (Total: {toolsData?.total ?? 0} ferramentas)</p>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(p - 1, 1))} disabled={page === 1}>Anterior</Button>
+              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(p + 1, totalPages))} disabled={!toolsData?.hasNextPage && page >= totalPages}>Próxima</Button>
+            </div>
+          </div>
         )}
 
         {/* Dialog: Criar ferramenta */}
