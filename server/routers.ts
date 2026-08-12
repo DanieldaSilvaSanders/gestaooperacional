@@ -388,9 +388,9 @@ export const appRouter = router({
       }
       const { and: andOp } = await import("drizzle-orm");
       const list = await db.select().from(photos).where(andOp(eq(photos.entityType, "vehicle"), eq(photos.entityId, input.vehicleId))).orderBy(desc(photos.createdAt));
-      return Promise.all(list.map(async p => {
-        const signedUrl = await storageGetSignedUrl(p.fileKey).catch(() => p.url);
-        return { ...p, url: signedUrl };
+      return list.map(p => ({
+        ...p,
+        url: p.url || `/manus-storage/${p.fileKey}`,
       }));
     }),
     clearNotes: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ input, ctx }) => {
@@ -778,9 +778,9 @@ export const appRouter = router({
         if (!epi || (ctx.user.role !== "admin" && epi.technicianId !== ctx.user.id)) return [];
       }
       const list = await db.select().from(photos).where(and(eq(photos.entityType, input.entityType), eq(photos.entityId, input.entityId))).orderBy(desc(photos.createdAt));
-      return Promise.all(list.map(async p => {
-        const signedUrl = await storageGetSignedUrl(p.fileKey).catch(() => p.url);
-        return { ...p, url: signedUrl };
+      return list.map(p => ({
+        ...p,
+        url: p.url || `/manus-storage/${p.fileKey}`,
       }));
     }),
     delete: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
