@@ -339,10 +339,12 @@ export default function EPIs() {
               )}
               <CardContent className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <div className={`p-2 rounded-lg ${getStatusColor(epi.status)}`}>
-                    {getStatusIcon(epi.status)}
+                  <div className={`p-2 rounded-lg ${epi.technicianId && epi.technicianId > 0 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                    {epi.technicianId && epi.technicianId > 0 ? <Clock className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
                   </div>
-                  <Badge className={getStatusColor(epi.status)}>{epi.status}</Badge>
+                  <Badge className={`rounded-full text-[11px] font-semibold ${epi.technicianId && epi.technicianId > 0 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                    {epi.technicianId && epi.technicianId > 0 ? "Em uso" : "Disponível — em estoque"}
+                  </Badge>
                 </div>
                 {epi.note && (
                   <div className="bg-[#f5f7fb] p-3 rounded-lg">

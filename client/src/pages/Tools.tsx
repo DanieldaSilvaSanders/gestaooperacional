@@ -122,7 +122,9 @@ export default function Tools() {
                       </TableCell>
                       <TableCell className="text-[#60708d]">{t.serialNumber || "—"}</TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className="rounded-full text-[11px]">{t.condition}</Badge>
+                        <Badge variant="secondary" className={`rounded-full text-[11px] font-semibold ${t.technicianId && t.technicianId > 0 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                          {t.technicianId && t.technicianId > 0 ? "Em uso" : "Disponível — em estoque"}
+                        </Badge>
                       </TableCell>
                       <TableCell className="max-w-[150px] truncate text-sm text-[#60708d]">{t.publicNote || "—"}</TableCell>
                       {isAdmin && <TableCell className="max-w-[150px] truncate text-sm text-[#c64b68] italic">{t.privateNote || "—"}</TableCell>}

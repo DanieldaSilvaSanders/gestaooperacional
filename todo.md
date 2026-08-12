@@ -243,3 +243,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Criar procedimento tRPC `photos.delete` no backend para remover o registro da foto
 - [x] Ajustar os componentes de galeria (`VehiclePhotos`, `EpiPhotos`, etc.) para renderizar imagens com proporção correta (`object-cover` ou `object-contain`) e botão de exclusão com confirmação
 - [x] Testar em vitest e validar build de produção
+
+## Restauração visual solicitada
+- [x] Restaurar o estado visual anterior à aplicação do redesign Ops Manager
+- [x] Validar build, testes e visualização após a restauração
+- [x] Salvar checkpoint da versão restaurada
