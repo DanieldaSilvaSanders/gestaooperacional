@@ -711,6 +711,8 @@ export const appRouter = router({
         type: "epi",
         technicianId: ctx.user.id,
         reason: input.reason,
+        itemType: "epi",
+        itemId: input.epiId,
       });
       await db.update(epis).set({ status: "Troca solicitada" }).where(eq(epis.id, input.epiId));
       void sendOwnerNotification("Nova solicitação de troca de EPI", `O técnico ${ctx.user.name ?? ctx.user.id} solicitou troca do EPI #${input.epiId}: ${input.reason}`);
