@@ -40,19 +40,29 @@ function AdminRequestsContent() {
   const usersQuery = trpc.users.list.useQuery(undefined, { retry: false });
   const allUsers = usersQuery.data ?? [];
 
-  const queryInput = {
+  const baseQueryInput = {
     search: searchQuery || undefined,
-    status: activeTab === "completed" ? "approved" : activeTab,
     type: typeFilter,
     technicianId: selectedTechnicianId !== "all" ? Number(selectedTechnicianId) : undefined,
     startDate: startDate || undefined,
     endDate: endDate || undefined,
   };
 
+  const { data: summaryData } = trpc.requests.list.useQuery({ ...baseQueryInput, pageSize: 1 });
+
+  const queryInput = {
+    ...baseQueryInput,
+    status: activeTab === "completed" ? "approved" : activeTab,
+  };
+
   const [page, setPage] = useState(1);
   const { data: requestsData, refetch: refetchRequests } = trpc.requests.list.useQuery({ ...queryInput, page, pageSize: 9 });
   const requests = requestsData?.items ?? [];
   const totalPages = Math.ceil((requestsData?.total ?? 0) / 9) || 1;
+
+  const pendingCount = summaryData?.pendingCount ?? 0;
+  const reviewCount = summaryData?.reviewCount ?? 0;
+  const completedCount = summaryData?.completedCount ?? 0;
   const { data: maintenances = [], refetch: refetchMaintenances } = trpc.vehicles.maintenances.useQuery({ vehicleId: 0 });
   const updateStatusMutation = trpc.requests.updateStatus.useMutation({
     onSuccess: () => {
@@ -279,7 +289,7 @@ function AdminRequestsContent() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-xs text-[#8390a7] font-semibold mb-2">PENDENTES</p>
-                  <p className="text-3xl font-bold text-[#17243c]">{requestsData?.pendingCount ?? 0}</p>
+                  <p className="text-3xl font-bold text-[#17243c]">{pendingCount}</p>
                 </div>
                 <div className="h-10 w-10 rounded-xl bg-yellow-100 text-yellow-600 grid place-items-center">
                   <Clock className="h-5 w-5" />
@@ -293,7 +303,7 @@ function AdminRequestsContent() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-xs text-[#8390a7] font-semibold mb-2">EM ANÁLISE</p>
-                  <p className="text-3xl font-bold text-[#17243c]">{requestsData?.reviewCount ?? 0}</p>
+                  <p className="text-3xl font-bold text-[#17243c]">{reviewCount}</p>
                 </div>
                 <div className="h-10 w-10 rounded-xl bg-blue-100 text-blue-600 grid place-items-center">
                   <Eye className="h-5 w-5" />
@@ -307,7 +317,7 @@ function AdminRequestsContent() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-xs text-[#8390a7] font-semibold mb-2">CONCLUÍDAS</p>
-                  <p className="text-3xl font-bold text-[#17243c]">{requestsData?.completedCount ?? 0}</p>
+                  <p className="text-3xl font-bold text-[#17243c]">{completedCount}</p>
                 </div>
                 <div className="h-10 w-10 rounded-xl bg-green-100 text-green-600 grid place-items-center">
                   <CheckCircle2 className="h-5 w-5" />
@@ -393,13 +403,13 @@ function AdminRequestsContent() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
           <TabsList className="grid w-full max-w-md grid-cols-3 bg-[#e7ebf2]">
             <TabsTrigger value="pending" className="rounded-lg">
-              Pendentes ({requestsData?.pendingCount ?? 0})
+              Pendentes ({pendingCount})
             </TabsTrigger>
             <TabsTrigger value="review" className="rounded-lg">
-              Em análise ({requestsData?.reviewCount ?? 0})
+              Em análise ({reviewCount})
             </TabsTrigger>
             <TabsTrigger value="completed" className="rounded-lg">
-              Concluídas ({requestsData?.completedCount ?? 0})
+              Concluídas ({completedCount})
             </TabsTrigger>
           </TabsList>
 
