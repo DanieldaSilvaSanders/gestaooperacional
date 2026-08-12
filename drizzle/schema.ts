@@ -18,6 +18,7 @@ export const users = mysqlTable("users", {
 export const adminCredentials = mysqlTable("adminCredentials", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull().unique(),
+  login: varchar("login", { length: 120 }),
   email: varchar("email", { length: 320 }).notNull().unique(),
   passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

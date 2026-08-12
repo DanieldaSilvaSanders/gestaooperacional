@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, desc, eq, or, like, gte, lte } from "drizzle-orm";
+import { and, desc, eq, or, like, gte, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { nanoid } from "nanoid";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -29,14 +29,15 @@ export const appRouter = router({
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     gestorLogin: publicProcedure.input(z.object({
-      email: z.string().email(),
+      email: z.string().min(1),
       password: z.string().min(1),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false as const, message: "Serviço indisponível." };
 
+      const loginClean = input.email.toLowerCase().trim();
       const credentials = await db.select().from(adminCredentials)
-        .where(eq(adminCredentials.email, input.email.toLowerCase().trim()))
+        .where(sql`${adminCredentials.email} = ${loginClean} OR ${adminCredentials.login} = ${loginClean}`)
         .limit(1);
       const credential = credentials[0];
       if (!credential) {

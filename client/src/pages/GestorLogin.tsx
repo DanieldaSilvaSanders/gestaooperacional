@@ -67,17 +67,17 @@ export default function GestorLogin() {
 
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-5">
-            {/* Email */}
+            {/* Login or Email */}
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm font-semibold text-[#17243c]">
-                Email do Gestor
+                Login ou E-mail do Gestor
               </Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-3.5 h-5 w-5 text-[#8390a7]" />
                 <Input
                   id="email"
-                  type="email"
-                  placeholder="seu@email.com"
+                  type="text"
+                  placeholder="seu login ou e-mail"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-10 h-11 rounded-lg border border-[#dfe6f2] bg-white focus:border-[#1456d9] focus:ring-2 focus:ring-[#1456d9]/20"
