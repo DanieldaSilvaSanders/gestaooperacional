@@ -4,6 +4,7 @@ export const users = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
+  login: varchar("login", { length: 120 }),
   email: varchar("email", { length: 320 }),
   phone: varchar("phone", { length: 40 }),
   loginMethod: varchar("loginMethod", { length: 64 }),

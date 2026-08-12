@@ -20,21 +20,26 @@ import { useAuth } from "@/_core/hooks/useAuth";
 type ManagedUser = {
   id: number;
   name: string | null;
+  login?: string | null;
+  credentialLogin?: string | null;
   email: string | null;
   phone?: string | null;
   role: "user" | "admin";
   active?: boolean | null;
+  hasCredential?: boolean;
 };
 
 type UserForm = {
   name: string;
+  login: string;
+  password: string;
   email: string;
   phone: string;
   role: "user" | "admin";
   active: boolean;
 };
 
-const emptyForm: UserForm = { name: "", email: "", phone: "", role: "user", active: true };
+const emptyForm: UserForm = { name: "", login: "", password: "", email: "", phone: "", role: "user", active: true };
 
 export default function AdminUsers() {
   return (
@@ -65,6 +70,8 @@ function AdminUsersContent() {
   const openEdit = (item: ManagedUser) => {
     setFormData({
       name: item.name ?? "",
+      login: item.credentialLogin || item.login || "",
+      password: "",
       email: item.email ?? "",
       phone: item.phone ?? "",
       role: item.role,
@@ -119,7 +126,9 @@ function AdminUsersContent() {
     event.preventDefault();
     createUser.mutate({
       name: formData.name,
-      email: formData.email,
+      login: formData.login,
+      password: formData.password,
+      email: formData.email || undefined,
       phone: formData.phone || undefined,
       role: formData.role,
     });
@@ -131,8 +140,10 @@ function AdminUsersContent() {
     updateUser.mutate({
       id: editingUser.id,
       name: formData.name,
-      email: formData.email,
-      phone: formData.phone,
+      login: formData.login,
+      password: formData.password || undefined,
+      email: formData.email || undefined,
+      phone: formData.phone || undefined,
       role: formData.role,
       active: formData.active,
     });
@@ -145,9 +156,17 @@ function AdminUsersContent() {
           <Label htmlFor={`${mode}-name`}>Nome completo</Label>
           <Input id={`${mode}-name`} autoComplete="name" placeholder="João Silva" value={formData.name} onChange={(event) => setFormData({ ...formData, name: event.target.value })} required minLength={2} />
         </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${mode}-login`}>Login de acesso</Label>
+          <Input id={`${mode}-login`} autoComplete="username" placeholder="joao.silva" value={formData.login} onChange={(event) => setFormData({ ...formData, login: event.target.value })} required minLength={2} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${mode}-password`}>Senha {mode === "edit" ? "(deixe em branco para manter)" : ""}</Label>
+          <Input id={`${mode}-password`} type="password" autoComplete={mode === "create" ? "new-password" : "current-password"} placeholder="••••••••" value={formData.password} onChange={(event) => setFormData({ ...formData, password: event.target.value })} required={mode === "create"} minLength={4} />
+        </div>
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={`${mode}-email`}>Email corporativo</Label>
-          <Input id={`${mode}-email`} type="email" autoComplete="email" placeholder="joao@empresa.com" value={formData.email} onChange={(event) => setFormData({ ...formData, email: event.target.value })} required />
+          <Label htmlFor={`${mode}-email`}>Email de contato (opcional)</Label>
+          <Input id={`${mode}-email`} type="email" autoComplete="email" placeholder="joao@empresa.com" value={formData.email} onChange={(event) => setFormData({ ...formData, email: event.target.value })} />
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor={`${mode}-phone`}>Telefone</Label>
@@ -223,7 +242,11 @@ function AdminUsersContent() {
                     const isCurrentUser = item.id === currentUser?.id;
                     return <tr key={item.id} className="border-b border-[#f0f2ed] transition-colors hover:bg-[#fcfdfb]">
                       <td className="px-6 py-5"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9eee8] font-semibold text-[#3f5b4b]">{(item.name?.trim().charAt(0) || "?").toUpperCase()}</div><div><p className="font-semibold text-[#25352f]">{item.name || "Sem nome"}</p><p className="text-xs text-[#8b9a91]">ID #{item.id}</p></div></div></td>
-                      <td className="px-6 py-5"><p className="text-sm text-[#53665b]">{item.email || "Sem email"}</p><p className="mt-1 text-xs text-[#8b9a91]">{item.phone || "Telefone não informado"}</p></td>
+                      <td className="px-6 py-5">
+                        <p className="text-sm font-medium text-[#25352f]">Login: <span className="font-mono text-xs bg-[#e9eee8] px-1.5 py-0.5 rounded text-[#3f5b4b]">{item.credentialLogin || item.login || "—"}</span></p>
+                        <p className="mt-1 text-xs text-[#53665b]">Email: {item.email || "Não informado"}</p>
+                        <p className="mt-0.5 text-xs text-[#8b9a91]">{item.phone || "Telefone não informado"}</p>
+                      </td>
                       <td className="px-6 py-5"><Badge className={item.role === "admin" ? "bg-[#f7eadf] text-[#925528]" : "bg-[#e8f0e8] text-[#3f5b4b]"}>{item.role === "admin" ? "Gestor" : "Técnico"}</Badge></td>
                       <td className="px-6 py-5"><div className={`inline-flex items-center gap-2 text-xs font-semibold ${active ? "text-[#3f7255]" : "text-[#8b9a91]"}`}>{active ? <CheckCircle2 className="h-4 w-4" /> : <Clock3 className="h-4 w-4" />}{active ? "Ativo" : "Inativo"}</div></td>
                       <td className="px-6 py-5"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" onClick={() => openEdit(item)}><Edit2 className="mr-2 h-3.5 w-3.5" /> Editar</Button><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" disabled={setActive.isPending || isCurrentUser} onClick={() => setActive.mutate({ id: item.id, active: !active })}>{active ? <UserRoundX className="mr-2 h-3.5 w-3.5" /> : <RotateCcw className="mr-2 h-3.5 w-3.5" />}{active ? "Desativar" : "Reativar"}</Button><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#eed4ce] text-[#9a4d3b] hover:bg-[#fff5f2]" disabled={deleteUser.isPending || isCurrentUser} onClick={() => setDeletingUser(item)}><Trash2 className="mr-2 h-3.5 w-3.5" /> Remover</Button></div></td>

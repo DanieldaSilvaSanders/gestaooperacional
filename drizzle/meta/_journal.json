@@ -43,6 +43,13 @@
       "when": 1786482770856,
       "tag": "0005_tan_mister_sinister",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1786544656895,
+      "tag": "0006_faithful_roulette",
+      "breakpoints": true
     }
   ]
 }

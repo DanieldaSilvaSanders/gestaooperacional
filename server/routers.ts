@@ -85,9 +85,10 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return [];
       if (ctx.user.role === "admin") {
-        return db.select({
+        const list = await db.select({
           id: users.id,
           name: users.name,
+          login: users.login,
           email: users.email,
           phone: users.phone,
           role: users.role,
@@ -95,39 +96,56 @@ export const appRouter = router({
           createdAt: users.createdAt,
           lastSignedIn: users.lastSignedIn,
         }).from(users).orderBy(users.name);
+        // Load credentials info
+        const creds = await db.select({ userId: adminCredentials.userId, email: adminCredentials.email }).from(adminCredentials);
+        const credMap = new Map(creds.map(c => [c.userId, c.email]));
+        return list.map(u => ({ ...u, hasCredential: credMap.has(u.id), credentialLogin: credMap.get(u.id) || u.login }));
       }
       // Technicians can see basic info of other technicians (for swap selection)
       return db.select({ id: users.id, name: users.name, role: users.role }).from(users).where(eq(users.active, true)).orderBy(users.name);
     }),
     create: adminProcedure.input(z.object({
       name: z.string().trim().min(2, "Informe o nome completo."),
-      email: z.string().trim().email("Informe um email válido."),
+      login: z.string().trim().min(2, "Informe o login de acesso."),
+      password: z.string().trim().min(4, "A senha deve ter pelo menos 4 caracteres."),
+      email: z.string().trim().email("Informe um email válido.").optional().or(z.literal("")),
       phone: z.string().trim().max(40).optional(),
       role: z.enum(["user", "admin"]).default("user"),
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false as const, message: "Banco de dados indisponível." };
-      const email = input.email.toLowerCase();
-      const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
-      if (existing[0]) {
-        throw new TRPCError({ code: "CONFLICT", message: "Já existe um usuário com este email." });
+      const loginClean = input.login.toLowerCase().trim();
+      const existingLogin = await db.select({ id: adminCredentials.id }).from(adminCredentials).where(eq(adminCredentials.email, loginClean)).limit(1);
+      if (existingLogin[0]) {
+        throw new TRPCError({ code: "CONFLICT", message: "Já existe uma credencial com este login." });
       }
       const result = await db.insert(users).values({
-        openId: `gestor:${email}:${nanoid(12)}`,
+        openId: `gestor:${loginClean}:${nanoid(12)}`,
         name: input.name,
-        email,
+        login: loginClean,
+        email: input.email ? input.email.toLowerCase() : null,
         phone: input.phone || null,
         role: input.role,
         active: true,
         loginMethod: "gestor",
         lastSignedIn: new Date(),
       });
-      return { success: true as const, id: Number(result[0].insertId) };
+      const newUserId = Number(result[0].insertId);
+      const { hash } = await import("bcrypt");
+      const passwordHash = await hash(input.password, 10);
+      await db.insert(adminCredentials).values({
+        userId: newUserId,
+        email: loginClean,
+        passwordHash,
+      });
+      return { success: true as const, id: newUserId };
     }),
     update: adminProcedure.input(z.object({
       id: z.number().int().positive(),
       name: z.string().trim().min(2, "Informe o nome completo.").optional(),
-      email: z.string().trim().email("Informe um email válido.").optional(),
+      login: z.string().trim().min(2, "Informe o login.").optional(),
+      password: z.string().trim().min(4, "A senha deve ter pelo menos 4 caracteres.").optional().or(z.literal("")),
+      email: z.string().trim().email("Informe um email válido.").optional().or(z.literal("")),
       phone: z.string().trim().max(40).optional(),
       role: z.enum(["user", "admin"]).optional(),
       active: z.boolean().optional(),
@@ -139,15 +157,39 @@ export const appRouter = router({
       if (input.id === ctx.user.id && input.active === false) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "O gestor atual não pode desativar a própria conta." });
       }
-      const email = input.email?.toLowerCase();
-      if (email && email !== current.email) {
-        const duplicate = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
-        if (duplicate[0] && duplicate[0].id !== input.id) {
-          throw new TRPCError({ code: "CONFLICT", message: "Já existe um usuário com este email." });
+      const email = input.email ? input.email.toLowerCase() : undefined;
+      const loginClean = input.login ? input.login.toLowerCase().trim() : undefined;
+
+      if (loginClean && loginClean !== current.login) {
+        const dupLogin = await db.select({ id: adminCredentials.id }).from(adminCredentials).where(eq(adminCredentials.email, loginClean)).limit(1);
+        if (dupLogin[0]) {
+          throw new TRPCError({ code: "CONFLICT", message: "Já existe uma credencial com este login." });
         }
       }
-      const { id, ...patch } = input;
-      await db.update(users).set({ ...patch, ...(email ? { email } : {}) }).where(eq(users.id, id));
+
+      const { id, password, ...patch } = input;
+      const updateValues: any = { ...patch };
+      if (email !== undefined) updateValues.email = email || null;
+      if (loginClean !== undefined) updateValues.login = loginClean;
+
+      await db.update(users).set(updateValues).where(eq(users.id, id));
+
+      if (loginClean || (password && password.length >= 4)) {
+        const existingCred = (await db.select().from(adminCredentials).where(eq(adminCredentials.userId, id)).limit(1))[0];
+        const newLogin = loginClean || current.login || current.email || `user${id}`;
+        if (password && password.length >= 4) {
+          const { hash } = await import("bcrypt");
+          const passwordHash = await hash(password, 10);
+          if (existingCred) {
+            await db.update(adminCredentials).set({ email: newLogin, passwordHash }).where(eq(adminCredentials.userId, id));
+          } else {
+            await db.insert(adminCredentials).values({ userId: id, email: newLogin, passwordHash });
+          }
+        } else if (loginClean && existingCred) {
+          await db.update(adminCredentials).set({ email: newLogin }).where(eq(adminCredentials.userId, id));
+        }
+      }
+
       return { success: true as const };
     }),
     setActive: adminProcedure.input(z.object({
