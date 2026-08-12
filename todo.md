@@ -227,3 +227,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Verificar procedimento `epis.delete` no backend tRPC e garantir restrição de permissão de admin
 - [x] Conectar o botão de exclusão nos cards/tabela de EPIs em `EPIs.tsx` com confirmação e invalidação de cache
 - [x] Testar a exclusão de EPIs em vitest e validar no navegador com build de produção
+
+## Relógio e Saudação Dinâmica na Home
+- [x] Criar estado e hook de tempo real (setInterval a cada segundo) para data e horário atual
+- [x] Implementar lógica de saudação baseada na hora local (Bom dia antes das 12h, Boa tarde entre 12h e 18h, Boa noite após as 18h)
+- [x] Atualizar o componente Home.tsx para renderizar a data, hora e saudação dinâmicas
+- [x] Validar com testes e build de produção

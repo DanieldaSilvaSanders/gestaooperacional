@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { BarChart3, Bell, CalendarDays, CarFront, ChevronRight, ClipboardCheck, LayoutDashboard, LogOut, Package, Settings2, ShieldCheck, UserRound, Users, Wrench } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 
 const modules = [
@@ -36,6 +36,12 @@ export default function Home() {
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);
   const [reqForm, setReqForm] = useState({ type: "epi", reason: "" });
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const utils = trpc.useUtils();
   const createReqMut = trpc.requests.create.useMutation({
     onSuccess: () => {
@@ -67,7 +73,21 @@ export default function Home() {
       {isAdmin && <><p className="px-3 text-[10px] font-bold tracking-[.2em] text-white/40 uppercase mt-9 mb-3">Gestão</p><button onClick={() => window.location.href = '/admin/usuarios'} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/7 hover:text-white"><Users className="h-[18px] w-[18px]"/>Usuários e acessos</button><button onClick={() => window.location.href = '/admin/solicitacoes'} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/7 hover:text-white"><BarChart3 className="h-[18px] w-[18px]"/>Revisar solicitações</button></>}
       <div className="mt-auto rounded-2xl bg-white/7 p-4"><div className="flex items-center gap-2 mb-3"><div className="h-8 w-8 rounded-full bg-[#d9f36a] text-[#10213f] grid place-items-center font-bold text-xs">{user.name?.slice(0,2).toUpperCase() || "GE"}</div><div className="min-w-0"><p className="text-xs font-semibold truncate">{user.name || "Gestor"}</p><p className="text-[10px] text-white/45">{isAdmin ? "Gestor" : "Técnico"}</p></div></div><button onClick={() => logout()} className="text-xs text-white/50 hover:text-white flex items-center gap-2"><LogOut className="h-3.5 w-3.5"/>Sair da conta</button></div>
     </aside>
-    <main className="flex-1 min-w-0"><header className="h-[78px] bg-white border-b border-[#e7ebf2] flex items-center justify-between px-6 md:px-10"><div className="flex items-center gap-4"><div><p className="text-xs font-medium text-[#8390a7]">Segunda-feira, 10 de agosto de 2026</p><h1 className="text-xl font-bold tracking-tight">Bom dia, {user.name?.split(" ")[0] || "gestor"} <span className="text-[#d38b13]">•</span></h1></div></div><div className="flex items-center gap-4"><div className="relative"><button onClick={() => setNotificationOpen(open => !open)} aria-label="Abrir notificações" aria-expanded={notificationOpen} className="relative h-10 w-10 rounded-xl border border-[#e7ebf2] grid place-items-center hover:bg-[#f5f7fb]"><Bell className="h-4 w-4 text-[#60708d]"/>{notificationItems.length > 0 && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#c64b68]"/>}</button>{notificationOpen && <div className="absolute right-0 top-12 z-50 w-80 rounded-2xl border border-[#e7ebf2] bg-white p-3 shadow-xl"><div className="flex items-center justify-between px-2 pb-2"><p className="text-sm font-semibold">Notificações</p><span className="text-[10px] text-[#8390a7]">{notificationItems.length} pendente(s)</span></div>{notificationItems.length === 0 ? <p className="px-2 py-4 text-xs text-[#8390a7]">Você está em dia com as notificações.</p> : <div className="space-y-1">{notificationItems.map((request: any) => <button key={request.id} onClick={() => { setNotificationOpen(false); if (isAdmin) window.location.href = "/admin/solicitacoes"; }} className="w-full rounded-xl p-2 text-left hover:bg-[#f5f7fb]"><p className="text-xs font-semibold text-[#17243c]">{request.type === "maintenance" ? "Manutenção" : request.type === "epi" ? "EPI" : "Sobreaviso"} · {request.status === "pending" ? "Pendente" : "Em análise"}</p><p className="mt-1 line-clamp-2 text-[11px] text-[#8390a7]">{request.reason}</p></button>)}</div>}{isAdmin && <button onClick={() => { setNotificationOpen(false); window.location.href = "/admin/solicitacoes"; }} className="mt-2 w-full rounded-xl bg-[#10213f] px-3 py-2 text-xs font-semibold text-white">Abrir central</button>}</div>}</div><div className="h-9 w-9 rounded-full bg-[#dfe9ff] text-[#1456d9] grid place-items-center text-xs font-bold">{user.name?.slice(0,2).toUpperCase() || "GO"}</div></div></header>
+    <main className="flex-1 min-w-0"><header className="h-[78px] bg-white border-b border-[#e7ebf2] flex items-center justify-between px-6 md:px-10"><div className="flex items-center gap-4"><div>
+      {(() => {
+        const hours = currentTime.getHours();
+        const greeting = hours >= 18 ? "Boa noite" : hours >= 12 ? "Boa tarde" : "Bom dia";
+        const dateStr = currentTime.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        const timeStr = currentTime.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        const formattedDate = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+        return (
+          <>
+            <p className="text-xs font-medium text-[#8390a7]">{formattedDate} • <span className="font-semibold text-[#17243c]">{timeStr}</span></p>
+            <h1 className="text-xl font-bold tracking-tight">{greeting}, {user.name?.split(" ")[0] || "gestor"} <span className="text-[#d38b13]">•</span></h1>
+          </>
+        );
+      })()}
+    </div></div><div className="flex items-center gap-4"><div className="relative"><button onClick={() => setNotificationOpen(open => !open)} aria-label="Abrir notificações" aria-expanded={notificationOpen} className="relative h-10 w-10 rounded-xl border border-[#e7ebf2] grid place-items-center hover:bg-[#f5f7fb]"><Bell className="h-4 w-4 text-[#60708d]"/>{notificationItems.length > 0 && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#c64b68]"/>}</button>{notificationOpen && <div className="absolute right-0 top-12 z-50 w-80 rounded-2xl border border-[#e7ebf2] bg-white p-3 shadow-xl"><div className="flex items-center justify-between px-2 pb-2"><p className="text-sm font-semibold">Notificações</p><span className="text-[10px] text-[#8390a7]">{notificationItems.length} pendente(s)</span></div>{notificationItems.length === 0 ? <p className="px-2 py-4 text-xs text-[#8390a7]">Você está em dia com as notificações.</p> : <div className="space-y-1">{notificationItems.map((request: any) => <button key={request.id} onClick={() => { setNotificationOpen(false); if (isAdmin) window.location.href = "/admin/solicitacoes"; }} className="w-full rounded-xl p-2 text-left hover:bg-[#f5f7fb]"><p className="text-xs font-semibold text-[#17243c]">{request.type === "maintenance" ? "Manutenção" : request.type === "epi" ? "EPI" : "Sobreaviso"} · {request.status === "pending" ? "Pendente" : "Em análise"}</p><p className="mt-1 line-clamp-2 text-[11px] text-[#8390a7]">{request.reason}</p></button>)}</div>}{isAdmin && <button onClick={() => { setNotificationOpen(false); window.location.href = "/admin/solicitacoes"; }} className="mt-2 w-full rounded-xl bg-[#10213f] px-3 py-2 text-xs font-semibold text-white">Abrir central</button>}</div>}</div><div className="h-9 w-9 rounded-full bg-[#dfe9ff] text-[#1456d9] grid place-items-center text-xs font-bold">{user.name?.slice(0,2).toUpperCase() || "GO"}</div></div></header>
 
       {active !== "overview" && <ModulePanel active={active} isAdmin={isAdmin} />}
       <div className="p-6 md:p-10 max-w-[1500px] mx-auto"><div className="flex items-end justify-between mb-7"><div><p className="text-sm font-semibold text-[#1456d9] mb-1">PAINEL OPERACIONAL</p><h2 className="text-3xl font-bold tracking-[-.03em]">Acompanhe sua operação</h2><p className="mt-2 text-sm text-[#8390a7]">Tudo o que sua equipe precisa, organizado em um só lugar.</p></div>{isAdmin && <Button onClick={() => toast.success("Atalho de cadastro pronto")} className="hidden sm:flex rounded-xl bg-[#d9f36a] hover:bg-[#c6e354] text-[#10213f] gap-2"><Users className="h-4 w-4"/>Gerenciar equipe</Button>}</div>
