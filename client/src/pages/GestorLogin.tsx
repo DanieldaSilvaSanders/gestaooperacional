@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Lock, Mail, Eye, EyeOff, LogIn } from "lucide-react";
+import { COOKIE_NAME } from "@shared/const";
 
 export default function GestorLogin() {
   const [, setLocation] = useLocation();
@@ -34,6 +35,11 @@ export default function GestorLogin() {
         return;
       }
 
+      if ((result as any).sessionToken) {
+        try {
+          sessionStorage.setItem("manus-cookie", `${COOKIE_NAME}=${(result as any).sessionToken}`);
+        } catch {}
+      }
       utils.auth.me.setData(undefined, result.user);
       await utils.auth.me.invalidate();
       toast.success("Login realizado com sucesso!");

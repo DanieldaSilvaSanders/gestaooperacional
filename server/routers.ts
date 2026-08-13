@@ -69,7 +69,7 @@ export const appRouter = router({
       });
 
       const fullUser = (await db.select().from(users).where(eq(users.id, user.id)).limit(1))[0] ?? user;
-      return { success: true as const, user: fullUser };
+      return { success: true as const, user: fullUser, sessionToken };
     }),
     tecnicoLogin: publicProcedure.input(z.object({
       login: z.string().min(1),
@@ -112,7 +112,7 @@ export const appRouter = router({
       });
 
       const fullUser = (await db.select().from(users).where(eq(users.id, user.id)).limit(1))[0] ?? user;
-      return { success: true as const, user: fullUser };
+      return { success: true as const, user: fullUser, sessionToken };
     }),
     logout: publicProcedure.mutation(({ ctx }) => {
       ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), maxAge: -1 });

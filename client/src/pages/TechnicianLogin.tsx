@@ -6,7 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Lock, User, Eye, EyeOff, LogIn, ArrowLeft } from "lucide-react";
+import { Lock, Mail, Eye, EyeOff, LogIn } from "lucide-react";
+import { COOKIE_NAME } from "@shared/const";
+import { COOKIE_NAME } from "@shared/const";
 
 export default function TechnicianLogin() {
   const [, setLocation] = useLocation();
@@ -32,6 +34,11 @@ export default function TechnicianLogin() {
         return;
       }
 
+      if ((result as any).sessionToken) {
+        try {
+          sessionStorage.setItem("manus-cookie", `${COOKIE_NAME}=${(result as any).sessionToken}`);
+        } catch {}
+      }
       utils.auth.me.setData(undefined, result.user);
       await utils.auth.me.invalidate();
       toast.success("Login realizado com sucesso!");
