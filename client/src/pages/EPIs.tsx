@@ -362,7 +362,14 @@ function EpiPhotos({
     onError: (err) => toast.error(err.message || "Erro ao excluir foto"),
   });
   const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "epi", entityId: epiId });
-  const photoUrls = photos.map((p: any) => p.url);
+  const normalizeUrl = (url: string) => {
+    if (!url) return "";
+    if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
+    if (url.startsWith("/manus-storage/")) return url;
+    if (url.startsWith("storage/")) return "/" + url;
+    return "/manus-storage/" + url.replace(/^\/+/, "");
+  };
+  const photoUrls = photos.map((p: any) => normalizeUrl(p.url));
   const photoCaptions = photos.map((p: any) => p.caption || "");
 
   const updateCaptionMut = trpc.photos.updateCaption.useMutation({
@@ -415,7 +422,7 @@ function EpiPhotos({
           {photos.map((photo: any, idx: number) => (
             <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-2">
               <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer mb-2" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
-                <img src={photo.url} alt="Foto do EPI" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition" loading="lazy" />
+                <img src={normalizeUrl(photo.url)} alt="Foto do EPI" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition bg-white" loading="lazy" />
               </div>
 
               {editingId === photo.id ? (

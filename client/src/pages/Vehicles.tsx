@@ -386,7 +386,14 @@ function VehicleDetail({
     event.target.value = "";
   };
 
-  const photoUrls = photos.map((p: any) => p.url);
+  const normalizeUrl = (url: string) => {
+    if (!url) return "";
+    if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
+    if (url.startsWith("/manus-storage/")) return url;
+    if (url.startsWith("storage/")) return "/" + url;
+    return "/manus-storage/" + url.replace(/^\/+/, "");
+  };
+  const photoUrls = photos.map((p: any) => normalizeUrl(p.url));
   const photoCaptions = photos.map((p: any) => p.caption || "");
   const statusLabel: Record<string, string> = { pending: "Pendente", scheduled: "Agendada", completed: "Concluída", rejected: "Recusada", review: "Em análise" };
   const statusColor: Record<string, string> = { pending: "bg-amber-100 text-amber-700", scheduled: "bg-blue-100 text-blue-700", completed: "bg-green-100 text-green-700", rejected: "bg-red-100 text-red-700", review: "bg-purple-100 text-purple-700" };
@@ -466,9 +473,9 @@ function VehicleDetail({
               <div key={p.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-3 shadow-sm">
                 <div className="h-36 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer mb-2" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
                   <img
-                    src={p.url}
+                    src={normalizeUrl(p.url)}
                     alt={`Foto do veículo ${idx + 1}`}
-                    className="h-full w-full object-cover rounded hover:scale-105 transition duration-200"
+                    className="h-full w-full object-contain rounded hover:scale-105 transition duration-200 bg-white"
                     loading="lazy"
                     onError={(e) => {
                       (e.target as HTMLElement).style.display = "none";
