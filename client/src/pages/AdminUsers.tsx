@@ -174,7 +174,14 @@ function AdminUsersContent() {
           <Input id={`${mode}-login`} autoComplete="username" placeholder="joao.silva" value={formData.login} onChange={(event) => setFormData({ ...formData, login: event.target.value })} required minLength={2} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor={`${mode}-password`}>Senha {mode === "edit" ? "(deixe em branco para manter)" : ""}</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor={`${mode}-password`}>Senha {mode === "edit" ? "(deixe em branco para manter)" : ""}</Label>
+            {mode === "edit" && editingUser && (
+              <button type="button" onClick={() => { setRevealingUser(editingUser); setManagerPasswordInput(""); setRevealedPasswordValue(null); }} className="text-xs font-bold text-[#3f5b4b] hover:underline flex items-center gap-1 bg-[#e9eee8] px-2 py-0.5 rounded">
+                🔑 Ver senha antiga
+              </button>
+            )}
+          </div>
           <div className="relative">
             <Input id={`${mode}-password`} type={showPassword ? "text" : "password"} autoComplete={mode === "create" ? "new-password" : "current-password"} placeholder="••••••••" value={formData.password} onChange={(event) => setFormData({ ...formData, password: event.target.value })} required={mode === "create"} minLength={4} className="pr-10" />
             <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700" title={showPassword ? "Ocultar senha" : "Ver senha"}>
