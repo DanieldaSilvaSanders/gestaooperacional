@@ -53,8 +53,9 @@ export async function compressImage(file: File, maxDimension = 1600, quality = 0
 
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Sempre converter para JPEG otimizado ou PNG se for estritamente PNG com transparência
-        const outputType = file.type === "image/png" ? "image/png" : "image/jpeg";
+        // Se for PNG ou terminar com .png, preservar ou exportar como PNG
+        const isPng = file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
+        const outputType = isPng ? "image/png" : "image/jpeg";
         const outputQuality = outputType === "image/jpeg" ? quality : undefined;
 
         canvas.toBlob(
