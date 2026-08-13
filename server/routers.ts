@@ -443,6 +443,24 @@ export const appRouter = router({
       await db.insert(itemLogs).values({ itemType: "tool", itemId: input.id, technicianId: null, action: transitionNote, note: note ?? null });
       return { success: true };
     }),
+    returnToTechnician: adminProcedure.input(z.object({
+      id: z.number(),
+      technicianId: z.number().int().positive(),
+      note: z.string().max(500).optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const current = (await db.select().from(tools).where(eq(tools.id, input.id)).limit(1))[0];
+      if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Ferramenta não encontrada." });
+      const technician = (await db.select({ id: users.id, role: users.role, active: users.active }).from(users).where(eq(users.id, input.technicianId)).limit(1))[0];
+      if (!technician || technician.role !== "user" || technician.active === false) throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione um técnico ativo válido." });
+      const note = input.note?.trim();
+      const transitionNote = `Retornado ao técnico #${input.technicianId}${note ? `: ${note}` : ""}`;
+      const publicNote = current.publicNote ? `${current.publicNote}\n---\n${transitionNote}` : transitionNote;
+      await db.update(tools).set({ technicianId: input.technicianId, condition: "Em uso", publicNote }).where(eq(tools.id, input.id));
+      await db.insert(itemLogs).values({ itemType: "tool", itemId: input.id, technicianId: input.technicianId, action: "Retornado ao técnico", note: note ?? null });
+      return { success: true };
+    }),
     requestSwap: protectedProcedure.input(z.object({
       toolId: z.number(),
       reason: z.string().min(2),
@@ -928,6 +946,24 @@ export const appRouter = router({
       const updatedNote = current.note ? `${current.note}\n---\n${transitionNote}` : transitionNote;
       await db.update(epis).set({ technicianId: 0, status: input.state, note: updatedNote }).where(eq(epis.id, input.id));
       await db.insert(itemLogs).values({ itemType: "epi", itemId: input.id, technicianId: null, action: transitionNote, note: note ?? null });
+      return { success: true };
+    }),
+    returnToTechnician: adminProcedure.input(z.object({
+      id: z.number(),
+      technicianId: z.number().int().positive(),
+      note: z.string().max(500).optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const current = (await db.select().from(epis).where(eq(epis.id, input.id)).limit(1))[0];
+      if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "EPI não encontrado." });
+      const technician = (await db.select({ id: users.id, role: users.role, active: users.active }).from(users).where(eq(users.id, input.technicianId)).limit(1))[0];
+      if (!technician || technician.role !== "user" || technician.active === false) throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione um técnico ativo válido." });
+      const note = input.note?.trim();
+      const transitionNote = `Retornado ao técnico #${input.technicianId}${note ? `: ${note}` : ""}`;
+      const updatedNote = current.note ? `${current.note}\n---\n${transitionNote}` : transitionNote;
+      await db.update(epis).set({ technicianId: input.technicianId, status: "Em uso", note: updatedNote }).where(eq(epis.id, input.id));
+      await db.insert(itemLogs).values({ itemType: "epi", itemId: input.id, technicianId: input.technicianId, action: "Retornado ao técnico", note: note ?? null });
       return { success: true };
     }),
     delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {

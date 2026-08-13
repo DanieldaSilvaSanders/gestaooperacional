@@ -157,3 +157,40 @@ describe("complete stock state cycle", () => {
     expect(values).toHaveBeenCalledTimes(3);
   });
 });
+
+
+describe("return item to technician workflow", () => {
+  it("returns a maintenance tool to an active technician and writes an audit log", async () => {
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    const values = vi.fn(async () => []);
+    const currentTool = { id: 41, condition: "Manutenção", publicNote: "Aguardando reparo" };
+    const technician = { id: user.id, role: "user", active: true };
+    const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [currentTool]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [technician]) })) })) });
+    mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })), insert: vi.fn(() => ({ values })) });
+
+    const caller = appRouter.createCaller(ctx(admin));
+    await caller.tools.returnToTechnician({ id: 41, technicianId: user.id, note: "Reparo concluído" });
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ technicianId: user.id, condition: "Em uso", publicNote: expect.stringContaining("Retornado ao técnico") }));
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ itemType: "tool", itemId: 41, technicianId: user.id, action: "Retornado ao técnico", note: "Reparo concluído" }));
+  });
+
+  it("returns a discarded EPI to an active technician and writes an audit log", async () => {
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    const values = vi.fn(async () => []);
+    const currentEpi = { id: 42, status: "Descarte", note: "Aprovado para descarte" };
+    const technician = { id: user.id, role: "user", active: true };
+    const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [currentEpi]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [technician]) })) })) });
+    mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })), insert: vi.fn(() => ({ values })) });
+
+    const caller = appRouter.createCaller(ctx(admin));
+    await caller.epis.returnToTechnician({ id: 42, technicianId: user.id, note: "Substituição autorizada" });
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ technicianId: user.id, status: "Em uso", note: expect.stringContaining("Retornado ao técnico") }));
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ itemType: "epi", itemId: 42, technicianId: user.id, action: "Retornado ao técnico", note: "Substituição autorizada" }));
+  });
+});

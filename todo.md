@@ -487,3 +487,11 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Confirmar publicação da versão com o código corrigido e validar a URL publicada.
 - [x] Entregar ao usuário a versão corrigida somente após checkpoint e publicação confirmados.
 - [x] Cobrir e executar as transições Disponível, Manutenção e Descarte com histórico e observação.
+
+
+## Ajuste solicitado em 13/08/2026
+- [x] Mover os controles/seções de Manutenção e Descarte para o topo das páginas de Ferramentas e EPIs.
+- [x] Adicionar ação do gestor para devolver item de Manutenção ou Descarte ao técnico selecionado.
+- [x] Persistir o vínculo com o técnico, registrar histórico e manter observação da transição.
+- [x] Atualizar as listas imediatamente após a devolução e impedir acesso de técnicos à ação administrativa.
+- [x] Validar testes, build, interface responsiva e publicação sem criar dados de teste persistentes.

@@ -51,6 +51,7 @@ export default function EPIs() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [photoEpiId, setPhotoEpiId] = useState<number | null>(null);
   const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
+  const [selectedEpiTechnicians, setSelectedEpiTechnicians] = useState<Record<number, string>>({});
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const photoFileRef = useRef<HTMLInputElement>(null);
@@ -129,6 +130,11 @@ export default function EPIs() {
     onError: (err) => toast.error(err.message),
   });
 
+  const returnEpiMutation = trpc.epis.returnToTechnician.useMutation({
+    onSuccess: () => { toast.success("EPI devolvido ao técnico"); refetchEpis(); },
+    onError: (err) => toast.error(err.message),
+  });
+
   const deleteEpiMutation = trpc.epis.delete.useMutation({
     onSuccess: () => {
       toast.success("EPI excluído com sucesso");
@@ -137,6 +143,32 @@ export default function EPIs() {
     },
     onError: (err) => toast.error(err.message),
   });
+
+  const activeTechnicians = users.filter((u: any) => u.role === "user" && u.active !== false);
+  const renderReturnToTechnician = (epi: any) => {
+    const selectedTechnicianId = selectedEpiTechnicians[epi.id] ?? "";
+    return isAdmin ? (
+      <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <select
+          value={selectedTechnicianId}
+          onChange={(event) => setSelectedEpiTechnicians((current) => ({ ...current, [epi.id]: event.target.value }))}
+          className="h-8 min-w-[180px] rounded-lg border border-[#dfe6f2] bg-white px-2 text-xs text-[#17243c]"
+          aria-label={`Selecionar técnico para devolver ${epi.name}`}
+        >
+          <option value="">Selecionar técnico</option>
+          {activeTechnicians.map((technician: any) => <option key={technician.id} value={String(technician.id)}>{technician.name || technician.email || `Técnico #${technician.id}`}</option>)}
+        </select>
+        <Button
+          size="sm"
+          disabled={!selectedTechnicianId || returnEpiMutation.isPending}
+          className="h-8 bg-[#1456d9] hover:bg-[#0f45b0] text-white text-xs"
+          onClick={() => returnEpiMutation.mutate({ id: epi.id, technicianId: Number(selectedTechnicianId), note: `Devolução pelo gestor a partir de ${getStockState(epi).toLowerCase()}.` })}
+        >
+          {returnEpiMutation.isPending ? "Devolvendo..." : "Devolver ao técnico"}
+        </Button>
+      </div>
+    ) : null;
+  };
 
   const requestSwapMutation = trpc.epis.requestSwap.useMutation({
     onSuccess: () => {
@@ -169,6 +201,45 @@ export default function EPIs() {
         <p className="text-sm text-[#8390a7] mb-8 ml-[52px]">
           {isAdmin ? "Gerencie EPIs vinculados, estoque, fotos e solicitações de troca." : "Consulte seus EPIs, anexe fotos e solicite troca ou descarte."}
         </p>
+
+        {isAdmin && (maintenanceEpis.length > 0 || discardedEpis.length > 0) && (
+          <div className="space-y-4 mb-6">
+            {maintenanceEpis.length > 0 && (
+              <Card className="border-0 border-l-4 border-amber-400 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
+                <CardHeader className="bg-amber-50/70 pb-3"><CardTitle className="text-base text-amber-900">Manutenção <span className="text-sm font-normal text-amber-700">({maintenanceEpis.length})</span></CardTitle><p className="text-xs text-amber-800/80">EPIs retirados do estoque disponível e aguardando reparo.</p></CardHeader>
+                <CardContent className="p-4 space-y-3">
+                  {maintenanceEpis.map((epi: any) => (
+                    <div key={epi.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
+                      <div><p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {renderReturnToTechnician(epi)}
+                        <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Disponível" })}>Retornar ao disponível</Button>
+                        <Button size="sm" variant="outline" className="h-8 border-red-200 text-red-700 hover:bg-red-50 text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Descarte" })}>Mover para descarte</Button>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+            {discardedEpis.length > 0 && (
+              <Card className="border-0 border-l-4 border-red-500 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
+                <CardHeader className="bg-red-50/70 pb-3"><CardTitle className="text-base text-red-900">Descarte <span className="text-sm font-normal text-red-700">({discardedEpis.length})</span></CardTitle><p className="text-xs text-red-800/80">EPIs retirados da disponibilidade e separados para descarte.</p></CardHeader>
+                <CardContent className="p-4 space-y-3">
+                  {discardedEpis.map((epi: any) => (
+                    <div key={epi.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
+                      <div><p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {renderReturnToTechnician(epi)}
+                        <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Disponível" })}>Retornar ao disponível</Button>
+                        <Button size="sm" variant="outline" className="h-8 border-amber-200 text-amber-700 hover:bg-amber-50 text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Manutenção" })}>Mover para manutenção</Button>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
 
         {/* Barra de Pesquisa */}
         <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 flex flex-wrap gap-4 items-center">
@@ -320,33 +391,6 @@ export default function EPIs() {
               );
             })}
           </div>
-        )}
-
-        {isAdmin && maintenanceEpis.length > 0 && (
-          <Card className="mt-6 border-0 border-l-4 border-amber-400 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
-            <CardHeader className="bg-amber-50/70 pb-3"><CardTitle className="text-base text-amber-900">Manutenção <span className="text-sm font-normal text-amber-700">({maintenanceEpis.length})</span></CardTitle><p className="text-xs text-amber-800/80">EPIs retirados do estoque disponível e aguardando reparo.</p></CardHeader>
-            <CardContent className="p-4 space-y-3">
-              {maintenanceEpis.map((epi: any) => (
-                <div key={epi.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
-                  <div><p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
-                  <div className="flex flex-wrap gap-2"><Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Disponível" })}>Retornar ao disponível</Button><Button size="sm" variant="outline" className="h-8 border-red-200 text-red-700 hover:bg-red-50 text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Descarte" })}>Mover para descarte</Button></div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        )}
-        {isAdmin && discardedEpis.length > 0 && (
-          <Card className="mt-6 border-0 border-l-4 border-red-500 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
-            <CardHeader className="bg-red-50/70 pb-3"><CardTitle className="text-base text-red-900">Descarte <span className="text-sm font-normal text-red-700">({discardedEpis.length})</span></CardTitle><p className="text-xs text-red-800/80">EPIs retirados da disponibilidade e separados para descarte.</p></CardHeader>
-            <CardContent className="p-4 space-y-3">
-              {discardedEpis.map((epi: any) => (
-                <div key={epi.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
-                  <div><p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
-                  <div className="flex flex-wrap gap-2"><Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Disponível" })}>Retornar ao disponível</Button><Button size="sm" variant="outline" className="h-8 border-amber-200 text-amber-700 hover:bg-amber-50 text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Manutenção" })}>Mover para manutenção</Button></div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
         )}
 
         {/* Paginação */}

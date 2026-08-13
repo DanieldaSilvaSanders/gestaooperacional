@@ -39,6 +39,7 @@ export default function Tools() {
   const deleteMut = trpc.tools.delete.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Ferramenta removida"); } });
   const addObsMut = trpc.tools.addObservation.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setObsId(null); toast.success("Observação adicionada"); } });
   const setStockStateMut = trpc.tools.setStockState.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Estado do estoque atualizado"); }, onError: (err) => toast.error(err.message) });
+  const returnToolMut = trpc.tools.returnToTechnician.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Ferramenta devolvida ao técnico"); }, onError: (err) => toast.error(err.message) });
   const requestSwapMut = trpc.tools.requestSwap.useMutation({ onSuccess: () => { toast.success("Solicitação enviada ao gestor"); setRequestTool(null); setRequestReason(""); }, onError: (err) => toast.error(err.message) });
 
   const [showCreate, setShowCreate] = useState(false);
@@ -49,6 +50,33 @@ export default function Tools() {
   const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
   const [requestTool, setRequestTool] = useState<any>(null);
   const [requestReason, setRequestReason] = useState("");
+  const [selectedToolTechnicians, setSelectedToolTechnicians] = useState<Record<number, string>>({});
+
+  const activeTechnicians = usersList.filter((u: any) => u.role === "user" && u.active !== false);
+  const renderReturnToTechnician = (tool: any) => {
+    const selectedTechnicianId = selectedToolTechnicians[tool.id] ?? "";
+    return isAdmin ? (
+      <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <select
+          value={selectedTechnicianId}
+          onChange={(event) => setSelectedToolTechnicians((current) => ({ ...current, [tool.id]: event.target.value }))}
+          className="h-8 min-w-[180px] rounded-lg border border-[#dfe6f2] bg-white px-2 text-xs text-[#17243c]"
+          aria-label={`Selecionar técnico para devolver ${tool.name}`}
+        >
+          <option value="">Selecionar técnico</option>
+          {activeTechnicians.map((technician: any) => <option key={technician.id} value={String(technician.id)}>{technician.name || technician.email || `Técnico #${technician.id}`}</option>)}
+        </select>
+        <Button
+          size="sm"
+          disabled={!selectedTechnicianId || returnToolMut.isPending}
+          className="h-8 bg-[#1456d9] hover:bg-[#0f45b0] text-white text-xs"
+          onClick={() => returnToolMut.mutate({ id: tool.id, technicianId: Number(selectedTechnicianId), note: `Devolução pelo gestor a partir de ${getStockState(tool).toLowerCase()}.` })}
+        >
+          {returnToolMut.isPending ? "Devolvendo..." : "Devolver ao técnico"}
+        </Button>
+      </div>
+    ) : null;
+  };
 
   const openEdit = (t: any) => { setForm({ technicianId: t.technicianId, name: t.name, serialNumber: t.serialNumber ?? "", condition: t.condition, publicNote: t.publicNote ?? "", privateNote: t.privateNote ?? "" }); setEditId(t.id); };
   const resetForm = () => setForm({ technicianId: 0, name: "", serialNumber: "", condition: "Disponível", publicNote: "", privateNote: "" });
@@ -73,6 +101,45 @@ export default function Tools() {
         <p className="text-sm text-[#8390a7] mb-8 ml-[52px]">
           {isAdmin ? "Gerencie todas as ferramentas da equipe. Observações privadas são exclusivas do gestor." : "Suas ferramentas vinculadas. Adicione observações quando necessário."}
         </p>
+
+        {isAdmin && (maintenanceTools.length > 0 || discardedTools.length > 0) && (
+          <div className="space-y-4 mb-6">
+            {maintenanceTools.length > 0 && (
+              <Card className="border-0 border-l-4 border-amber-400 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
+                <CardHeader className="bg-amber-50/70 pb-3"><CardTitle className="text-base text-amber-900">Manutenção <span className="text-sm font-normal text-amber-700">({maintenanceTools.length})</span></CardTitle><p className="text-xs text-amber-800/80">Itens fora do estoque disponível aguardando reparo.</p></CardHeader>
+                <CardContent className="p-4 space-y-3">
+                  {maintenanceTools.map((tool: any) => (
+                    <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
+                      <div><p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {renderReturnToTechnician(tool)}
+                        <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button>
+                        <Button size="sm" variant="outline" className="h-8 border-red-200 text-red-700 hover:bg-red-50 text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Descarte" })}>Mover para descarte</Button>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+            {discardedTools.length > 0 && (
+              <Card className="border-0 border-l-4 border-red-500 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
+                <CardHeader className="bg-red-50/70 pb-3"><CardTitle className="text-base text-red-900">Descarte <span className="text-sm font-normal text-red-700">({discardedTools.length})</span></CardTitle><p className="text-xs text-red-800/80">Itens retirados da disponibilidade e separados para descarte.</p></CardHeader>
+                <CardContent className="p-4 space-y-3">
+                  {discardedTools.map((tool: any) => (
+                    <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
+                      <div><p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {renderReturnToTechnician(tool)}
+                        <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button>
+                        <Button size="sm" variant="outline" className="h-8 border-amber-200 text-amber-700 hover:bg-amber-50 text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Manutenção" })}>Mover para manutenção</Button>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
 
         {/* Barra de pesquisa por ID e nome */}
         <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 flex flex-wrap gap-4 items-center">
@@ -170,33 +237,6 @@ export default function Tools() {
             </CardContent>
           </Card>
         )}
-        {isAdmin && maintenanceTools.length > 0 && (
-          <Card className="mt-6 border-0 border-l-4 border-amber-400 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
-            <CardHeader className="bg-amber-50/70 pb-3"><CardTitle className="text-base text-amber-900">Manutenção <span className="text-sm font-normal text-amber-700">({maintenanceTools.length})</span></CardTitle><p className="text-xs text-amber-800/80">Itens fora do estoque disponível aguardando reparo.</p></CardHeader>
-            <CardContent className="p-4 space-y-3">
-              {maintenanceTools.map((tool: any) => (
-                <div key={tool.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
-                  <div><p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p><p className="text-xs text-[#60708d]">{tool.serialNumber || "Sem número de série"}</p></div>
-                  <div className="flex flex-wrap gap-2"><Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button><Button size="sm" variant="outline" className="h-8 border-red-200 text-red-700 hover:bg-red-50 text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Descarte" })}>Mover para descarte</Button></div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        )}
-        {isAdmin && discardedTools.length > 0 && (
-          <Card className="mt-6 border-0 border-l-4 border-red-500 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
-            <CardHeader className="bg-red-50/70 pb-3"><CardTitle className="text-base text-red-900">Descarte <span className="text-sm font-normal text-red-700">({discardedTools.length})</span></CardTitle><p className="text-xs text-red-800/80">Itens retirados da disponibilidade e separados para descarte.</p></CardHeader>
-            <CardContent className="p-4 space-y-3">
-              {discardedTools.map((tool: any) => (
-                <div key={tool.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
-                  <div><p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p><p className="text-xs text-[#60708d]">{tool.serialNumber || "Sem número de série"}</p></div>
-                  <div className="flex flex-wrap gap-2"><Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button><Button size="sm" variant="outline" className="h-8 border-amber-200 text-amber-700 hover:bg-amber-50 text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Manutenção" })}>Mover para manutenção</Button></div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        )}
-
         {totalPages > 1 && (
           <div className="flex items-center justify-between pt-4 mt-4 bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm">
             <p className="text-xs text-[#8390a7]">Página {page} de {totalPages} (Total: {toolsData?.total ?? 0} ferramentas)</p>
