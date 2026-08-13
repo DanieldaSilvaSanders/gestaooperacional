@@ -102,6 +102,8 @@ function AdminRequestsContent() {
         return "Troca de Sobreaviso";
       case "epi":
         return "Troca de EPI";
+      case "tool":
+        return "Troca de ferramenta";
       case "maintenance":
         return "Manutenção";
       default:
@@ -115,6 +117,8 @@ function AdminRequestsContent() {
         return "bg-amber-100 text-amber-800";
       case "epi":
         return "bg-green-100 text-green-800";
+      case "tool":
+        return "bg-purple-100 text-purple-800";
       case "maintenance":
         return "bg-blue-100 text-blue-800";
       default:
@@ -191,13 +195,13 @@ function AdminRequestsContent() {
             {/* Aprovar com Descarte */}
             <Button
               size="sm"
-              className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white"
+              className="h-8 text-xs bg-red-600 hover:bg-red-700 text-white"
               onClick={() =>
                 updateStatusMutation.mutate({
                   id: req.id,
                   status: "approved",
                   resolutionDestination: "descarte",
-                  responseNote: "Aprovado para Descarte. Item retornou ao estoque do gestor.",
+                  responseNote: "Aprovado para descarte. Item separado do estoque disponível.",
                 })
               }
               disabled={updateStatusMutation.isPending}
@@ -209,13 +213,13 @@ function AdminRequestsContent() {
             {/* Aprovar com Manutenção */}
             <Button
               size="sm"
-              className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="h-8 text-xs bg-amber-500 hover:bg-amber-600 text-white"
               onClick={() =>
                 updateStatusMutation.mutate({
                   id: req.id,
                   status: "approved",
                   resolutionDestination: "manutencao",
-                  responseNote: "Aprovado para Manutenção. Item retornou ao estoque do gestor.",
+                  responseNote: "Aprovado para manutenção. Item separado do estoque disponível.",
                 })
               }
               disabled={updateStatusMutation.isPending}

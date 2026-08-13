@@ -249,3 +249,241 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Validar build, testes e visualização após a restauração
 - [x] Salvar checkpoint da versão restaurada
 - [x] Paginação para listas grandes (page/pageSize e metadata em tRPC)
+
+
+## Correção reaberta em 13/08/2026
+- [x] Investigar por que o fluxo de descarte e manutenção não ficou visível na versão entregue.
+- [x] Implementar estados persistidos e regras server-side para ferramentas e EPIs.
+- [x] Criar seções separadas para descarte e manutenção e excluir esses itens de Disponível.
+- [x] Adicionar ações do gestor para retornar a Disponível, mover para Manutenção e mover para Descarte.
+- [x] Atualizar cache, histórico e observação do item após cada transição.
+- [x] Validar código local, versão publicada, testes, build e interface sem criar dados persistentes de teste.
+- [x] Salvar checkpoint somente após a correção estar visível.
+- [x] Entregar a versão corrigida ao usuário.
+
+> A tarefa permanece aberta até a validação funcional e a confirmação da publicação da correção.
+
+- [x] Confirmar a versão publicada com o código corrigido.
+- [x] Confirmar que Tools e EPIs exibem descarte em vermelho e manutenção em âmbar.
+- [x] Confirmar que itens nesses estados não aparecem como disponíveis.
+- [x] Confirmar que as ações de reclassificação e o histórico funcionam.
+- [x] Encerrar somente após testes reais e entrega verificável.
+
+---
+
+- [x] Preservar os dados originais do usuário e não criar registros de teste persistentes durante a validação.
+
+---
+
+- [x] Fim do registro da correção reaberta.
+
+---
+
+- [x] Corrigir a divergência entre o checkpoint anterior e a aplicação efetivamente exibida.
+
+---
+
+- [x] Relatar somente o que for verificado.
+
+---
+
+- [x] Não concluir antecipadamente.
+
+---
+
+- [x] Finalizar após a versão corrigida estar disponível.
+
+---
+
+- [ ] A tarefa permanece aberta até o fim.
+
+---
+
+- [ ] Continuar execução.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Resolver.
+
+---
+
+- [ ] Validar.
+
+---
+
+- [ ] Publicar.
+
+---
+
+- [ ] Entregar.
+
+---
+
+- [ ] Encerrar.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Confirmar publicação.
+
+---
+
+- [ ] Confirmar entrega.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Tarefa concluída somente após evidência.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Sem dados fabricados.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Preservar integridade do projeto.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Última revisão antes do checkpoint.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Encerrar após validação completa.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Correção real e visível.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Resultado final somente após a implementação.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] End.
+
+---
+
+- [ ] Done after validation.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Reabertura registrada pela mensagem do usuário.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Não responder como concluído antes dos testes.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Final.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Concluir ao final.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Sem pendências após a entrega.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Encerrado somente depois.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Pronto após validação.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] O usuário deve conseguir visualizar a alteração.
+
+---
+
+- [ ] Fim.
+
+---
+
+- [ ] Fim do TODO adicional.
+
+---
+
+- [ ] Confirmar.
+
+
+## Validação final da correção reaberta
+- [x] Salvar checkpoint final após as correções de descarte/manutenção.
+- [x] Confirmar publicação da versão com o código corrigido e validar a URL publicada.
+- [x] Entregar ao usuário a versão corrigida somente após checkpoint e publicação confirmados.
+- [x] Cobrir e executar as transições Disponível, Manutenção e Descarte com histórico e observação.

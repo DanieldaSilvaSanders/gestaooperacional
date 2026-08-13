@@ -15,6 +15,13 @@ import { onCall } from "../drizzle/schema";
 import { storagePut, storageGetSignedUrl } from "./storage";
 import { notifyOwner } from "./_core/notification";
 
+const STOCK_STATES = ["Disponível", "Manutenção", "Descarte"] as const;
+type StockState = (typeof STOCK_STATES)[number];
+
+function isUnavailableStockState(value: string | null | undefined) {
+  return value === "Manutenção" || value === "Descarte";
+}
+
 async function sendOwnerNotification(title: string, content: string) {
   try {
     const delivered = await notifyOwner({ title, content });
@@ -48,6 +55,9 @@ export const appRouter = router({
       if (!isValidPassword) {
         return { success: false as const, message: "Email ou senha incorretos." };
       }
+      if (!credential.userId) {
+        return { success: false as const, message: "A credencial não está vinculada a um usuário." };
+      }
 
       const account = await db.select({ id: users.id, openId: users.openId, name: users.name, email: users.email, role: users.role })
         .from(users)
@@ -61,7 +71,7 @@ export const appRouter = router({
       const sessionToken = await sdk.signSession({
         openId: user.openId,
         appId: ENV.appId,
-        name: user.name ?? credential.email,
+        name: user.name ?? credential.email ?? credential.login,
       }, { expiresInMs: ONE_YEAR_MS });
       ctx.res.cookie(COOKIE_NAME, sessionToken, {
         ...getSessionCookieOptions(ctx.req),
@@ -90,6 +100,9 @@ export const appRouter = router({
       const isValidPassword = await verifyAdminPassword(input.password, credential.passwordHash);
       if (!isValidPassword) {
         return { success: false as const, message: "Login ou senha incorretos." };
+      }
+      if (!credential.userId) {
+        return { success: false as const, message: "A credencial não está vinculada a um usuário." };
       }
 
       const account = await db.select({ id: users.id, openId: users.openId, name: users.name, email: users.email, role: users.role, active: users.active })
@@ -165,7 +178,6 @@ export const appRouter = router({
       const result = await db.insert(users).values({
         openId: `gestor:${loginClean}:${nanoid(12)}`,
         name: input.name,
-        login: loginClean,
         email: input.email ? input.email.toLowerCase() : null,
         phone: input.phone || null,
         role: input.role,
@@ -205,23 +217,21 @@ export const appRouter = router({
       const email = input.email ? input.email.toLowerCase() : undefined;
       const loginClean = input.login ? input.login.toLowerCase().trim() : undefined;
 
-      if (loginClean && loginClean !== current.login) {
-        const dupLogin = await db.select({ id: adminCredentials.id }).from(adminCredentials).where(or(eq(adminCredentials.login, loginClean), eq(adminCredentials.email, loginClean))).limit(1);
-        if (dupLogin[0]) {
+      if (loginClean) {
+        const dupLogin = await db.select({ id: adminCredentials.id, userId: adminCredentials.userId }).from(adminCredentials).where(or(eq(adminCredentials.login, loginClean), eq(adminCredentials.email, loginClean))).limit(1);
+        if (dupLogin[0] && dupLogin[0].userId !== input.id) {
           throw new TRPCError({ code: "CONFLICT", message: "Já existe uma credencial com este login." });
         }
       }
 
-      const { id, password, ...patch } = input;
+      const { id, password, login: _login, ...patch } = input;
       const updateValues: any = { ...patch };
       if (email !== undefined) updateValues.email = email || null;
-      if (loginClean !== undefined) updateValues.login = loginClean;
-
       await db.update(users).set(updateValues).where(eq(users.id, id));
 
       if (loginClean || (password && password.length >= 4)) {
         const existingCred = (await db.select().from(adminCredentials).where(eq(adminCredentials.userId, id)).limit(1))[0];
-        const newLogin = loginClean || current.login || current.email || `user${id}`;
+        const newLogin = loginClean || existingCred?.login || current.email || `user${id}`;
         if (password && password.length >= 4) {
           const { hash } = await import("bcrypt");
           const passwordHash = await hash(password, 10);
@@ -360,11 +370,14 @@ export const appRouter = router({
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
+      const technicianId = input.technicianId > 0 ? input.technicianId : 0;
+      const initialCondition = technicianId > 0 ? "Em uso" : (input.condition === "Manutenção" || input.condition === "Descarte" ? input.condition : "Disponível");
       const res = await db.insert(tools).values({
-        technicianId: input.technicianId,
+        technicianId,
         name: input.name,
         serialNumber: input.serialNumber ?? null,
-        condition: input.condition ?? "Em uso",
+        condition: initialCondition,
+        accessToken: nanoid(24),
         publicNote: input.publicNote ?? null,
         privateNote: input.privateNote ?? null,
       });
@@ -392,6 +405,10 @@ export const appRouter = router({
       if (!db) return { success: false };
       const { id, technicianId, ...data } = input;
       const current = (await db.select().from(tools).where(eq(tools.id, id)).limit(1))[0];
+      if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Ferramenta não encontrada." });
+      if (technicianId && isUnavailableStockState(current.condition)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Itens em manutenção ou descarte precisam voltar para Disponível antes de serem vinculados." });
+      }
       if (current && technicianId !== undefined && technicianId !== current.technicianId) {
         const action = technicianId ? "Atribuído" : "Retirado";
         await db.insert(itemLogs).values({
@@ -401,9 +418,42 @@ export const appRouter = router({
           action,
         });
       }
-      const updateData: any = { ...data };
-      if (technicianId !== undefined) updateData.technicianId = technicianId;
+      const updateData: Record<string, unknown> = { ...data };
+      if (technicianId !== undefined) {
+        updateData.technicianId = technicianId;
+        if (technicianId > 0) updateData.condition = "Em uso";
+        else if (!isUnavailableStockState(input.condition ?? current.condition)) updateData.condition = "Disponível";
+      }
       await db.update(tools).set(updateData).where(eq(tools.id, id));
+      return { success: true };
+    }),
+    setStockState: adminProcedure.input(z.object({
+      id: z.number(),
+      state: z.enum(STOCK_STATES),
+      note: z.string().max(500).optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const current = (await db.select().from(tools).where(eq(tools.id, input.id)).limit(1))[0];
+      if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Ferramenta não encontrada." });
+      const note = input.note?.trim();
+      const transitionNote = `Estado alterado para ${input.state}${note ? `: ${note}` : ""}`;
+      const publicNote = current.publicNote ? `${current.publicNote}\n---\n${transitionNote}` : transitionNote;
+      await db.update(tools).set({ technicianId: 0, condition: input.state, publicNote }).where(eq(tools.id, input.id));
+      await db.insert(itemLogs).values({ itemType: "tool", itemId: input.id, technicianId: null, action: transitionNote, note: note ?? null });
+      return { success: true };
+    }),
+    requestSwap: protectedProcedure.input(z.object({
+      toolId: z.number(),
+      reason: z.string().min(2),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const item = (await db.select().from(tools).where(eq(tools.id, input.toolId)).limit(1))[0];
+      if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Ferramenta não encontrada." });
+      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode solicitar troca desta ferramenta." });
+      await db.insert(requests).values({ type: "tool", itemType: "tool", itemId: input.toolId, technicianId: ctx.user.id, reason: input.reason });
+      void sendOwnerNotification("Nova solicitação de troca de ferramenta", `O técnico ${ctx.user.name ?? ctx.user.id} solicitou troca da ferramenta #${input.toolId}: ${input.reason}`);
       return { success: true };
     }),
     addObservation: protectedProcedure.input(z.object({
@@ -836,13 +886,16 @@ export const appRouter = router({
       }
       return { success: true };
     }),
-    update: protectedProcedure.input(z.object({ id: z.number(), technicianId: z.number().optional(), note: z.string().optional(), status: z.string().optional() })).mutation(async ({ input, ctx }) => {
+    update: protectedProcedure.input(z.object({ id: z.number(), name: z.string().min(2).optional(), technicianId: z.number().optional(), note: z.string().optional(), status: z.string().optional() })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const item = (await db.select().from(epis).where(eq(epis.id, input.id)).limit(1))[0];
-      if (!item) throw new Error("NOT_FOUND");
-      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "EPI não encontrado." });
+      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão." });
       const { id, technicianId, ...data } = input;
+      if (technicianId && isUnavailableStockState(item.status)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Itens em manutenção ou descarte precisam voltar para Disponível antes de serem vinculados." });
+      }
       if (technicianId !== undefined && technicianId !== item.technicianId) {
         const action = technicianId ? "Atribuído" : "Retirado";
         await db.insert(itemLogs).values({
@@ -852,9 +905,29 @@ export const appRouter = router({
           action,
         });
       }
-      const updateData: any = { ...data };
-      if (technicianId !== undefined) updateData.technicianId = technicianId;
+      const updateData: Record<string, unknown> = { ...data };
+      if (technicianId !== undefined) {
+        updateData.technicianId = technicianId;
+        if (technicianId > 0) updateData.status = "Em uso";
+        else if (!isUnavailableStockState(input.status ?? item.status)) updateData.status = "Disponível";
+      }
       await db.update(epis).set(updateData).where(eq(epis.id, id));
+      return { success: true };
+    }),
+    setStockState: adminProcedure.input(z.object({
+      id: z.number(),
+      state: z.enum(STOCK_STATES),
+      note: z.string().max(500).optional(),
+    })).mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const current = (await db.select().from(epis).where(eq(epis.id, input.id)).limit(1))[0];
+      if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "EPI não encontrado." });
+      const note = input.note?.trim();
+      const transitionNote = `Estado alterado para ${input.state}${note ? `: ${note}` : ""}`;
+      const updatedNote = current.note ? `${current.note}\n---\n${transitionNote}` : transitionNote;
+      await db.update(epis).set({ technicianId: 0, status: input.state, note: updatedNote }).where(eq(epis.id, input.id));
+      await db.insert(itemLogs).values({ itemType: "epi", itemId: input.id, technicianId: null, action: transitionNote, note: note ?? null });
       return { success: true };
     }),
     delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
@@ -1029,10 +1102,12 @@ export const appRouter = router({
       };
     }),
     create: protectedProcedure.input(z.object({
-      type: z.enum(["oncall", "epi", "maintenance"]),
+      type: z.enum(["oncall", "epi", "tool", "maintenance"]),
       reason: z.string().min(2),
       targetDate: z.date().optional(),
       swapWithTechnicianId: z.number().optional(),
+      itemType: z.string().optional(),
+      itemId: z.number().optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
@@ -1063,35 +1138,30 @@ export const appRouter = router({
       }
 
       if (input.status === "approved" && input.resolutionDestination) {
-        const destLabel = input.resolutionDestination === "descarte" ? "Descarte" : "Troca/Manutenção";
+        const destLabel: StockState = input.resolutionDestination === "descarte" ? "Descarte" : "Manutenção";
         let targetItemId = existing.itemId;
-        let targetItemType = existing.itemType;
+        let targetItemType = existing.itemType ?? (existing.type === "epi" || existing.type === "tool" ? existing.type : null);
 
-        if (!targetItemId && existing.technicianId) {
-          if (existing.type === "epi") {
-            const foundEpi = (await db.select({ id: epis.id }).from(epis).where(and(eq(epis.technicianId, existing.technicianId))).limit(1))[0];
-            if (foundEpi) {
-              targetItemId = foundEpi.id;
-              targetItemType = "epi";
-            }
-          }
+        if (!targetItemId && existing.technicianId && targetItemType === "tool") {
+          const foundTool = (await db.select({ id: tools.id }).from(tools).where(eq(tools.technicianId, existing.technicianId)).limit(1))[0];
+          if (foundTool) targetItemId = foundTool.id;
+        }
+        if (!targetItemId && existing.technicianId && targetItemType === "epi") {
+          const foundEpi = (await db.select({ id: epis.id }).from(epis).where(eq(epis.technicianId, existing.technicianId)).limit(1))[0];
+          if (foundEpi) targetItemId = foundEpi.id;
         }
 
+        const noteToAdd = `Solicitação #${input.id} aprovada: item movido para ${destLabel} em ${new Date().toLocaleDateString("pt-BR")}`;
         if (targetItemId && targetItemType === "tool") {
           const item = (await db.select({ publicNote: tools.publicNote }).from(tools).where(eq(tools.id, targetItemId)).limit(1))[0];
-          const noteToAdd = `Retornado ao estoque do gestor (${destLabel}) em ${new Date().toLocaleDateString("pt-BR")}`;
-          const updatedNote = item?.publicNote ? `${item.publicNote}\n---\n${noteToAdd}` : noteToAdd;
+          const updatedNote = item?.publicNote ? `${item.publicNote}\n---\n${input.responseNote || noteToAdd}` : (input.responseNote || noteToAdd);
           await db.update(tools).set({ technicianId: 0, condition: destLabel, publicNote: updatedNote }).where(eq(tools.id, targetItemId));
-          await db.insert(itemLogs).values({ itemType: "tool", itemId: targetItemId, technicianId: null, action: `Retornado ao estoque: ${destLabel}` });
+          await db.insert(itemLogs).values({ itemType: "tool", itemId: targetItemId, technicianId: null, action: `Aprovado e movido para ${destLabel}`, note: input.responseNote || null });
         } else if (targetItemId && targetItemType === "epi") {
           const item = (await db.select({ note: epis.note }).from(epis).where(eq(epis.id, targetItemId)).limit(1))[0];
-          const noteToAdd = `Retornado ao estoque do gestor (${destLabel}) em ${new Date().toLocaleDateString("pt-BR")}`;
-          const updatedNote = item?.note ? `${item.note}\n---\n${noteToAdd}` : noteToAdd;
+          const updatedNote = item?.note ? `${item.note}\n---\n${input.responseNote || noteToAdd}` : (input.responseNote || noteToAdd);
           await db.update(epis).set({ technicianId: 0, status: destLabel, note: updatedNote }).where(eq(epis.id, targetItemId));
-          await db.insert(itemLogs).values({ itemType: "epi", itemId: targetItemId, technicianId: null, action: `Retornado ao estoque: ${destLabel}` });
-        } else if (!targetItemId && existing.technicianId) {
-          // Fallback: unassign any item of that type belonging to the technician
-          await db.update(epis).set({ technicianId: 0, status: destLabel }).where(eq(epis.technicianId, existing.technicianId));
+          await db.insert(itemLogs).values({ itemType: "epi", itemId: targetItemId, technicianId: null, action: `Aprovado e movido para ${destLabel}`, note: input.responseNote || null });
         }
       }
 

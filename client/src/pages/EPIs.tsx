@@ -28,16 +28,21 @@ export default function EPIs() {
   const { data: requestsData } = trpc.requests.list.useQuery({ pageSize: 50 });
   const requests = requestsData?.items ?? [];
   const utils = trpc.useUtils();
-  const { data: episData, refetch: refetchEpis } = trpc.epis.list.useQuery({ page, pageSize: 10, search: searchText || undefined, searchId: searchId || undefined });
+  const pageSize = isAdmin ? 100 : 10;
+  const { data: episData, refetch: refetchEpis } = trpc.epis.list.useQuery({ page, pageSize, search: searchText || undefined, searchId: searchId || undefined });
   const epis = episData?.items ?? [];
-  const totalPages = Math.ceil((episData?.total ?? 0) / 10) || 1;
-  const filteredEpis = epis;
+  const totalPages = Math.ceil((episData?.total ?? 0) / pageSize) || 1;
+  const getStockState = (epi: any) => epi.technicianId && epi.technicianId > 0 ? "Em uso" : (epi.status === "Manutenção" || epi.status === "Descarte" ? epi.status : "Disponível");
+  const availableEpis = epis.filter((epi: any) => getStockState(epi) !== "Manutenção" && getStockState(epi) !== "Descarte");
+  const maintenanceEpis = epis.filter((epi: any) => getStockState(epi) === "Manutenção");
+  const discardedEpis = epis.filter((epi: any) => getStockState(epi) === "Descarte");
+  const filteredEpis = availableEpis;
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showSwapDialog, setShowSwapDialog] = useState(false);
   const [selectedEpi, setSelectedEpi] = useState<any>(null);
   const [selectedTechnicianId, setSelectedTechnicianId] = useState<string>("");
-  const [formData, setFormData] = useState({ name: "", status: "Em uso" });
+  const [formData, setFormData] = useState({ name: "", status: "Disponível" });
   const [editEpi, setEditEpi] = useState<any>(null);
   const [editForm, setEditForm] = useState({ name: "", technicianId: 0, note: "", status: "Em uso" });
   const [obsEpi, setObsEpi] = useState<any>(null);
@@ -99,7 +104,7 @@ export default function EPIs() {
     onSuccess: () => {
       toast.success("EPI cadastrado com sucesso");
       setShowCreateDialog(false);
-      setFormData({ name: "", status: "Em uso" });
+      setFormData({ name: "", status: "Disponível" });
       setSelectedTechnicianId("");
       refetchEpis();
     },
@@ -118,6 +123,11 @@ export default function EPIs() {
   });
 
 
+
+  const setStockStateMutation = trpc.epis.setStockState.useMutation({
+    onSuccess: () => { toast.success("Estado do estoque atualizado"); refetchEpis(); },
+    onError: (err) => toast.error(err.message),
+  });
 
   const deleteEpiMutation = trpc.epis.delete.useMutation({
     onSuccess: () => {
@@ -198,8 +208,8 @@ export default function EPIs() {
                         <span className="text-xs font-bold text-[#8390a7]">ID: #{epi.id}</span>
                         <CardTitle className="text-lg font-bold text-[#10213f] mt-0.5">{epi.name}</CardTitle>
                       </div>
-                      <Badge className={`rounded-full text-[11px] font-semibold ${isAssigned ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
-                        {isAssigned ? "Em uso" : "Disponível"}
+                      <Badge className={`rounded-full text-[11px] font-semibold ${getStockState(epi) === "Em uso" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                        {getStockState(epi) === "Em uso" ? "Em uso" : "Disponível"}
                       </Badge>
                     </div>
                   </CardHeader>
@@ -262,13 +272,15 @@ export default function EPIs() {
                       )}
 
                       {isAdmin && (
-                        <div className="flex items-center gap-1 ml-auto">
+                        <div className="flex flex-wrap items-center gap-1 ml-auto">
+                          <Button size="sm" variant="outline" className="rounded-xl text-[10px] h-8 px-2 text-amber-700 border-amber-200 hover:bg-amber-50" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Manutenção" })}>Manutenção</Button>
+                          <Button size="sm" variant="outline" className="rounded-xl text-[10px] h-8 px-2 text-red-700 border-red-200 hover:bg-red-50" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Descarte" })}>Descarte</Button>
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={() => {
                               setEditEpi(epi);
-                              setEditForm({ name: epi.name, technicianId: epi.technicianId || 0, note: epi.note || "", status: epi.status || "Em uso" });
+                              setEditForm({ name: epi.name, technicianId: epi.technicianId || 0, note: epi.note || "", status: getStockState(epi) });
                             }}
                             className="rounded-xl text-xs h-8 px-2.5 text-[#1456d9] border-[#1456d9]/30 hover:bg-[#1456d9]/10"
                             title="Editar / Vincular Técnico"
@@ -310,6 +322,33 @@ export default function EPIs() {
           </div>
         )}
 
+        {isAdmin && maintenanceEpis.length > 0 && (
+          <Card className="mt-6 border-0 border-l-4 border-amber-400 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
+            <CardHeader className="bg-amber-50/70 pb-3"><CardTitle className="text-base text-amber-900">Manutenção <span className="text-sm font-normal text-amber-700">({maintenanceEpis.length})</span></CardTitle><p className="text-xs text-amber-800/80">EPIs retirados do estoque disponível e aguardando reparo.</p></CardHeader>
+            <CardContent className="p-4 space-y-3">
+              {maintenanceEpis.map((epi: any) => (
+                <div key={epi.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
+                  <div><p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
+                  <div className="flex flex-wrap gap-2"><Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Disponível" })}>Retornar ao disponível</Button><Button size="sm" variant="outline" className="h-8 border-red-200 text-red-700 hover:bg-red-50 text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Descarte" })}>Mover para descarte</Button></div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+        {isAdmin && discardedEpis.length > 0 && (
+          <Card className="mt-6 border-0 border-l-4 border-red-500 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
+            <CardHeader className="bg-red-50/70 pb-3"><CardTitle className="text-base text-red-900">Descarte <span className="text-sm font-normal text-red-700">({discardedEpis.length})</span></CardTitle><p className="text-xs text-red-800/80">EPIs retirados da disponibilidade e separados para descarte.</p></CardHeader>
+            <CardContent className="p-4 space-y-3">
+              {discardedEpis.map((epi: any) => (
+                <div key={epi.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
+                  <div><p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
+                  <div className="flex flex-wrap gap-2"><Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Disponível" })}>Retornar ao disponível</Button><Button size="sm" variant="outline" className="h-8 border-amber-200 text-amber-700 hover:bg-amber-50 text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Manutenção" })}>Mover para manutenção</Button></div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Paginação */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between mt-6 px-2">
@@ -347,7 +386,7 @@ export default function EPIs() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button onClick={() => createEpiMutation.mutate({ name: formData.name, technicianId: selectedTechnicianId && selectedTechnicianId !== "0" ? Number(selectedTechnicianId) : undefined })} disabled={!formData.name.trim() || createEpiMutation.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
+              <Button onClick={() => createEpiMutation.mutate({ name: formData.name, status: formData.status, technicianId: selectedTechnicianId && selectedTechnicianId !== "0" ? Number(selectedTechnicianId) : undefined })} disabled={!formData.name.trim() || createEpiMutation.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
                 {createEpiMutation.isPending ? "Cadastrando..." : "Cadastrar EPI"}
               </Button>
             </div>
@@ -392,10 +431,22 @@ export default function EPIs() {
                 <Input className="mt-1" value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} />
               </div>
               <div>
+                <Label>Estado do estoque</Label>
+                <Select value={editForm.status} onValueChange={status => setEditForm(f => ({ ...f, status }))}>
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Disponível">Disponível</SelectItem>
+                    <SelectItem value="Em uso">Em uso</SelectItem>
+                    <SelectItem value="Manutenção">Manutenção</SelectItem>
+                    <SelectItem value="Descarte">Descarte</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label>Observações</Label>
                 <Textarea className="mt-1" value={editForm.note} onChange={e => setEditForm({ ...editForm, note: e.target.value })} rows={3} placeholder="Estado de conservação, observações..." />
               </div>
-              <Button onClick={() => editEpi && updateEpiMutation.mutate({ id: editEpi.id, name: editForm.name, technicianId: editForm.technicianId, note: editForm.note, status: editForm.technicianId > 0 ? "Em uso" : "Disponível" })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+              <Button onClick={() => editEpi && updateEpiMutation.mutate({ id: editEpi.id, name: editForm.name, technicianId: editForm.technicianId, note: editForm.note, status: editForm.technicianId > 0 ? "Em uso" : editForm.status })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
                 {updateEpiMutation.isPending ? "Salvando..." : "Salvar alterações"}
               </Button>
             </div>

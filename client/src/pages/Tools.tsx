@@ -23,26 +23,35 @@ export default function Tools() {
   const [page, setPage] = useState(1);
   const [searchId, setSearchId] = useState("");
   const [searchText, setSearchText] = useState("");
-  const { data: toolsData, isLoading } = trpc.tools.list.useQuery({ page, pageSize: 10, search: searchText || undefined, searchId: searchId || undefined });
+  const pageSize = isAdmin ? 100 : 10;
+  const { data: toolsData, isLoading } = trpc.tools.list.useQuery({ page, pageSize, search: searchText || undefined, searchId: searchId || undefined });
   const toolsList = toolsData?.items ?? [];
-  const totalPages = Math.ceil((toolsData?.total ?? 0) / 10) || 1;
-  const filteredTools = toolsList;
+  const totalPages = Math.ceil((toolsData?.total ?? 0) / pageSize) || 1;
+  const getStockState = (tool: any) => tool.technicianId && tool.technicianId > 0 ? "Em uso" : (tool.condition === "Manutenção" || tool.condition === "Descarte" ? tool.condition : "Disponível");
+  const availableTools = toolsList.filter((tool: any) => getStockState(tool) !== "Manutenção" && getStockState(tool) !== "Descarte");
+  const maintenanceTools = toolsList.filter((tool: any) => getStockState(tool) === "Manutenção");
+  const discardedTools = toolsList.filter((tool: any) => getStockState(tool) === "Descarte");
+  const filteredTools = availableTools;
   const { data: usersList = [] } = trpc.users.list.useQuery(undefined, { enabled: isAdmin });
 
   const createMut = trpc.tools.create.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setShowCreate(false); toast.success("Ferramenta cadastrada"); } });
   const updateMut = trpc.tools.update.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setEditId(null); toast.success("Ferramenta atualizada"); } });
   const deleteMut = trpc.tools.delete.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Ferramenta removida"); } });
   const addObsMut = trpc.tools.addObservation.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setObsId(null); toast.success("Observação adicionada"); } });
+  const setStockStateMut = trpc.tools.setStockState.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Estado do estoque atualizado"); }, onError: (err) => toast.error(err.message) });
+  const requestSwapMut = trpc.tools.requestSwap.useMutation({ onSuccess: () => { toast.success("Solicitação enviada ao gestor"); setRequestTool(null); setRequestReason(""); }, onError: (err) => toast.error(err.message) });
 
   const [showCreate, setShowCreate] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [obsId, setObsId] = useState<number | null>(null);
-  const [form, setForm] = useState({ technicianId: 0, name: "", serialNumber: "", condition: "Em uso", publicNote: "", privateNote: "" });
+  const [form, setForm] = useState({ technicianId: 0, name: "", serialNumber: "", condition: "Disponível", publicNote: "", privateNote: "" });
   const [obsText, setObsText] = useState("");
   const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
+  const [requestTool, setRequestTool] = useState<any>(null);
+  const [requestReason, setRequestReason] = useState("");
 
   const openEdit = (t: any) => { setForm({ technicianId: t.technicianId, name: t.name, serialNumber: t.serialNumber ?? "", condition: t.condition, publicNote: t.publicNote ?? "", privateNote: t.privateNote ?? "" }); setEditId(t.id); };
-  const resetForm = () => setForm({ technicianId: 0, name: "", serialNumber: "", condition: "Em uso", publicNote: "", privateNote: "" });
+  const resetForm = () => setForm({ technicianId: 0, name: "", serialNumber: "", condition: "Disponível", publicNote: "", privateNote: "" });
 
   return (
     <div className="min-h-screen bg-[#f5f7fb]">
@@ -120,9 +129,10 @@ export default function Tools() {
                       </TableCell>
                       <TableCell className="text-[#60708d]">{t.serialNumber || "—"}</TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className={`rounded-full text-[11px] font-semibold ${t.technicianId && t.technicianId > 0 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
-                          {t.technicianId && t.technicianId > 0 ? "Em uso" : "Disponível — em estoque"}
-                        </Badge>
+                                                  <Badge variant="secondary" className={`rounded-full text-[11px] font-semibold ${getStockState(t) === "Em uso" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                            {getStockState(t) === "Em uso" ? "Em uso" : "Disponível — em estoque"}
+                          </Badge>
+
                       </TableCell>
                       <TableCell className="max-w-[150px] truncate text-sm text-[#60708d]">{t.publicNote || "—"}</TableCell>
                       {isAdmin && <TableCell className="max-w-[150px] truncate text-sm text-[#c64b68] italic">{t.privateNote || "—"}</TableCell>}
@@ -142,6 +152,11 @@ export default function Tools() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
+                          {!isAdmin && t.technicianId > 0 && <Button size="sm" variant="outline" className="h-8 rounded-lg px-2 text-[10px] text-[#d38b13] border-[#d38b13]/40 hover:bg-[#fff7e6]" onClick={() => { setRequestTool(t); setRequestReason(""); }}>Solicitar troca</Button>}
+                          {isAdmin && <>
+                            <Button size="sm" variant="outline" className="h-8 rounded-lg px-2 text-[10px] text-amber-700 border-amber-200 hover:bg-amber-50" onClick={() => setStockStateMut.mutate({ id: t.id, state: "Manutenção" })}>Manutenção</Button>
+                            <Button size="sm" variant="outline" className="h-8 rounded-lg px-2 text-[10px] text-red-700 border-red-200 hover:bg-red-50" onClick={() => setStockStateMut.mutate({ id: t.id, state: "Descarte" })}>Descarte</Button>
+                          </>}
                           <button onClick={() => setHistoryTarget({ id: t.id, name: t.name })} className="h-8 w-8 rounded-lg hover:bg-[#f3e8ff] grid place-items-center transition" title="Histórico de movimentações"><History className="h-4 w-4 text-[#7c3aed]" /></button>
                           <button onClick={() => { setObsId(t.id); setObsText(""); }} className="h-8 w-8 rounded-lg hover:bg-[#e8efff] grid place-items-center transition" title="Observação"><MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /></button>
                           {isAdmin && <button onClick={() => openEdit(t)} className="h-8 w-8 rounded-lg hover:bg-[#fff3dc] grid place-items-center transition" title="Editar"><Pencil className="h-4 w-4 text-[#d38b13]" /></button>}
@@ -155,6 +170,33 @@ export default function Tools() {
             </CardContent>
           </Card>
         )}
+        {isAdmin && maintenanceTools.length > 0 && (
+          <Card className="mt-6 border-0 border-l-4 border-amber-400 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
+            <CardHeader className="bg-amber-50/70 pb-3"><CardTitle className="text-base text-amber-900">Manutenção <span className="text-sm font-normal text-amber-700">({maintenanceTools.length})</span></CardTitle><p className="text-xs text-amber-800/80">Itens fora do estoque disponível aguardando reparo.</p></CardHeader>
+            <CardContent className="p-4 space-y-3">
+              {maintenanceTools.map((tool: any) => (
+                <div key={tool.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
+                  <div><p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p><p className="text-xs text-[#60708d]">{tool.serialNumber || "Sem número de série"}</p></div>
+                  <div className="flex flex-wrap gap-2"><Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button><Button size="sm" variant="outline" className="h-8 border-red-200 text-red-700 hover:bg-red-50 text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Descarte" })}>Mover para descarte</Button></div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+        {isAdmin && discardedTools.length > 0 && (
+          <Card className="mt-6 border-0 border-l-4 border-red-500 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
+            <CardHeader className="bg-red-50/70 pb-3"><CardTitle className="text-base text-red-900">Descarte <span className="text-sm font-normal text-red-700">({discardedTools.length})</span></CardTitle><p className="text-xs text-red-800/80">Itens retirados da disponibilidade e separados para descarte.</p></CardHeader>
+            <CardContent className="p-4 space-y-3">
+              {discardedTools.map((tool: any) => (
+                <div key={tool.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
+                  <div><p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p><p className="text-xs text-[#60708d]">{tool.serialNumber || "Sem número de série"}</p></div>
+                  <div className="flex flex-wrap gap-2"><Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button><Button size="sm" variant="outline" className="h-8 border-amber-200 text-amber-700 hover:bg-amber-50 text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Manutenção" })}>Mover para manutenção</Button></div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+
         {totalPages > 1 && (
           <div className="flex items-center justify-between pt-4 mt-4 bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm">
             <p className="text-xs text-[#8390a7]">Página {page} de {totalPages} (Total: {toolsData?.total ?? 0} ferramentas)</p>
@@ -181,24 +223,33 @@ export default function Tools() {
               <div><Label>Nome da ferramenta</Label><Input className="mt-1" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Ex: Furadeira de impacto" /></div>
               <div className="grid grid-cols-2 gap-3">
                 <div><Label>Nº Série</Label><Input className="mt-1" value={form.serialNumber} onChange={e => setForm(f => ({ ...f, serialNumber: e.target.value }))} placeholder="Opcional" /></div>
-                <div><Label>Condição</Label>
+                <div><Label>Estado</Label>
                   <Select value={form.condition} onValueChange={v => setForm(f => ({ ...f, condition: v }))}>
                     <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Em uso">Em uso</SelectItem>
-                      <SelectItem value="Em revisão">Em revisão</SelectItem>
                       <SelectItem value="Disponível">Disponível</SelectItem>
-                      <SelectItem value="Descartada">Descartada</SelectItem>
+                      <SelectItem value="Em uso">Em uso</SelectItem>
+                      <SelectItem value="Manutenção">Manutenção</SelectItem>
+                      <SelectItem value="Descarte">Descarte</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               <div><Label>Observação pública</Label><Textarea className="mt-1" value={form.publicNote} onChange={e => setForm(f => ({ ...f, publicNote: e.target.value }))} placeholder="Visível ao técnico" rows={2} /></div>
               <div><Label className="flex items-center gap-1"><EyeOff className="h-3.5 w-3.5 text-[#c64b68]" /> Observação privada (somente gestor)</Label><Textarea className="mt-1" value={form.privateNote} onChange={e => setForm(f => ({ ...f, privateNote: e.target.value }))} placeholder="Invisível ao técnico" rows={2} /></div>
-              <Button onClick={() => createMut.mutate(form)} disabled={!form.name || !form.technicianId || createMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+              <Button onClick={() => createMut.mutate(form)} disabled={!form.name.trim() || createMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
                 {createMut.isPending ? "Salvando..." : "Cadastrar ferramenta"}
               </Button>
             </div>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={requestTool !== null} onOpenChange={(open) => { if (!open) { setRequestTool(null); setRequestReason(""); } }}>
+          <DialogContent className="sm:max-w-md rounded-2xl">
+            <DialogHeader><DialogTitle>Solicitar troca / descarte</DialogTitle></DialogHeader>
+            <p className="text-sm text-[#60708d]">Ferramenta #{requestTool?.id} — {requestTool?.name}</p>
+            <Textarea value={requestReason} onChange={(e) => setRequestReason(e.target.value)} placeholder="Descreva o problema ou motivo da solicitação..." rows={4} />
+            <Button disabled={!requestReason.trim() || requestSwapMut.isPending} onClick={() => requestTool && requestSwapMut.mutate({ toolId: requestTool.id, reason: requestReason.trim() })} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white">{requestSwapMut.isPending ? "Enviando..." : "Enviar solicitação"}</Button>
           </DialogContent>
         </Dialog>
 
@@ -235,14 +286,14 @@ export default function Tools() {
               <div><Label>Nome</Label><Input className="mt-1" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></div>
               <div className="grid grid-cols-2 gap-3">
                 <div><Label>Nº Série</Label><Input className="mt-1" value={form.serialNumber} onChange={e => setForm(f => ({ ...f, serialNumber: e.target.value }))} /></div>
-                <div><Label>Condição</Label>
+                <div><Label>Estado</Label>
                   <Select value={form.condition} onValueChange={v => setForm(f => ({ ...f, condition: v }))}>
                     <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Em uso">Em uso</SelectItem>
-                      <SelectItem value="Em revisão">Em revisão</SelectItem>
                       <SelectItem value="Disponível">Disponível</SelectItem>
-                      <SelectItem value="Descartada">Descartada</SelectItem>
+                      <SelectItem value="Em uso">Em uso</SelectItem>
+                      <SelectItem value="Manutenção">Manutenção</SelectItem>
+                      <SelectItem value="Descarte">Descarte</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

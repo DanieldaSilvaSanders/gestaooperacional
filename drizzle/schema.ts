@@ -121,8 +121,8 @@ export const itemLogs = mysqlTable("itemLogs", {
 export const onCall = mysqlTable("onCall", {
   id: int("id").autoincrement().primaryKey(),
   technicianId: int("technicianId").notNull(),
-  startDate: timestamp("startDate").notNull(),
-  endDate: timestamp("endDate").notNull(),
+  day: timestamp("day").notNull(),
+  shift: varchar("shift", { length: 80 }).default("Sobreaviso").notNull(),
   notes: text("notes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });

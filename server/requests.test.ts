@@ -71,3 +71,89 @@ describe("requests workflow", () => {
     expect(set).toHaveBeenCalledWith({ status: "approved", resolutionDestination: null, responseNote: "Liberado pelo gestor" });
   });
 });
+
+
+describe("stock state transitions", () => {
+  it("moves an EPI to maintenance, unassigns it and writes an audit log", async () => {
+    const request = { id: 8, type: "epi", itemType: "epi", itemId: 14, technicianId: 4, maintenanceId: null };
+    const item = { note: "Observação original" };
+    const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [item]) })) })) });
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    const values = vi.fn(async () => []);
+    mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })), insert: vi.fn(() => ({ values })) });
+
+    const caller = appRouter.createCaller(ctx(admin));
+    await caller.requests.updateStatus({ id: 8, status: "approved", resolutionDestination: "manutencao", responseNote: "Enviar para reparo" });
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ status: "approved", resolutionDestination: "manutencao" }));
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ technicianId: 0, status: "Manutenção", note: expect.stringContaining("Enviar para reparo") }));
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ itemType: "epi", itemId: 14, action: "Aprovado e movido para Manutenção" }));
+  });
+
+  it("reclassifies a tool without assigning it to a technician", async () => {
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    const values = vi.fn(async () => []);
+    const select = vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [{ publicNote: null }]) })) })) }));
+    mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })), insert: vi.fn(() => ({ values })) });
+
+    const caller = appRouter.createCaller(ctx(admin));
+    await caller.tools.setStockState({ id: 22, state: "Descarte" });
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ technicianId: 0, condition: "Descarte" }));
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ itemType: "tool", itemId: 22, action: expect.stringContaining("Descarte") }));
+  });
+});
+
+
+
+describe("tool request workflow", () => {
+  it("creates a tool request with itemType and itemId", async () => {
+    const select = vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [{ id: 22, technicianId: user.id }]) })) })) }));
+    const values = vi.fn(async () => []);
+    mocks.getDb.mockResolvedValue({ select, insert: vi.fn(() => ({ values })) });
+
+    const caller = appRouter.createCaller(ctx(user));
+    await caller.tools.requestSwap({ toolId: 22, reason: "Cabo danificado" });
+
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ type: "tool", itemType: "tool", itemId: 22, technicianId: user.id, reason: "Cabo danificado" }));
+  });
+});
+
+
+describe("complete stock state cycle", () => {
+  it("supports Disponível, Manutenção and Descarte for tools", async () => {
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    const values = vi.fn(async () => []);
+    const select = vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [{ id: 31, publicNote: null }]) })) })) }));
+    mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })), insert: vi.fn(() => ({ values })) });
+    const caller = appRouter.createCaller(ctx(admin));
+
+    await caller.tools.setStockState({ id: 31, state: "Disponível" });
+    await caller.tools.setStockState({ id: 31, state: "Manutenção" });
+    await caller.tools.setStockState({ id: 31, state: "Descarte" });
+
+    expect(set).toHaveBeenNthCalledWith(1, expect.objectContaining({ technicianId: 0, condition: "Disponível" }));
+    expect(set).toHaveBeenNthCalledWith(2, expect.objectContaining({ technicianId: 0, condition: "Manutenção" }));
+    expect(set).toHaveBeenNthCalledWith(3, expect.objectContaining({ technicianId: 0, condition: "Descarte" }));
+    expect(values).toHaveBeenCalledTimes(3);
+  });
+
+  it("supports Disponível, Manutenção and Descarte for EPIs", async () => {
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    const values = vi.fn(async () => []);
+    const select = vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [{ id: 32, note: null }]) })) })) }));
+    mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })), insert: vi.fn(() => ({ values })) });
+    const caller = appRouter.createCaller(ctx(admin));
+
+    await caller.epis.setStockState({ id: 32, state: "Disponível" });
+    await caller.epis.setStockState({ id: 32, state: "Manutenção" });
+    await caller.epis.setStockState({ id: 32, state: "Descarte" });
+
+    expect(set).toHaveBeenNthCalledWith(1, expect.objectContaining({ technicianId: 0, status: "Disponível" }));
+    expect(set).toHaveBeenNthCalledWith(2, expect.objectContaining({ technicianId: 0, status: "Manutenção" }));
+    expect(set).toHaveBeenNthCalledWith(3, expect.objectContaining({ technicianId: 0, status: "Descarte" }));
+    expect(values).toHaveBeenCalledTimes(3);
+  });
+});
