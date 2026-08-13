@@ -60,6 +60,9 @@ export default function TechnicianRelation() {
   const techVehicles = vehiclesList.filter((v: any) => v.technicianId === techId);
   const techEpis = episList.filter((e: any) => e.technicianId === techId);
 
+  const { data: requestsData } = trpc.requests.list.useQuery({ pageSize: 100 });
+  const allRequests = requestsData?.items ?? [];
+
   return (
     <div className="min-h-screen bg-[#f5f7fb]">
       <TopNav />
@@ -122,24 +125,51 @@ export default function TechnicianRelation() {
                       <p className="text-xs text-[#8390a7]">Nenhuma ferramenta vinculada a este técnico.</p>
                     ) : (
                       <div className="space-y-3">
-                        {techTools.map((tool: any) => (
-                          <div key={tool.id} className="p-3 rounded-xl border border-[#e7ebf2] bg-[#f9fafc] flex items-center justify-between gap-3">
-                            <div>
-                              <p className="font-semibold text-xs text-[#17243c]">{tool.name}</p>
-                              <p className="text-[11px] text-[#8390a7]">Série: {tool.serialNumber || "—"} · {tool.condition}</p>
+                        {techTools.map((tool: any) => {
+                          const toolRequests = allRequests.filter((r: any) => r.itemType === "tool" && r.itemId === tool.id);
+                          return (
+                            <div key={tool.id} className="p-3 rounded-xl border border-[#e7ebf2] bg-[#f9fafc] space-y-2">
+                              <div className="flex items-center justify-between gap-3">
+                                <div>
+                                  <p className="font-semibold text-xs text-[#17243c]">{tool.name}</p>
+                                  <p className="text-[11px] text-[#8390a7]">Série: {tool.serialNumber || "—"} · {tool.condition}</p>
+                                </div>
+                                {isAdmin && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => updateToolMut.mutate({ id: tool.id, technicianId: 0 })}
+                                    className="h-7 text-[11px] rounded-lg text-red-600 hover:bg-red-50 shrink-0"
+                                  >
+                                    Desvincular
+                                  </Button>
+                                )}
+                              </div>
+                              {tool.publicNote && (
+                                <div className="text-[11px] bg-white p-2 rounded-lg border border-[#e7ebf2] text-[#17243c]">
+                                  <span className="font-bold text-[#1456d9]">Observação:</span> {tool.publicNote}
+                                </div>
+                              )}
+                              {toolRequests.length > 0 && (
+                                <div className="space-y-1 pt-1 border-t border-[#e7ebf2]">
+                                  <p className="text-[10px] font-bold text-[#8390a7] uppercase">Solicitações ({toolRequests.length})</p>
+                                  {toolRequests.map((req: any) => (
+                                    <div key={req.id} className="text-[11px] bg-amber-50/60 p-2 rounded-lg border border-amber-200 text-[#17243c]">
+                                      <div className="flex items-center justify-between font-semibold">
+                                        <span className="text-amber-800">#{req.id} - {req.type}</span>
+                                        <Badge className="text-[9px] h-4 px-1.5">{req.status}</Badge>
+                                      </div>
+                                      <p className="text-[11px] mt-0.5 text-[#60708d]">{req.reason}</p>
+                                      {req.responseNote && (
+                                        <p className="text-[10px] mt-1 text-[#159a78] font-medium">Gestor: {req.responseNote}</p>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                            {isAdmin && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => updateToolMut.mutate({ id: tool.id, technicianId: 0 })}
-                                className="h-7 text-[11px] rounded-lg text-red-600 hover:bg-red-50"
-                              >
-                                Desvincular
-                              </Button>
-                            )}
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
 
@@ -232,24 +262,51 @@ export default function TechnicianRelation() {
                       <p className="text-xs text-[#8390a7]">Nenhum EPI vinculado a este técnico.</p>
                     ) : (
                       <div className="space-y-3">
-                        {techEpis.map((epi: any) => (
-                          <div key={epi.id} className="p-3 rounded-xl border border-[#e7ebf2] bg-[#f9fafc] flex items-center justify-between gap-3">
-                            <div>
-                              <p className="font-semibold text-xs text-[#17243c]">{epi.name}</p>
-                              <Badge className="mt-1 text-[10px] rounded-full">{epi.status}</Badge>
+                        {techEpis.map((epi: any) => {
+                          const epiRequests = allRequests.filter((r: any) => r.itemType === "epi" && r.itemId === epi.id);
+                          return (
+                            <div key={epi.id} className="p-3 rounded-xl border border-[#e7ebf2] bg-[#f9fafc] space-y-2">
+                              <div className="flex items-center justify-between gap-3">
+                                <div>
+                                  <p className="font-semibold text-xs text-[#17243c]">{epi.name}</p>
+                                  <Badge className="mt-1 text-[10px] rounded-full">{epi.status}</Badge>
+                                </div>
+                                {isAdmin && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => updateEpiMut.mutate({ id: epi.id, technicianId: 0 })}
+                                    className="h-7 text-[11px] rounded-lg text-red-600 hover:bg-red-50 shrink-0"
+                                  >
+                                    Desvincular
+                                  </Button>
+                                )}
+                              </div>
+                              {epi.note && (
+                                <div className="text-[11px] bg-white p-2 rounded-lg border border-[#e7ebf2] text-[#17243c]">
+                                  <span className="font-bold text-[#1456d9]">Observação:</span> {epi.note}
+                                </div>
+                              )}
+                              {epiRequests.length > 0 && (
+                                <div className="space-y-1 pt-1 border-t border-[#e7ebf2]">
+                                  <p className="text-[10px] font-bold text-[#8390a7] uppercase">Solicitações ({epiRequests.length})</p>
+                                  {epiRequests.map((req: any) => (
+                                    <div key={req.id} className="text-[11px] bg-amber-50/60 p-2 rounded-lg border border-amber-200 text-[#17243c]">
+                                      <div className="flex items-center justify-between font-semibold">
+                                        <span className="text-amber-800">#{req.id} - {req.type}</span>
+                                        <Badge className="text-[9px] h-4 px-1.5">{req.status}</Badge>
+                                      </div>
+                                      <p className="text-[11px] mt-0.5 text-[#60708d]">{req.reason}</p>
+                                      {req.responseNote && (
+                                        <p className="text-[10px] mt-1 text-[#159a78] font-medium">Gestor: {req.responseNote}</p>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                            {isAdmin && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => updateEpiMut.mutate({ id: epi.id, technicianId: 0 })}
-                                className="h-7 text-[11px] rounded-lg text-red-600 hover:bg-red-50"
-                              >
-                                Desvincular
-                              </Button>
-                            )}
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
 
