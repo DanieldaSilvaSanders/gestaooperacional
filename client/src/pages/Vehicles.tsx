@@ -355,7 +355,16 @@ function VehicleDetail({
   const [scheduleId, setScheduleId] = useState<number | null>(null);
   const [schedForm, setSchedForm] = useState({ scheduledAt: "", location: "", serviceDescription: "" });
   const [maintenancePhotoId, setMaintenancePhotoId] = useState<number | null>(null);
+  const [editingCaptionId, setEditingCaptionId] = useState<number | null>(null);
+  const [captionText, setCaptionText] = useState("");
   const maintenanceFileRef = useRef<HTMLInputElement>(null);
+  const updateCaptionMut = trpc.photos.updateCaption.useMutation({
+    onSuccess: () => {
+      utils.vehicles.getPhotos.invalidate({ vehicleId: vehicle.id });
+      toast.success("Legenda atualizada com sucesso!");
+    },
+    onError: (err) => toast.error(err.message || "Erro ao atualizar legenda."),
+  });
   const uploadMaintenancePhotoMut = trpc.photos.upload.useMutation({
     onSuccess: () => { if (maintenancePhotoId) utils.photos.list.invalidate({ entityType: "maintenance", entityId: maintenancePhotoId }); toast.success("Foto da manutenção enviada"); setMaintenancePhotoId(null); },
     onError: (error) => toast.error(error.message || "Não foi possível enviar a foto."),
