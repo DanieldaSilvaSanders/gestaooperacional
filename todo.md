@@ -502,3 +502,11 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Corrigir a origem/normalização da URL do logo e o fallback de carregamento.
 - [x] Garantir exibição correta do logo no menu mobile e no cabeçalho desktop.
 - [x] Validar responsividade, build e publicação sem criar dados persistentes de teste.
+
+
+## Bloqueio de criação automática reportado em 13/08/2026
+- [x] Auditar seeds, efeitos de montagem, rotas de criação e testes que possam inserir veículos, ferramentas ou EPIs automaticamente.
+- [x] Garantir que cadastros só ocorram após ação explícita do usuário e validação administrativa.
+- [x] Remover somente registros comprovadamente artificiais ou de teste, preservando os dados legítimos do usuário.
+- [x] Adicionar cobertura automatizada contra duplicação/criação ao abrir ou recarregar páginas.
+- [x] Validar banco, interface, testes, build e publicação antes da entrega.

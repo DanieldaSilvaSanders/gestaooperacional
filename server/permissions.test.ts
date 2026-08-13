@@ -78,16 +78,10 @@ describe("Tools permissions", () => {
     }
   });
 
-  it("allows admin to create tools", async () => {
+  it("allows admin to reach tool creation validation without writing", async () => {
     const ctx = createAdminContext();
     const caller = appRouter.createCaller(ctx);
-    
-    try {
-      await caller.tools.create({ technicianId: 7, name: "Ferramenta" });
-    } catch (err: any) {
-      // Should not be FORBIDDEN
-      expect(err.code).not.toBe("FORBIDDEN");
-    }
+    await expect(caller.tools.create({ technicianId: 7, name: "x" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("blocks technicians from updating tools", async () => {
@@ -140,15 +134,10 @@ describe("EPIs permissions", () => {
     }
   });
 
-  it("allows admin to create epis", async () => {
+  it("allows admin to reach EPI creation validation without writing", async () => {
     const ctx = createAdminContext();
     const caller = appRouter.createCaller(ctx);
-    
-    try {
-      await caller.epis.create({ technicianId: 7, name: "Capacete" });
-    } catch (err: any) {
-      expect(err.code).not.toBe("FORBIDDEN");
-    }
+    await expect(caller.epis.create({ technicianId: 7, name: "x" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("blocks technicians from deleting epis", async () => {
@@ -188,15 +177,10 @@ describe("Vehicles permissions", () => {
     }
   });
 
-  it("allows admin to create vehicles", async () => {
+  it("allows admin to reach vehicle creation validation without writing", async () => {
     const ctx = createAdminContext();
     const caller = appRouter.createCaller(ctx);
-    
-    try {
-      await caller.vehicles.create({ technicianId: 7, plate: "ABC-1234", model: "Fiat" });
-    } catch (err: any) {
-      expect(err.code).not.toBe("FORBIDDEN");
-    }
+    await expect(caller.vehicles.create({ technicianId: 7, plate: "x", model: "x" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("blocks technicians from updating vehicles", async () => {
@@ -248,15 +232,10 @@ describe("OnCall permissions", () => {
     }
   });
 
-  it("allows admin to create schedules", async () => {
+  it("allows admin to reach schedule creation validation without writing", async () => {
     const ctx = createAdminContext();
     const caller = appRouter.createCaller(ctx);
-    
-    try {
-      await caller.onCall.create({ technicianId: 7, day: new Date().toISOString() });
-    } catch (err: any) {
-      expect(err.code).not.toBe("FORBIDDEN");
-    }
+    await expect(caller.onCall.create({ technicianId: 7, day: 123 as any })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("blocks technicians from updating schedules", async () => {
@@ -306,29 +285,15 @@ describe("Role-based access control", () => {
     expect(ctx.user?.role).toBe("user");
   });
 
-  it("admin user can access admin procedures", async () => {
+  it("admin user can access admin procedure validation without writing", async () => {
     const ctx = createAdminContext();
     const caller = appRouter.createCaller(ctx);
-    
-    // Try accessing an admin-only procedure
-    try {
-      await caller.tools.create({ technicianId: 1, name: "Test" });
-    } catch (err: any) {
-      // Should not be FORBIDDEN
-      expect(err.code).not.toBe("FORBIDDEN");
-    }
+    await expect(caller.tools.create({ technicianId: 1, name: "x" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("technician cannot access admin procedures", async () => {
     const ctx = createTechnicianContext();
     const caller = appRouter.createCaller(ctx);
-    
-    // Try accessing an admin-only procedure
-    try {
-      await caller.tools.create({ technicianId: 1, name: "Test" });
-      expect.fail("Should have thrown FORBIDDEN");
-    } catch (err: any) {
-      expect(err.code).toBe("FORBIDDEN");
-    }
+    await expect(caller.tools.create({ technicianId: 1, name: "x" })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });

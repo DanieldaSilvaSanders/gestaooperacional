@@ -5,6 +5,10 @@ import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 export async function getDb() {
+  // A suíte Vitest usa callers reais para validar permissões. Nunca permita que
+  // esses testes abram a conexão operacional, pois mutações de teste poderiam
+  // persistir veículos, ferramentas, EPIs ou outros registros do usuário.
+  if (process.env.NODE_ENV === "test") return null;
   if (!_db && process.env.DATABASE_URL) { try { _db = drizzle(process.env.DATABASE_URL); } catch { _db = null; } }
   return _db;
 }
