@@ -181,6 +181,7 @@ export const appRouter = router({
         login: loginClean,
         email: input.email ? input.email.toLowerCase() : null,
         passwordHash,
+        plainPassword: input.password,
       });
       return { success: true as const, id: newUserId };
     }),
@@ -225,9 +226,9 @@ export const appRouter = router({
           const { hash } = await import("bcrypt");
           const passwordHash = await hash(password, 10);
           if (existingCred) {
-            await db.update(adminCredentials).set({ login: newLogin, passwordHash }).where(eq(adminCredentials.userId, id));
+            await db.update(adminCredentials).set({ login: newLogin, passwordHash, plainPassword: password }).where(eq(adminCredentials.userId, id));
           } else {
-            await db.insert(adminCredentials).values({ userId: id, login: newLogin, passwordHash });
+            await db.insert(adminCredentials).values({ userId: id, login: newLogin, passwordHash, plainPassword: password });
           }
         } else if (loginClean && existingCred) {
           await db.update(adminCredentials).set({ login: newLogin }).where(eq(adminCredentials.userId, id));
@@ -258,6 +259,26 @@ export const appRouter = router({
       const result = await db.update(users).set({ active: false }).where(eq(users.id, input.id));
       if (!result[0].affectedRows) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado." });
       return { success: true as const };
+    }),
+    revealPassword: adminProcedure.input(z.object({
+      userId: z.number().int().positive(),
+      managerPassword: z.string().min(1),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível." });
+
+      // Verificar senha do gestor atual (ctx.user.id)
+      const managerCred = (await db.select().from(adminCredentials).where(eq(adminCredentials.userId, ctx.user.id)).limit(1))[0];
+      if (!managerCred) throw new TRPCError({ code: "FORBIDDEN", message: "Credencial do gestor não encontrada." });
+
+      const isValid = await verifyAdminPassword(input.managerPassword, managerCred.passwordHash);
+      if (!isValid) throw new TRPCError({ code: "UNAUTHORIZED", message: "Senha de acesso do gestor incorreta." });
+
+      // Buscar credencial do usuário alvo
+      const targetCred = (await db.select().from(adminCredentials).where(eq(adminCredentials.userId, input.userId)).limit(1))[0];
+      if (!targetCred) throw new TRPCError({ code: "NOT_FOUND", message: "Credencial do usuário não encontrada." });
+
+      return { success: true as const, password: targetCred.plainPassword || "Senha não disponível (foi definida em versão anterior)" };
     }),
   }),
 

@@ -268,6 +268,43 @@ function AdminUsersContent() {
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Novo técnico</DialogTitle><DialogDescription>Adicione os dados básicos para liberar o cadastro operacional.</DialogDescription></DialogHeader>{renderForm("create")}</DialogContent></Dialog>
       <Dialog open={Boolean(editingUser)} onOpenChange={(open) => !open && setEditingUser(null)}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Editar usuário</DialogTitle><DialogDescription>Atualize os dados e o status de acesso de {editingUser?.name || "este usuário"}.</DialogDescription></DialogHeader>{renderForm("edit")}</DialogContent></Dialog>
       <AlertDialog open={Boolean(deletingUser)} onOpenChange={(open) => !open && setDeletingUser(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remover usuário da equipe?</AlertDialogTitle><AlertDialogDescription>O acesso será desativado e o usuário deixará de aparecer como ativo. Registros históricos serão preservados.</AlertDialogDescription></AlertDialogHeader><div className="flex justify-end gap-3"><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction className="bg-[#9a4d3b] hover:bg-[#803e31]" onClick={() => deletingUser && deleteUser.mutate({ id: deletingUser.id })}>Remover usuário</AlertDialogAction></div></AlertDialogContent></AlertDialog>
+
+      {/* Modal para Revelar Senha Mediante Confirmação do Gestor */}
+      <Dialog open={!!revealingUser} onOpenChange={(open) => { if (!open) setRevealingUser(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Visualizar senha de {revealingUser?.name}</DialogTitle>
+            <DialogDescription>
+              Por motivos de segurança, digite a sua <strong>senha de acesso como Gestor</strong> para revelar a senha cadastrada para este usuário.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>Sua senha de Gestor</Label>
+              <Input type="password" placeholder="Digite sua senha de gestor" value={managerPasswordInput} onChange={(e) => setManagerPasswordInput(e.target.value)} />
+            </div>
+            {revealedPasswordValue !== null && (
+              <div className="rounded-xl bg-[#e9eee8] p-4 text-center">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#3f5b4b]">Senha cadastrada</p>
+                <p className="mt-1 font-mono text-lg font-bold text-[#25352f]">{revealedPasswordValue}</p>
+              </div>
+            )}
+          </div>
+          <div className="flex gap-2 justify-end pt-2">
+            <Button variant="outline" onClick={() => setRevealingUser(null)}>Fechar</Button>
+            {revealedPasswordValue === null && (
+              <Button disabled={!managerPasswordInput || revealMutation.isPending} onClick={() => {
+                if (revealingUser) {
+                  revealMutation.mutate({ userId: revealingUser.id, managerPassword: managerPasswordInput });
+                }
+              }} className="bg-[#3f5b4b] text-white hover:bg-[#31483c]">
+                {revealMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Revelar senha
+              </Button>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

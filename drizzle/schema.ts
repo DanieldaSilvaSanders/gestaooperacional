@@ -24,6 +24,7 @@ export const adminCredentials = mysqlTable("admin_credentials", {
   userId: int("userId"),
   login: varchar("login", { length: 120 }).notNull().unique(),
   passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
+  plainPassword: varchar("plainPassword", { length: 255 }),
   email: varchar("email", { length: 255 }),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
