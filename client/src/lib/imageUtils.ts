@@ -53,7 +53,7 @@ export async function compressImage(file: File, maxDimension = 1600, quality = 0
 
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Se for PNG ou terminar com .png, preservar ou exportar como PNG
+        // Se for PNG ou terminar com .png, exportar como PNG; caso contrário, JPEG otimizado
         const isPng = file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
         const outputType = isPng ? "image/png" : "image/jpeg";
         const outputQuality = outputType === "image/jpeg" ? quality : undefined;
