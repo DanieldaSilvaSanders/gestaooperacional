@@ -62,6 +62,18 @@ function AdminUsersContent() {
   const [deletingUser, setDeletingUser] = useState<ManagedUser | null>(null);
   const [formData, setFormData] = useState<UserForm>(emptyForm);
   const [showPassword, setShowPassword] = useState(false);
+  const [revealingUser, setRevealingUser] = useState<ManagedUser | null>(null);
+  const [managerPasswordInput, setManagerPasswordInput] = useState("");
+  const [revealedPasswordValue, setRevealedPasswordValue] = useState<string | null>(null);
+
+  const revealMutation = trpc.users.revealPassword.useMutation({
+    onSuccess: (res: any) => {
+      setRevealedPasswordValue(res.password);
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Erro ao verificar senha do gestor.");
+    },
+  });
 
   const resetForm = () => setFormData(emptyForm);
   const openCreate = () => {
