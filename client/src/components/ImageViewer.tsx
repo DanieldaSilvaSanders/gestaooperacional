@@ -39,6 +39,14 @@ export function ImageViewer({ src, images = [], captions = [], currentIndex = 0,
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose, activeIdx, list.length, onNavigate]);
 
+  const [imgError, setImgError] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    setImgError(false);
+    setIsLoading(true);
+  }, [currentSrc]);
+
   if (!currentSrc) return null;
 
   const handlePrev = (e: React.MouseEvent) => {
@@ -89,7 +97,7 @@ export function ImageViewer({ src, images = [], captions = [], currentIndex = 0,
       </div>
 
       {/* Main Image container */}
-      <div className="relative max-w-5xl max-h-[75vh] flex items-center justify-center my-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="relative max-w-5xl max-h-[75vh] flex items-center justify-center my-auto min-h-[200px]" onClick={(e) => e.stopPropagation()}>
         {list.length > 1 && (
           <button
             onClick={handlePrev}
@@ -100,11 +108,31 @@ export function ImageViewer({ src, images = [], captions = [], currentIndex = 0,
           </button>
         )}
 
-        <img
-          src={currentSrc}
-          alt="Visualização em tela cheia"
-          className="max-h-[72vh] max-w-full object-contain rounded-lg shadow-2xl border border-white/10"
-        />
+        {isLoading && !imgError && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full border-4 border-white/20 border-t-blue-500 animate-spin" />
+          </div>
+        )}
+
+        {imgError ? (
+          <div className="text-center p-8 bg-white/10 rounded-xl text-white">
+            <p className="text-sm font-semibold mb-2">Não foi possível carregar a imagem em tela cheia.</p>
+            <a href={currentSrc} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">
+              Abrir arquivo original em nova aba
+            </a>
+          </div>
+        ) : (
+          <img
+            src={currentSrc}
+            alt="Visualização em tela cheia"
+            className="max-h-[72vh] max-w-full object-contain rounded-lg shadow-2xl border border-white/10"
+            onLoad={() => setIsLoading(false)}
+            onError={() => {
+              setIsLoading(false);
+              setImgError(true);
+            }}
+          />
+        )}
 
         {list.length > 1 && (
           <button
