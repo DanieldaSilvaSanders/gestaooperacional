@@ -12,9 +12,15 @@ export interface CompressedImageResult {
  * Comprime uma imagem File redimensionando para maxDimension e convertendo para JPEG/WebP com qualidade ajustada.
  */
 export async function compressImage(file: File, maxDimension = 1600, quality = 0.85): Promise<File> {
-  // Se não for imagem ou for GIF animado/SVG, retorna original
-  if (!file.type.startsWith("image/") || file.type === "image/svg+xml" || file.type === "image/gif") {
+  // Se for GIF animado/SVG, retorna original
+  if (file.type === "image/svg+xml" || file.type === "image/gif") {
     return file;
+  }
+  if (!file.type.startsWith("image/")) {
+    const ext = file.name.toLowerCase().split('.').pop();
+    if (!["jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "tiff", "avif"].includes(ext || "")) {
+      return file;
+    }
   }
 
   return new Promise((resolve) => {
@@ -84,7 +90,11 @@ export async function compressImage(file: File, maxDimension = 1600, quality = 0
  * Processa uma lista de arquivos File: compacta cada um em paralelo e retorna os arquivos prontos.
  */
 export async function processFilesForUpload(files: FileList | File[]): Promise<File[]> {
-  const fileArray = Array.from(files).filter((f) => f.type.startsWith("image/"));
+  const fileArray = Array.from(files).filter((f) => {
+    if (f.type.startsWith("image/")) return true;
+    const ext = f.name.toLowerCase().split('.').pop();
+    return ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp", "tiff", "avif"].includes(ext || "");
+  });
   const compressedPromises = fileArray.map((file) => compressImage(file));
   return Promise.all(compressedPromises);
 }
