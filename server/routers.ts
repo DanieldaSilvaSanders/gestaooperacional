@@ -132,7 +132,6 @@ export const appRouter = router({
         const list = await db.select({
           id: users.id,
           name: users.name,
-          login: users.login,
           email: users.email,
           phone: users.phone,
           role: users.role,
@@ -141,9 +140,9 @@ export const appRouter = router({
           lastSignedIn: users.lastSignedIn,
         }).from(users).orderBy(users.name);
         // Load credentials info
-        const creds = await db.select({ userId: adminCredentials.userId, email: adminCredentials.email }).from(adminCredentials);
-        const credMap = new Map(creds.map(c => [c.userId, c.email]));
-        return list.map(u => ({ ...u, hasCredential: credMap.has(u.id), credentialLogin: credMap.get(u.id) || u.login }));
+        const creds = await db.select({ userId: adminCredentials.userId, login: adminCredentials.login, email: adminCredentials.email }).from(adminCredentials);
+        const credMap = new Map(creds.map(c => [c.userId, c.login || c.email]));
+        return list.map(u => ({ ...u, hasCredential: credMap.has(u.id), credentialLogin: credMap.get(u.id) || u.email || "—" }));
       }
       // Technicians can see basic info of other technicians (for swap selection)
       return db.select({ id: users.id, name: users.name, role: users.role }).from(users).where(eq(users.active, true)).orderBy(users.name);
