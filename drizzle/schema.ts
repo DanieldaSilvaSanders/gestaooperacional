@@ -73,7 +73,7 @@ export const maintenances = mysqlTable("maintenances", {
 
 export const requests = mysqlTable("requests", {
   id: int("id").autoincrement().primaryKey(),
-  type: varchar("type", { length: 50 }).notNull(),
+  type: mysqlEnum("type", ["oncall", "epi", "maintenance", "tool"]).notNull(),
   itemType: varchar("itemType", { length: 50 }),
   reason: text("reason").notNull(),
   technicianId: int("technicianId").notNull(),

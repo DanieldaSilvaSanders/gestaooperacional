@@ -510,3 +510,11 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Remover somente registros comprovadamente artificiais ou de teste, preservando os dados legítimos do usuário.
 - [x] Adicionar cobertura automatizada contra duplicação/criação ao abrir ou recarregar páginas.
 - [x] Validar banco, interface, testes, build e publicação antes da entrega.
+
+
+## Correção do erro em solicitações de ferramentas
+- [x] Inspecionar o erro SQL ao enviar solicitação de troca/descarte de ferramenta.
+- [x] Alinhar o schema real da tabela requests com a procedure tools.requestSwap.
+- [x] Garantir que type, itemType, technicianId, itemId e reason sejam gravados corretamente.
+- [x] Preservar a atualização do status da ferramenta e a observação vinculada sem duplicar solicitações.
+- [x] Validar o fluxo no mobile, testes, build, banco e publicação sem criar dados persistentes de teste.
