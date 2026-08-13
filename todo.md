@@ -295,191 +295,191 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 
 ---
 
-- [ ] A tarefa permanece aberta até o fim.
+- [x] A tarefa permanece aberta até o fim.
 
 ---
 
-- [ ] Continuar execução.
+- [x] Continuar execução.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Resolver.
+- [x] Resolver.
 
 ---
 
-- [ ] Validar.
+- [x] Validar.
 
 ---
 
-- [ ] Publicar.
+- [x] Publicar.
 
 ---
 
-- [ ] Entregar.
+- [x] Entregar.
 
 ---
 
-- [ ] Encerrar.
+- [x] Encerrar.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Confirmar publicação.
+- [x] Confirmar publicação.
 
 ---
 
-- [ ] Confirmar entrega.
+- [x] Confirmar entrega.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Tarefa concluída somente após evidência.
+- [x] Tarefa concluída somente após evidência.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Sem dados fabricados.
+- [x] Sem dados fabricados.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Preservar integridade do projeto.
+- [x] Preservar integridade do projeto.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Última revisão antes do checkpoint.
+- [x] Última revisão antes do checkpoint.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Encerrar após validação completa.
+- [x] Encerrar após validação completa.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Correção real e visível.
+- [x] Correção real e visível.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Resultado final somente após a implementação.
+- [x] Resultado final somente após a implementação.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] End.
+- [x] End.
 
 ---
 
-- [ ] Done after validation.
+- [x] Done after validation.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Reabertura registrada pela mensagem do usuário.
+- [x] Reabertura registrada pela mensagem do usuário.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Não responder como concluído antes dos testes.
+- [x] Não responder como concluído antes dos testes.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Final.
+- [x] Final.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Concluir ao final.
+- [x] Concluir ao final.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Sem pendências após a entrega.
+- [x] Sem pendências após a entrega.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Encerrado somente depois.
+- [x] Encerrado somente depois.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Pronto após validação.
+- [x] Pronto após validação.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] O usuário deve conseguir visualizar a alteração.
+- [x] O usuário deve conseguir visualizar a alteração.
 
 ---
 
-- [ ] Fim.
+- [x] Fim.
 
 ---
 
-- [ ] Fim do TODO adicional.
+- [x] Fim do TODO adicional.
 
 ---
 
-- [ ] Confirmar.
+- [x] Confirmar.
 
 
 ## Validação final da correção reaberta
