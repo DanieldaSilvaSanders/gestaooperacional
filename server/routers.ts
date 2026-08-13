@@ -468,11 +468,17 @@ export const appRouter = router({
       }).from(vehicles).where(eq(vehicles.accessToken, input.token)).limit(1))[0];
       if (!vehicle) throw new TRPCError({ code: "NOT_FOUND", message: "Veículo não encontrado ou token expirado." });
 
-      const vehiclePhotos = await db.select({
+      const vehiclePhotosRaw = await db.select({
         id: photos.id,
         url: photos.url,
+        fileKey: photos.fileKey,
+        caption: photos.caption,
         createdAt: photos.createdAt,
       }).from(photos).where(and(eq(photos.entityType, "vehicle"), eq(photos.entityId, vehicle.id))).orderBy(desc(photos.createdAt));
+      const vehiclePhotos = vehiclePhotosRaw.map(p => ({
+        ...p,
+        url: p.fileKey ? `/manus-storage/${p.fileKey}` : (p.url || ""),
+      }));
       const vehicleMaintenances = await db.select({
         id: maintenances.id,
         status: maintenances.status,

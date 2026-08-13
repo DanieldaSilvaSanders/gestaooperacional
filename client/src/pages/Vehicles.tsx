@@ -478,7 +478,7 @@ function VehicleDetail({
                     className="h-full w-full object-contain rounded hover:scale-105 transition duration-200 bg-white"
                     loading="lazy"
                     onError={(e) => {
-                      (e.target as HTMLElement).style.display = "none";
+                      console.error("Erro ao carregar imagem:", p.url);
                     }}
                   />
                 </div>
