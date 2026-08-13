@@ -38,6 +38,10 @@ export default function EPIs() {
   const [selectedEpi, setSelectedEpi] = useState<any>(null);
   const [selectedTechnicianId, setSelectedTechnicianId] = useState<string>("");
   const [formData, setFormData] = useState({ name: "", status: "Em uso" });
+  const [editEpi, setEditEpi] = useState<any>(null);
+  const [editForm, setEditForm] = useState({ name: "", technicianId: 0, note: "", status: "Em uso" });
+  const [obsEpi, setObsEpi] = useState<any>(null);
+  const [obsText, setObsText] = useState("");
   const [swapReason, setSwapReason] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [photoEpiId, setPhotoEpiId] = useState<number | null>(null);
@@ -105,10 +109,15 @@ export default function EPIs() {
   const updateEpiMutation = trpc.epis.update.useMutation({
     onSuccess: () => {
       toast.success("EPI atualizado com sucesso");
+      setEditEpi(null);
+      setObsEpi(null);
+      setObsText("");
       refetchEpis();
     },
     onError: (err) => toast.error(err.message),
   });
+
+
 
   const deleteEpiMutation = trpc.epis.delete.useMutation({
     onSuccess: () => {
@@ -119,12 +128,13 @@ export default function EPIs() {
     onError: (err) => toast.error(err.message),
   });
 
-  const requestSwapMutation = trpc.requests.create.useMutation({
+  const requestSwapMutation = trpc.epis.requestSwap.useMutation({
     onSuccess: () => {
       toast.success("Solicitação enviada ao gestor com sucesso");
       setShowSwapDialog(false);
       setSwapReason("");
       setSelectedEpi(null);
+      refetchEpis();
     },
     onError: (err) => toast.error(err.message),
   });
@@ -252,18 +262,45 @@ export default function EPIs() {
                       )}
 
                       {isAdmin && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            if (window.confirm(`Deseja realmente excluir o EPI #${epi.id}?`)) {
-                              deleteEpiMutation.mutate({ id: epi.id });
-                            }
-                          }}
-                          className="rounded-xl text-xs text-red-600 hover:bg-red-50 ml-auto"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                        <div className="flex items-center gap-1 ml-auto">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setEditEpi(epi);
+                              setEditForm({ name: epi.name, technicianId: epi.technicianId || 0, note: epi.note || "", status: epi.status || "Em uso" });
+                            }}
+                            className="rounded-xl text-xs h-8 px-2.5 text-[#1456d9] border-[#1456d9]/30 hover:bg-[#1456d9]/10"
+                            title="Editar / Vincular Técnico"
+                          >
+                            Editar
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setObsEpi(epi);
+                              setObsText(epi.note || "");
+                            }}
+                            className="rounded-xl text-xs h-8 px-2.5 text-[#8390a7] border-[#e7ebf2] hover:bg-gray-100"
+                            title="Adicionar observação"
+                          >
+                            Obs
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              if (window.confirm(`Deseja realmente excluir o EPI #${epi.id}?`)) {
+                                deleteEpiMutation.mutate({ id: epi.id });
+                              }
+                            }}
+                            className="rounded-xl text-xs text-red-600 hover:bg-red-50 h-8 w-8 p-0"
+                            title="Excluir EPI"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       )}
                     </div>
                   </CardContent>
@@ -326,8 +363,53 @@ export default function EPIs() {
                 <Label>Motivo da solicitação</Label>
                 <Textarea className="mt-1" value={swapReason} onChange={e => setSwapReason(e.target.value)} placeholder="Descreva o motivo (ex: danificado, vencido, rasgado...)" rows={3} />
               </div>
-              <Button onClick={() => selectedEpi && requestSwapMutation.mutate({ type: "epi", reason: swapReason })} disabled={!swapReason.trim() || requestSwapMutation.isPending} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white font-semibold">
+              <Button onClick={() => selectedEpi && requestSwapMutation.mutate({ epiId: selectedEpi.id, reason: swapReason })} disabled={!swapReason.trim() || requestSwapMutation.isPending} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white font-semibold">
                 {requestSwapMutation.isPending ? "Enviando..." : "Enviar solicitação"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Modal Editar EPI / Vincular / Desvincular */}
+        <Dialog open={editEpi !== null} onOpenChange={() => setEditEpi(null)}>
+          <DialogContent className="sm:max-w-md rounded-2xl">
+            <DialogHeader><DialogTitle>Editar EPI #{editEpi?.id}</DialogTitle></DialogHeader>
+            <div className="space-y-4 mt-2">
+              {isAdmin && (
+                <div>
+                  <Label>Técnico responsável (Vincular / Desvincular)</Label>
+                  <Select value={String(editForm.technicianId)} onValueChange={val => setEditForm(f => ({ ...f, technicianId: Number(val) }))}>
+                    <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione o técnico..." /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="0">Nenhum (No estoque)</SelectItem>
+                      {users.map((u: any) => (<SelectItem key={u.id} value={String(u.id)}>{u.name}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <div>
+                <Label>Nome do EPI</Label>
+                <Input className="mt-1" value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} />
+              </div>
+              <div>
+                <Label>Observações</Label>
+                <Textarea className="mt-1" value={editForm.note} onChange={e => setEditForm({ ...editForm, note: e.target.value })} rows={3} placeholder="Estado de conservação, observações..." />
+              </div>
+              <Button onClick={() => editEpi && updateEpiMutation.mutate({ id: editEpi.id, name: editForm.name, technicianId: editForm.technicianId, note: editForm.note, status: editForm.technicianId > 0 ? "Em uso" : "Disponível" })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+                {updateEpiMutation.isPending ? "Salvando..." : "Salvar alterações"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Modal Adicionar Observação */}
+        <Dialog open={obsEpi !== null} onOpenChange={() => setObsEpi(null)}>
+          <DialogContent className="sm:max-w-md rounded-2xl">
+            <DialogHeader><DialogTitle>Observação — {obsEpi?.name}</DialogTitle></DialogHeader>
+            <div className="space-y-4 mt-2">
+              <Textarea value={obsText} onChange={e => setObsText(e.target.value)} placeholder="Escreva observações ou notas sobre este EPI..." rows={4} />
+              <Button onClick={() => obsEpi && updateEpiMutation.mutate({ id: obsEpi.id, note: obsText })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+                {updateEpiMutation.isPending ? "Enviando..." : "Salvar observação"}
               </Button>
             </div>
           </DialogContent>
