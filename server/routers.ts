@@ -80,7 +80,7 @@ export const appRouter = router({
 
       const loginClean = input.login.toLowerCase().trim();
       const credentials = await db.select().from(adminCredentials)
-        .where(eq(adminCredentials.email, loginClean))
+        .where(or(eq(adminCredentials.login, loginClean), eq(adminCredentials.email, loginClean)))
         .limit(1);
       const credential = credentials[0];
       if (!credential) {
@@ -158,7 +158,7 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return { success: false as const, message: "Banco de dados indisponível." };
       const loginClean = input.login.toLowerCase().trim();
-      const existingLogin = await db.select({ id: adminCredentials.id }).from(adminCredentials).where(eq(adminCredentials.email, loginClean)).limit(1);
+      const existingLogin = await db.select({ id: adminCredentials.id }).from(adminCredentials).where(or(eq(adminCredentials.login, loginClean), eq(adminCredentials.email, loginClean))).limit(1);
       if (existingLogin[0]) {
         throw new TRPCError({ code: "CONFLICT", message: "Já existe uma credencial com este login." });
       }
@@ -178,7 +178,8 @@ export const appRouter = router({
       const passwordHash = await hash(input.password, 10);
       await db.insert(adminCredentials).values({
         userId: newUserId,
-        email: loginClean,
+        login: loginClean,
+        email: input.email ? input.email.toLowerCase() : null,
         passwordHash,
       });
       return { success: true as const, id: newUserId };
@@ -204,7 +205,7 @@ export const appRouter = router({
       const loginClean = input.login ? input.login.toLowerCase().trim() : undefined;
 
       if (loginClean && loginClean !== current.login) {
-        const dupLogin = await db.select({ id: adminCredentials.id }).from(adminCredentials).where(eq(adminCredentials.email, loginClean)).limit(1);
+        const dupLogin = await db.select({ id: adminCredentials.id }).from(adminCredentials).where(or(eq(adminCredentials.login, loginClean), eq(adminCredentials.email, loginClean))).limit(1);
         if (dupLogin[0]) {
           throw new TRPCError({ code: "CONFLICT", message: "Já existe uma credencial com este login." });
         }
@@ -224,12 +225,12 @@ export const appRouter = router({
           const { hash } = await import("bcrypt");
           const passwordHash = await hash(password, 10);
           if (existingCred) {
-            await db.update(adminCredentials).set({ email: newLogin, passwordHash }).where(eq(adminCredentials.userId, id));
+            await db.update(adminCredentials).set({ login: newLogin, passwordHash }).where(eq(adminCredentials.userId, id));
           } else {
-            await db.insert(adminCredentials).values({ userId: id, email: newLogin, passwordHash });
+            await db.insert(adminCredentials).values({ userId: id, login: newLogin, passwordHash });
           }
         } else if (loginClean && existingCred) {
-          await db.update(adminCredentials).set({ email: newLogin }).where(eq(adminCredentials.userId, id));
+          await db.update(adminCredentials).set({ login: newLogin }).where(eq(adminCredentials.userId, id));
         }
       }
 
