@@ -64,12 +64,12 @@ export async function compressImage(file: File, maxDimension = 1600, quality = 0
               resolve(file);
               return;
             }
-            // Se o arquivo compactado for maior que o original (raro), mantém o original
-            if (blob.size >= file.size && outputType === file.type) {
-              resolve(file);
-              return;
+            const ext = outputType === "image/png" ? ".png" : ".jpg";
+            let finalName = file.name;
+            if (!finalName.toLowerCase().endsWith(ext)) {
+              finalName = finalName.replace(/\.[^/.]+$/, "") + ext;
             }
-            const compressedFile = new File([blob], file.name.replace(/\.[^/.]+$/, outputType === "image/png" ? ".png" : ".jpg"), {
+            const compressedFile = new File([blob], finalName, {
               type: outputType,
               lastModified: Date.now(),
             });
