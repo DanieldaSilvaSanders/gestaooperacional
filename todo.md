@@ -495,3 +495,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Persistir o vínculo com o técnico, registrar histórico e manter observação da transição.
 - [x] Atualizar as listas imediatamente após a devolução e impedir acesso de técnicos à ação administrativa.
 - [x] Validar testes, build, interface responsiva e publicação sem criar dados de teste persistentes.
+
+
+## Correção do logotipo no menu mobile
+- [x] Investigar por que a imagem configurada não aparece ao lado de Gestão Operacional.
+- [x] Corrigir a origem/normalização da URL do logo e o fallback de carregamento.
+- [x] Garantir exibição correta do logo no menu mobile e no cabeçalho desktop.
+- [x] Validar responsividade, build e publicação sem criar dados persistentes de teste.

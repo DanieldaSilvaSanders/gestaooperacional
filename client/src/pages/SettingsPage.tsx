@@ -5,15 +5,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ArrowLeft, BarChart3, Camera, LayoutDashboard, Settings, ShieldCheck, Users, Wrench } from "lucide-react";
+import { LOGO_STORAGE_KEY, notifyAppLogoUpdated } from "@/components/AppLogo";
 import { useState, useEffect } from "react";
 
 export default function SettingsPage() {
   const { user, loading } = useAuth();
-  const [logoUrl, setLogoUrl] = useState(() => localStorage.getItem("app_custom_logo") || "");
+  const [logoUrl, setLogoUrl] = useState(() => localStorage.getItem(LOGO_STORAGE_KEY) || "");
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("app_custom_logo");
+    const saved = localStorage.getItem(LOGO_STORAGE_KEY);
     if (saved) setLogoUrl(saved);
   }, []);
 
@@ -26,7 +27,8 @@ export default function SettingsPage() {
       reader.onload = () => {
         const result = reader.result as string;
         setLogoUrl(result);
-        localStorage.setItem("app_custom_logo", result);
+        localStorage.setItem(LOGO_STORAGE_KEY, result);
+        notifyAppLogoUpdated();
         toast.success("Foto/Logo atualizada com sucesso!");
         setUploading(false);
       };
@@ -127,7 +129,8 @@ export default function SettingsPage() {
                     className="text-red-600 hover:text-red-700 hover:bg-red-50 ml-2"
                     onClick={() => {
                       setLogoUrl("");
-                      localStorage.removeItem("app_custom_logo");
+                      localStorage.removeItem(LOGO_STORAGE_KEY);
+                      notifyAppLogoUpdated();
                       toast.success("Logotipo redefinido para o padrão");
                     }}
                   >
