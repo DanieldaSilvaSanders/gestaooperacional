@@ -420,7 +420,7 @@ export const appRouter = router({
       const offset = (page - 1) * pageSize;
 
       const conditions: any[] = [];
-      if (ctx.user.role !== "admin") {
+      if (ctx.user && ctx.user.role !== "admin") {
         conditions.push(eq(vehicles.technicianId, ctx.user.id));
       }
       if (input?.search && input.search.trim() !== "") {
