@@ -566,3 +566,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Corrigir o ciclo de montagem/desmontagem sem quebrar modais, navegação ou notificações.
 - [x] Adicionar teste ou validação de regressão para o fluxo afetado.
 - [x] Executar testes, TypeScript, build, validação visual e salvar checkpoint.
+
+## Correção do menu de veículos
+- [x] Corrigir o rótulo incorreto exibido para veículos no menu lateral.
+- [x] Garantir que o menu use o texto Veículos e permaneça legível em desktop e mobile.
+- [x] Validar a navegação, testes, build e publicação da correção.
