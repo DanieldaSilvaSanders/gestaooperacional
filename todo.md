@@ -595,3 +595,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Implementar cache e pré-carregamento das rotas principais sem exibir carregamentos repetidos desnecessários.
 - [x] Manter dados atualizados após mutações e evitar efeitos colaterais ou dados de teste persistentes.
 - [x] Validar desempenho, navegação desktop/mobile, testes, build e salvar checkpoint.
+
+## Tabela mensal de plantão sem nomes
+- [x] Auditar o calendário atual de sobreaviso e manter as operações de escala e solicitação funcionando.
+- [x] Criar grade mensal no formato da referência, com título, mês, dias da semana e células de dias sem nomes.
+- [x] Preservar navegação de mês, seleção de dia e ações administrativas sem exibir nomes dos técnicos.
+- [x] Validar desktop/mobile, testes, build e salvar checkpoint.

@@ -65,7 +65,8 @@ export default function OnCall() {
   const monthStart = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
   const monthDays = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate();
   const leadingDays = monthStart.getDay();
-  const monthCells = Array.from({ length: leadingDays + monthDays }, (_, index) => index < leadingDays ? null : new Date(calendarDate.getFullYear(), calendarDate.getMonth(), index - leadingDays + 1));
+  const totalCalendarCells = Math.ceil((leadingDays + monthDays) / 7) * 7;
+  const monthCells = Array.from({ length: totalCalendarCells }, (_, index) => index < leadingDays || index >= leadingDays + monthDays ? null : new Date(calendarDate.getFullYear(), calendarDate.getMonth(), index - leadingDays + 1));
   const monthLabel = calendarDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const schedulesForDay = (day: Date | null) => day ? schedules.filter((schedule: any) => new Date(schedule.day).toDateString() === day.toDateString()) : [];
 
@@ -100,12 +101,40 @@ export default function OnCall() {
       </div>
       <p className="text-sm text-[#64748b] mb-6">Gerencie as escalas de sobreaviso da equipe. Técnicos podem solicitar trocas de dia.</p>
 
-      <Card className="border-0 shadow-sm mb-8">
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <CardTitle className="text-base font-semibold text-[#17243c]">Calendário mensal</CardTitle>
-          <div className="flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} aria-label="Mês anterior">‹</Button><span className="min-w-[150px] text-center text-sm font-semibold capitalize">{monthLabel}</span><Button size="sm" variant="outline" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} aria-label="Próximo mês">›</Button></div>
+      <Card className="mb-8 overflow-hidden rounded-none border border-[#aeb7c2] bg-white shadow-sm">
+        <CardHeader className="border-b-0 p-0">
+          <div className="flex items-center justify-between px-4 py-3 sm:px-6">
+            <Button size="sm" variant="outline" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} aria-label="Mês anterior" className="h-9 w-9 border-[#cbd5df] p-0 text-lg">‹</Button>
+            <CardTitle className="text-center text-xl font-black uppercase tracking-tight text-[#111827] sm:text-2xl">Tabela de plantão {calendarDate.getFullYear()}</CardTitle>
+            <Button size="sm" variant="outline" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} aria-label="Próximo mês" className="h-9 w-9 border-[#cbd5df] p-0 text-lg">›</Button>
+          </div>
+          <div className="bg-[#12d400] px-4 py-3 text-center text-2xl font-black uppercase tracking-wide text-white sm:py-4 sm:text-4xl">{calendarDate.toLocaleDateString("pt-BR", { month: "long" })}</div>
         </CardHeader>
-        <CardContent><div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#94a3b8] mb-2">{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map(day => <span key={day}>{day}</span>)}</div><div className="grid grid-cols-7 gap-1">{monthCells.map((day, index) => <div key={day?.toISOString() ?? `empty-${index}`} className={`min-h-[72px] rounded-lg border p-2 text-left ${day ? "border-[#e2e8f0] bg-white" : "border-transparent bg-transparent"}`}>{day && <><p className="text-xs font-semibold text-[#475569]">{day.getDate()}</p><div className="mt-1 space-y-1">{schedulesForDay(day).map((schedule: any) => <div key={schedule.id} className="truncate rounded bg-amber-50 px-1 py-0.5 text-[10px] text-amber-700" title={techMap[schedule.technicianId] || `Técnico #${schedule.technicianId}`}>{techMap[schedule.technicianId] || `#${schedule.technicianId}`}</div>)}</div></>}</div>)}</div></CardContent>
+        <CardContent className="overflow-x-auto p-0">
+          <div className="min-w-[700px]">
+            <div className="grid grid-cols-7 border-b border-[#aeb7c2] bg-[#f1f3f5] text-center text-[10px] font-black uppercase text-[#1f2937] sm:text-sm">
+              {["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"].map((day) => <div key={day} className="border-r border-[#aeb7c2] px-1 py-2 last:border-r-0">{day}</div>)}
+            </div>
+            <div className="grid grid-cols-7">
+              {monthCells.map((day, index) => {
+                const daySchedules = day ? schedulesForDay(day) : [];
+                return (
+                  <div key={day?.toISOString() ?? `empty-${index}`} className={`min-h-[104px] border-b border-r border-[#aeb7c2] sm:min-h-[126px] ${day ? "bg-[#e8f5ff]" : "bg-white"}`}>
+                    {day && (
+                      <>
+                        <div className="border-b border-[#d2dbe4] bg-white px-2 py-1 text-left text-xs font-semibold italic text-[#374151] sm:text-sm">Dia {day.getDate()}</div>
+                        <button type="button" className="flex h-[76px] w-full items-center justify-center px-2 sm:h-[92px]" aria-label={`Dia ${day.getDate()}${daySchedules.length ? ", plantão cadastrado" : ", sem plantão cadastrado"}`}>
+                          {daySchedules.length > 0 && <span className="h-3 w-3 rounded-full bg-[#12a83a] shadow-[0_0_0_4px_rgba(18,168,58,.14)]" aria-hidden="true" />}
+                          <span className="sr-only">{daySchedules.length ? "Plantão cadastrado" : "Sem plantão cadastrado"}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </CardContent>
       </Card>
 
       {/* Schedules Table */}
@@ -128,7 +157,6 @@ export default function OnCall() {
                 <thead>
                   <tr className="border-b border-[#e2e8f0]">
                     <th className="text-left py-3 px-3 font-medium text-[#64748b]">Data</th>
-                    {isAdmin && <th className="text-left py-3 px-3 font-medium text-[#64748b]">Técnico</th>}
                     <th className="text-left py-3 px-3 font-medium text-[#64748b]">Turno</th>
                     <th className="text-left py-3 px-3 font-medium text-[#64748b]">Observações</th>
                     <th className="text-right py-3 px-3 font-medium text-[#64748b]">Ações</th>
@@ -138,7 +166,6 @@ export default function OnCall() {
                   {schedules.map((s: any) => (
                     <tr key={s.id} className="border-b border-[#f1f5f9] hover:bg-[#f8fafc] transition">
                       <td className="py-3 px-3 font-medium text-[#17243c]">{formatDateOnly(s.day)}</td>
-                      {isAdmin && <td className="py-3 px-3 text-[#475569]">{techMap[s.technicianId] || `#${s.technicianId}`}</td>}
                       <td className="py-3 px-3"><Badge variant="outline" className="text-xs">{s.shift}</Badge></td>
                       <td className="py-3 px-3 text-[#64748b] max-w-[200px] truncate">{s.notes || "—"}</td>
                       <td className="py-3 px-3 text-right space-x-1">
@@ -185,9 +212,9 @@ export default function OnCall() {
                       {statusBadge(r.status)}
                       <span className="text-xs text-[#64748b]">{new Date(r.createdAt).toLocaleDateString("pt-BR")}</span>
                     </div>
-                    <p className="text-sm text-[#17243c]"><span className="font-medium">{isAdmin ? (techMap[r.technicianId] || `Técnico #${r.technicianId}`) : "Você"}</span> solicitou troca</p>
+                    <p className="text-sm text-[#17243c]">Solicitação de troca de plantão</p>
                     <p className="text-xs text-[#64748b]">Motivo: {r.reason}</p>
-                    {r.swapWithTechnicianId ? <p className="text-xs text-[#64748b]">Modalidade: Inversão com {techMap[r.swapWithTechnicianId] || `#${r.swapWithTechnicianId}`}</p> : <p className="text-xs text-[#64748b]">Modalidade: Cancelamento do sobreaviso do dia</p>}
+                    {r.swapWithTechnicianId ? <p className="text-xs text-[#64748b]">Modalidade: Inversão com outro técnico</p> : <p className="text-xs text-[#64748b]">Modalidade: Cancelamento do sobreaviso do dia</p>}
                     {r.targetDate && <p className="text-xs text-[#64748b]">Data desejada: {formatDateOnly(r.targetDate)}</p>}
                     {r.responseNote && <p className="text-xs text-[#475569] mt-1 italic">Resposta: {r.responseNote}</p>}
                   </div>
