@@ -583,3 +583,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Desativar os disparos por e-mail sem remover notificações internas, contadores ou histórico.
 - [x] Validar criação, aprovação, recusa e atualização de solicitações com notificações somente no site.
 - [x] Executar testes, TypeScript, build, validação visual e salvar checkpoint.
+
+## Suporte a imagens JPEG, JPG e PNG
+- [x] Auditar accept, MIME types, compactação, upload e renderização de imagens em veículos e EPIs.
+- [x] Corrigir validações para aceitar JPEG, JPG e PNG sem quebrar outros formatos de imagem já suportados.
+- [x] Garantir que galerias, visualizador em tela cheia, legendas e exclusão exibam corretamente os três formatos.
+- [x] Adicionar testes de regressão, validar visualmente e salvar checkpoint.

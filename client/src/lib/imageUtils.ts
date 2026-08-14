@@ -8,19 +8,39 @@ export interface CompressedImageResult {
   previewUrl: string;
 }
 
+const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp", "tiff", "avif"] as const;
+
+export function detectImageMimeType(file: Pick<File, "type" | "name">): string | null {
+  const mimeType = file.type.trim().toLowerCase();
+  if (mimeType === "image/jpg") return "image/jpeg";
+  if (mimeType.startsWith("image/")) return mimeType;
+
+  const extension = file.name.toLowerCase().split(".").pop() || "";
+  if (extension === "jpg" || extension === "jpeg") return "image/jpeg";
+  if (extension === "png") return "image/png";
+  if (extension === "webp") return "image/webp";
+  if (extension === "gif") return "image/gif";
+  if (extension === "heic") return "image/heic";
+  if (extension === "heif") return "image/heif";
+  if (extension === "bmp") return "image/bmp";
+  if (extension === "tiff") return "image/tiff";
+  if (extension === "avif") return "image/avif";
+  return null;
+}
+
+export const IMAGE_FILE_ACCEPT = IMAGE_EXTENSIONS.map((extension) => `.${extension}`).join(",");
+
 /**
  * Comprime uma imagem File redimensionando para maxDimension e convertendo para JPEG/WebP com qualidade ajustada.
  */
 export async function compressImage(file: File, maxDimension = 1600, quality = 0.85): Promise<File> {
-  // Se for GIF animado/SVG, retorna original
-  if (file.type === "image/svg+xml" || file.type === "image/gif") {
+  const detectedMimeType = detectImageMimeType(file);
+  // GIF animado e SVG devem preservar o formato original.
+  if (file.type === "image/svg+xml" || detectedMimeType === "image/gif") {
     return file;
   }
-  if (!file.type.startsWith("image/")) {
-    const ext = file.name.toLowerCase().split('.').pop();
-    if (!["jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "tiff", "avif"].includes(ext || "")) {
-      return file;
-    }
+  if (!detectedMimeType) {
+    return file;
   }
 
   return new Promise((resolve) => {
@@ -54,7 +74,7 @@ export async function compressImage(file: File, maxDimension = 1600, quality = 0
         ctx.drawImage(img, 0, 0, width, height);
 
         // Se for PNG ou terminar com .png, exportar como PNG; caso contrário, JPEG otimizado
-        const isPng = file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
+        const isPng = detectedMimeType === "image/png";
         const outputType = isPng ? "image/png" : "image/jpeg";
         const outputQuality = outputType === "image/jpeg" ? quality : undefined;
 
@@ -91,11 +111,7 @@ export async function compressImage(file: File, maxDimension = 1600, quality = 0
  * Processa uma lista de arquivos File: compacta cada um em paralelo e retorna os arquivos prontos.
  */
 export async function processFilesForUpload(files: FileList | File[]): Promise<File[]> {
-  const fileArray = Array.from(files).filter((f) => {
-    if (f.type.startsWith("image/")) return true;
-    const ext = f.name.toLowerCase().split('.').pop();
-    return ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp", "tiff", "avif"].includes(ext || "");
-  });
+  const fileArray = Array.from(files).filter((file) => Boolean(detectImageMimeType(file)));
   const compressedPromises = fileArray.map((file) => compressImage(file));
   return Promise.all(compressedPromises);
 }

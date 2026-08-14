@@ -14,7 +14,7 @@ import { ItemLogsModal } from "@/components/ItemLogsModal";
 import { ImageViewer } from "@/components/ImageViewer";
 import { useRef, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { processFilesForUpload } from "@/lib/imageUtils";
+import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
 
 export default function EPIs() {
   const { user } = useAuth();
@@ -402,7 +402,7 @@ export default function EPIs() {
           </div>
         )}
 
-        <input ref={photoFileRef} type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoUpload} />
+        <input ref={photoFileRef} type="file" accept={IMAGE_FILE_ACCEPT} multiple className="hidden" onChange={handlePhotoUpload} />
 
         {/* Modal: Histórico de movimentações */}
         {historyTarget && (

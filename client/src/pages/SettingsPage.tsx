@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ArrowLeft, Camera } from "lucide-react";
 import { TopNav } from "@/components/TopNav";
+import { IMAGE_FILE_ACCEPT } from "@/lib/imageUtils";
 import { LOGO_STORAGE_KEY, notifyAppLogoUpdated } from "@/components/AppLogo";
 import { useState, useEffect } from "react";
 
@@ -85,7 +86,7 @@ export default function SettingsPage() {
                 <Input
                   id="logo-upload"
                   type="file"
-                  accept="image/*"
+                  accept={IMAGE_FILE_ACCEPT}
                   className="hidden"
                   onChange={handleFileChange}
                 />

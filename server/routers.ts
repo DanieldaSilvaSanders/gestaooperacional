@@ -1359,7 +1359,8 @@ export const appRouter = router({
       }
 
       const buffer = Buffer.from(input.base64, "base64");
-      const result = await storagePut(`${ctx.user.id}/${input.entityType}/${Date.now()}-${input.fileName}`, buffer, input.mimeType);
+      const storageMimeType = input.mimeType.trim().toLowerCase() === "image/jpg" ? "image/jpeg" : input.mimeType.trim().toLowerCase();
+      const result = await storagePut(`${ctx.user.id}/${input.entityType}/${Date.now()}-${input.fileName}`, buffer, storageMimeType);
       await db.insert(photos).values({ entityType: input.entityType, entityId: input.entityId, url: result.url, fileKey: result.key, caption: input.caption || null });
       return { success: true, url: result.url };
     }),

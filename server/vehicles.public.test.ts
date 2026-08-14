@@ -109,4 +109,15 @@ describe("vehicles.publicByToken", () => {
     expect(insertedPhotos[0]).toMatchObject({ entityType: "epi", entityId: 88, fileKey: "epi-88.png" });
     expect(listed).toEqual(storedPhotos);
   });
+
+  it("normalizes the image/jpg MIME type before storing a JPEG upload", async () => {
+    const insertedPhotos: any[] = [];
+    mocks.getDb.mockResolvedValue(createFakeDb(insertedPhotos));
+    mocks.storagePut.mockResolvedValue({ key: "epi-89.jpg", url: "/manus-storage/epi-89.jpg" });
+
+    const caller = appRouter.createCaller(adminContext);
+    await caller.photos.upload({ entityType: "epi", entityId: 88, fileName: "epi.jpg", mimeType: "image/jpg", base64: "a".repeat(32) });
+
+    expect(mocks.storagePut).toHaveBeenCalledWith(expect.stringContaining("epi.jpg"), expect.any(Buffer), "image/jpeg");
+  });
 });

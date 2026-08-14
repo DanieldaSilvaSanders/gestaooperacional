@@ -15,7 +15,7 @@ import { ImageViewer } from "@/components/ImageViewer";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { processFilesForUpload } from "@/lib/imageUtils";
+import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
 
 export default function Vehicles() {
   const { user } = useAuth();
@@ -225,7 +225,7 @@ export default function Vehicles() {
           </div>
         )}
 
-        <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoUpload} />
+        <input ref={fileRef} type="file" accept={IMAGE_FILE_ACCEPT} multiple className="hidden" onChange={handlePhotoUpload} />
 
         {/* Modal: Histórico de movimentações */}
         {historyTarget && (
@@ -561,7 +561,7 @@ function VehicleDetail({
         )}
       </div>
 
-      <input ref={maintenanceFileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleMaintenancePhoto} />
+      <input ref={maintenanceFileRef} type="file" accept={IMAGE_FILE_ACCEPT} multiple className="hidden" onChange={handleMaintenancePhoto} />
 
       {/* Inline schedule form */}
       {scheduleId && (
