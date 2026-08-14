@@ -532,3 +532,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Impedir aprovação quando a data solicitada já tiver escala conflitante entre os técnicos envolvidos.
 - [x] Manter a solicitação pendente quando houver conflito e retornar mensagem clara ao gestor.
 - [x] Cobrir conflito, aprovação válida, atualização de cache, testes e build sem criar dados persistentes de teste.
+
+
+## Modalidades de troca de sobreaviso
+- [x] Permitir ao técnico solicitar cancelamento do sobreaviso do dia, sem selecionar substituto.
+- [x] Permitir ao técnico solicitar inversão com outro técnico, exigindo a seleção do técnico de destino.
+- [x] Persistir a modalidade da solicitação, manter validação de conflito e atualizar a escala somente após aprovação.
+- [x] Atualizar o formulário, o painel do gestor, testes, build e publicação sem criar dados persistentes de teste.

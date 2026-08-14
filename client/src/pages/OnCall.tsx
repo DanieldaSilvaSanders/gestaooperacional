@@ -34,7 +34,7 @@ export default function OnCall() {
   const [swapDialog, setSwapDialog] = useState<number | null>(null);
   const [noteText, setNoteText] = useState("");
   const [form, setForm] = useState({ technicianId: "", day: "", shift: "Sobreaviso", notes: "" });
-  const [swapForm, setSwapForm] = useState({ reason: "", targetDate: "", swapWithTechnicianId: "" });
+  const [swapForm, setSwapForm] = useState({ mode: "cancel" as "cancel" | "swap", reason: "", targetDate: "", swapWithTechnicianId: "" });
   const [calendarDate, setCalendarDate] = useState(() => new Date());
 
   const technicians = allUsers.filter((u: any) => u.role === "user");
@@ -125,7 +125,7 @@ export default function OnCall() {
                           <MessageSquarePlus className="h-3.5 w-3.5 mr-1" />Obs.
                         </Button>
                         {!isAdmin && (
-                          <Button size="sm" variant="ghost" className="h-8 text-xs text-amber-600 hover:text-amber-700" onClick={() => { setSwapDialog(s.id); setSwapForm({ reason: "", targetDate: "", swapWithTechnicianId: "" }); }}>
+                          <Button size="sm" variant="ghost" className="h-8 text-xs text-amber-600 hover:text-amber-700" onClick={() => { setSwapDialog(s.id); setSwapForm({ mode: "cancel", reason: "", targetDate: "", swapWithTechnicianId: "" }); }}>
                             <ArrowLeftRight className="h-3.5 w-3.5 mr-1" />Trocar
                           </Button>
                         )}
@@ -166,8 +166,8 @@ export default function OnCall() {
                     </div>
                     <p className="text-sm text-[#17243c]"><span className="font-medium">{isAdmin ? (techMap[r.technicianId] || `Técnico #${r.technicianId}`) : "Você"}</span> solicitou troca</p>
                     <p className="text-xs text-[#64748b]">Motivo: {r.reason}</p>
+                    {r.swapWithTechnicianId ? <p className="text-xs text-[#64748b]">Modalidade: Inversão com {techMap[r.swapWithTechnicianId] || `#${r.swapWithTechnicianId}`}</p> : <p className="text-xs text-[#64748b]">Modalidade: Cancelamento do sobreaviso do dia</p>}
                     {r.targetDate && <p className="text-xs text-[#64748b]">Data desejada: {new Date(r.targetDate).toLocaleDateString("pt-BR")}</p>}
-                    {r.swapWithTechnicianId && <p className="text-xs text-[#64748b]">Trocar com: {techMap[r.swapWithTechnicianId] || `#${r.swapWithTechnicianId}`}</p>}
                     {r.responseNote && <p className="text-xs text-[#475569] mt-1 italic">Resposta: {r.responseNote}</p>}
                   </div>
                   {isAdmin && (r.status === "pending" || r.status === "review") && (
@@ -249,31 +249,58 @@ export default function OnCall() {
       <Dialog open={swapDialog !== null} onOpenChange={() => setSwapDialog(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Solicitar troca de sobreaviso</DialogTitle>
+            <DialogTitle>Solicitar alteração de sobreaviso</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Motivo da troca</Label>
-              <Textarea value={swapForm.reason} onChange={e => setSwapForm(f => ({ ...f, reason: e.target.value }))} placeholder="Explique o motivo..." rows={3} />
-            </div>
-            <div className="space-y-2">
-              <Label>Dia desejado para troca</Label>
-              <Input type="date" value={swapForm.targetDate} onChange={e => setSwapForm(f => ({ ...f, targetDate: e.target.value }))} />
-            </div>
-            <div className="space-y-2">
-              <Label>Trocar com qual técnico?</Label>
-              <Select value={swapForm.swapWithTechnicianId} onValueChange={v => setSwapForm(f => ({ ...f, swapWithTechnicianId: v }))}>
-                <SelectTrigger><SelectValue placeholder="Selecione o colega" /></SelectTrigger>
+              <Label>O que você precisa solicitar?</Label>
+              <Select value={swapForm.mode} onValueChange={(value: "cancel" | "swap") => setSwapForm(f => ({ ...f, mode: value, targetDate: "", swapWithTechnicianId: "" }))}>
+                <SelectTrigger><SelectValue placeholder="Selecione a modalidade" /></SelectTrigger>
                 <SelectContent>
-                  {allUsers.filter((u: any) => u.id !== user?.id && u.role === "user").map((t: any) => <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>)}
+                  <SelectItem value="cancel">Cancelar o sobreaviso deste dia</SelectItem>
+                  <SelectItem value="swap">Inverter com outro técnico</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {swapForm.mode === "cancel" ? "O gestor analisará o cancelamento da sua escala neste dia." : "Escolha o técnico e a data da escala dele para solicitar a inversão."}
+            </div>
+            <div className="space-y-2">
+              <Label>Motivo da solicitação</Label>
+              <Textarea value={swapForm.reason} onChange={e => setSwapForm(f => ({ ...f, reason: e.target.value }))} placeholder="Explique o motivo..." rows={3} />
+            </div>
+            {swapForm.mode === "swap" && (
+              <>
+                <div className="space-y-2">
+                  <Label>Data do sobreaviso do outro técnico</Label>
+                  <Input type="date" value={swapForm.targetDate} onChange={e => setSwapForm(f => ({ ...f, targetDate: e.target.value }))} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Inverter com qual técnico?</Label>
+                  <Select value={swapForm.swapWithTechnicianId} onValueChange={v => setSwapForm(f => ({ ...f, swapWithTechnicianId: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecione o colega" /></SelectTrigger>
+                    <SelectContent>
+                      {allUsers.filter((u: any) => u.id !== user?.id && u.role === "user").map((t: any) => <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSwapDialog(null)}>Cancelar</Button>
-            <Button className="bg-amber-500 hover:bg-amber-600 text-white" disabled={!swapForm.reason || !swapForm.targetDate || !swapForm.swapWithTechnicianId} onClick={() => swapMut.mutate({ onCallId: swapDialog!, reason: swapForm.reason, targetDate: swapForm.targetDate, swapWithTechnicianId: Number(swapForm.swapWithTechnicianId) })}>
-              Enviar solicitação
+            <Button
+              className="bg-amber-500 hover:bg-amber-600 text-white"
+              disabled={!swapForm.reason.trim() || (swapForm.mode === "swap" && (!swapForm.targetDate || !swapForm.swapWithTechnicianId)) || swapMut.isPending}
+              onClick={() => swapMut.mutate({
+                onCallId: swapDialog!,
+                mode: swapForm.mode,
+                reason: swapForm.reason,
+                targetDate: swapForm.mode === "swap" ? swapForm.targetDate : undefined,
+                swapWithTechnicianId: swapForm.mode === "swap" ? Number(swapForm.swapWithTechnicianId) : undefined,
+              })}
+            >
+              {swapMut.isPending ? "Enviando..." : "Enviar solicitação"}
             </Button>
           </DialogFooter>
         </DialogContent>

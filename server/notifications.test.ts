@@ -81,11 +81,11 @@ describe("automatic notifications", () => {
     mocks.getDb.mockResolvedValue(specificRouteDb());
     const caller = appRouter.createCaller(context);
     await caller.vehicles.createMaintenance({ vehicleId: 10, requestNote: "Falha no veículo" });
-    await caller.onCall.requestSwap({ onCallId: 3, reason: "Conflito de agenda", targetDate: "2026-08-15", swapWithTechnicianId: 8 });
+    await caller.onCall.requestSwap({ onCallId: 3, mode: "swap", reason: "Conflito de agenda", targetDate: "2026-08-15", swapWithTechnicianId: 8 });
     await caller.epis.requestSwap({ epiId: 11, reason: "Equipamento danificado" });
     await flushNotifications();
     expect(mocks.notifyOwner).toHaveBeenCalledWith(expect.objectContaining({ title: "Nova solicitação de manutenção" }));
-    expect(mocks.notifyOwner).toHaveBeenCalledWith(expect.objectContaining({ title: "Nova troca de sobreaviso" }));
+    expect(mocks.notifyOwner).toHaveBeenCalledWith(expect.objectContaining({ title: "Nova solicitação de sobreaviso" }));
     expect(mocks.notifyOwner).toHaveBeenCalledWith(expect.objectContaining({ title: "Nova solicitação de troca de EPI" }));
   });
 

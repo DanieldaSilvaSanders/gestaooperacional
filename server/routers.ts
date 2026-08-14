@@ -794,19 +794,31 @@ export const appRouter = router({
     }),
     requestSwap: protectedProcedure.input(z.object({
       onCallId: z.number(),
+      mode: z.enum(["cancel", "swap"]).default("swap"),
       reason: z.string().min(2),
-      targetDate: z.string(),
-      swapWithTechnicianId: z.number(),
+      targetDate: z.string().optional(),
+      swapWithTechnicianId: z.number().optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
-      // Validate ownership
       const item = (await db.select().from(onCall).where(eq(onCall.id, input.onCallId)).limit(1))[0];
-      if (!item) throw new Error("NOT_FOUND");
-      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
-      if (input.swapWithTechnicianId === ctx.user.id) throw new TRPCError({ code: "BAD_REQUEST", message: "Escolha outro técnico para realizar a troca." });
-      const targetDate = new Date(input.targetDate);
-      if (Number.isNaN(targetDate.getTime())) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma data válida para a troca." });
+      if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Escala de sobreaviso não encontrada." });
+      if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode solicitar alteração desta escala." });
+
+      let targetDate: Date | null = null;
+      let swapWithTechnicianId: number | null = null;
+      if (input.mode === "swap") {
+        if (!input.targetDate || !input.swapWithTechnicianId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione a data e o técnico para inverter o sobreaviso." });
+        }
+        if (input.swapWithTechnicianId === ctx.user.id || input.swapWithTechnicianId === item.technicianId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Escolha outro técnico para realizar a inversão." });
+        }
+        targetDate = new Date(input.targetDate);
+        if (Number.isNaN(targetDate.getTime())) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma data válida para a inversão." });
+        swapWithTechnicianId = input.swapWithTechnicianId;
+      }
+
       await db.insert(requests).values({
         type: "oncall",
         itemType: "oncall",
@@ -814,10 +826,11 @@ export const appRouter = router({
         technicianId: ctx.user.id,
         reason: input.reason,
         targetDate,
-        swapWithTechnicianId: input.swapWithTechnicianId,
+        swapWithTechnicianId,
       });
-      void sendOwnerNotification("Nova troca de sobreaviso", `O técnico ${ctx.user.name ?? ctx.user.id} solicitou troca: ${input.reason}`);
-      return { success: true };
+      const label = input.mode === "cancel" ? "cancelamento" : "inversão";
+      void sendOwnerNotification("Nova solicitação de sobreaviso", `O técnico ${ctx.user.name ?? ctx.user.id} solicitou ${label}: ${input.reason}`);
+      return { success: true, mode: input.mode };
     }),
     swapRequests: protectedProcedure.query(async ({ ctx }) => {
       const db = await getDb();
@@ -1172,34 +1185,41 @@ export const appRouter = router({
         throw new TRPCError({ code: "BAD_REQUEST", message: "Trocas de sobreaviso aceitam apenas aprovação ou recusa." });
       }
 
-      let onCallPlan: {
-        targetDay: Date;
-        targetTechnicianId: number;
-        sourceSchedule: typeof onCall.$inferSelect;
-        targetSchedule?: typeof onCall.$inferSelect;
-      } | null = null;
+      let onCallPlan:
+        | { mode: "cancel"; sourceSchedule: typeof onCall.$inferSelect }
+        | { mode: "swap"; targetDay: Date; targetTechnicianId: number; sourceSchedule: typeof onCall.$inferSelect; targetSchedule: typeof onCall.$inferSelect }
+        | null = null;
 
       if (isOnCallRequest && input.status === "approved") {
-        const targetDay = existing.targetDate ? new Date(existing.targetDate) : null;
-        if (!targetDay || Number.isNaN(targetDay.getTime()) || !existing.swapWithTechnicianId) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "A troca não possui data ou técnico de destino válidos." });
-        }
-        if (existing.swapWithTechnicianId === existing.technicianId) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "O técnico de destino precisa ser diferente do solicitante." });
-        }
-
         const sourceSchedule = (await db.select().from(onCall)
           .where(existing.itemId ? eq(onCall.id, existing.itemId) : eq(onCall.technicianId, existing.technicianId))
           .limit(1))[0];
-        if (!sourceSchedule) throw new TRPCError({ code: "NOT_FOUND", message: "Escala de origem não encontrada para esta troca." });
+        if (!sourceSchedule) throw new TRPCError({ code: "NOT_FOUND", message: "Escala de origem não encontrada para esta solicitação." });
 
-        const targetSchedules = await db.select().from(onCall).where(eq(onCall.day, targetDay));
-        const conflictingSchedules = targetSchedules.filter((schedule) => schedule.id !== sourceSchedule.id);
-        if (conflictingSchedules.length > 1) {
-          throw new TRPCError({ code: "CONFLICT", message: `A data ${targetDay.toLocaleDateString("pt-BR")} já possui dois técnicos escalados. Escolha outra data para a troca.` });
+        const isCancellation = !existing.targetDate && !existing.swapWithTechnicianId;
+        if (isCancellation) {
+          onCallPlan = { mode: "cancel", sourceSchedule };
+        } else {
+          const targetDay = existing.targetDate ? new Date(existing.targetDate) : null;
+          if (!targetDay || Number.isNaN(targetDay.getTime()) || !existing.swapWithTechnicianId) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "A inversão não possui data ou técnico de destino válidos." });
+          }
+          if (existing.swapWithTechnicianId === existing.technicianId) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "O técnico de destino precisa ser diferente do solicitante." });
+          }
+
+          const targetSchedules = await db.select().from(onCall).where(eq(onCall.day, targetDay));
+          const conflictingSchedules = targetSchedules.filter((schedule) => schedule.id !== sourceSchedule.id);
+          if (conflictingSchedules.length > 1) {
+            throw new TRPCError({ code: "CONFLICT", message: `A data ${targetDay.toLocaleDateString("pt-BR")} já possui dois técnicos escalados. Escolha outra data para a inversão.` });
+          }
+          const targetSchedule = conflictingSchedules.find((schedule) => schedule.technicianId === existing.swapWithTechnicianId);
+          if (!targetSchedule) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "O técnico selecionado não possui escala na data indicada para inverter." });
+          }
+
+          onCallPlan = { mode: "swap", targetDay, targetTechnicianId: existing.swapWithTechnicianId, sourceSchedule, targetSchedule };
         }
-
-        onCallPlan = { targetDay, targetTechnicianId: existing.swapWithTechnicianId, sourceSchedule, targetSchedule: conflictingSchedules[0] };
       }
 
       await db.update(requests).set({
@@ -1213,17 +1233,14 @@ export const appRouter = router({
         await db.update(maintenances).set({ status: maintenanceStatus }).where(eq(maintenances.id, existing.maintenanceId));
       }
 
-      if (onCallPlan) {
+      if (onCallPlan?.mode === "cancel") {
+        await db.delete(onCall).where(eq(onCall.id, onCallPlan.sourceSchedule.id));
+      } else if (onCallPlan?.mode === "swap") {
         const { targetDay, targetTechnicianId, sourceSchedule, targetSchedule } = onCallPlan;
-        const approvalNote = `Troca de sobreaviso aprovada na solicitação #${existing.id} para ${targetDay.toLocaleDateString("pt-BR")}`;
+        const approvalNote = `Inversão de sobreaviso aprovada na solicitação #${existing.id} para ${targetDay.toLocaleDateString("pt-BR")}`;
         const appendNote = (current: string | null | undefined) => current ? `${current}\n---\n${approvalNote}` : approvalNote;
-
-        if (targetSchedule) {
-          await db.update(onCall).set({ technicianId: targetTechnicianId, notes: appendNote(sourceSchedule.notes) }).where(eq(onCall.id, sourceSchedule.id));
-          await db.update(onCall).set({ technicianId: existing.technicianId, notes: appendNote(targetSchedule.notes) }).where(eq(onCall.id, targetSchedule.id));
-        } else {
-          await db.update(onCall).set({ day: targetDay, notes: appendNote(sourceSchedule.notes) }).where(eq(onCall.id, sourceSchedule.id));
-        }
+        await db.update(onCall).set({ technicianId: targetTechnicianId, notes: appendNote(sourceSchedule.notes) }).where(eq(onCall.id, sourceSchedule.id));
+        await db.update(onCall).set({ technicianId: existing.technicianId, notes: appendNote(targetSchedule.notes) }).where(eq(onCall.id, targetSchedule.id));
       }
 
       if (input.status === "approved" && input.resolutionDestination) {

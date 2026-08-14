@@ -205,6 +205,7 @@ describe("on-call swap workflow", () => {
     const caller = appRouter.createCaller(ctx(user));
     await caller.onCall.requestSwap({
       onCallId: 66,
+      mode: "swap",
       reason: "Não poderei cumprir a escala",
       targetDate: "2026-08-14",
       swapWithTechnicianId: 9,
@@ -220,6 +221,37 @@ describe("on-call swap workflow", () => {
     }));
   });
 
+  it("creates a cancellation request without a target date or replacement technician", async () => {
+    const item = { id: 66, technicianId: user.id };
+    const select = vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [item]) })) })) }));
+    const values = vi.fn(async () => []);
+    mocks.getDb.mockResolvedValue({ select, insert: vi.fn(() => ({ values })) });
+
+    const caller = appRouter.createCaller(ctx(user));
+    await caller.onCall.requestSwap({ onCallId: 66, mode: "cancel", reason: "Não poderei cumprir o sobreaviso" });
+
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({
+      type: "oncall",
+      itemType: "oncall",
+      itemId: 66,
+      technicianId: user.id,
+      targetDate: null,
+      swapWithTechnicianId: null,
+    }));
+  });
+
+  it("rejects an inversion request without a selected technician", async () => {
+    const item = { id: 66, technicianId: user.id };
+    const select = vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [item]) })) })) }));
+    mocks.getDb.mockResolvedValue({ select });
+
+    const caller = appRouter.createCaller(ctx(user));
+    await expect(caller.onCall.requestSwap({ onCallId: 66, mode: "swap", reason: "Preciso inverter", targetDate: "2026-08-14" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: expect.stringContaining("Selecione a data e o técnico"),
+    });
+  });
+
   it("approves an on-call swap and moves the source schedule to the requested day", async () => {
     const request = {
       id: 77,
@@ -233,10 +265,11 @@ describe("on-call swap workflow", () => {
       maintenanceId: null,
     };
     const sourceSchedule = { id: 66, day: new Date("2026-08-12T00:00:00.000Z"), technicianId: user.id, notes: null };
+    const targetSchedule = { id: 67, day: request.targetDate, technicianId: 9, notes: null };
     const select = vi.fn()
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) })
-      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(async () => []) })) });
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(async () => [targetSchedule]) })) });
     const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
     mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })) });
 
@@ -244,7 +277,27 @@ describe("on-call swap workflow", () => {
     await caller.requests.updateStatus({ id: request.id, status: "approved" });
 
     expect(set).toHaveBeenCalledWith(expect.objectContaining({ status: "approved", resolutionDestination: null }));
-    expect(set).toHaveBeenCalledWith(expect.objectContaining({ day: request.targetDate, notes: expect.stringContaining("Troca de sobreaviso aprovada") }));
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ technicianId: 9, notes: expect.stringContaining("Inversão de sobreaviso aprovada") }));
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ technicianId: user.id, notes: expect.stringContaining("Inversão de sobreaviso aprovada") }));
+  });
+
+  it("approves an on-call cancellation by removing the source schedule", async () => {
+    const request = { id: 76, type: "oncall", itemId: 66, technicianId: user.id, status: "pending", targetDate: null, swapWithTechnicianId: null, maintenanceId: null };
+    const sourceSchedule = { id: 66, day: new Date("2026-08-12T00:00:00.000Z"), technicianId: user.id, notes: null };
+    const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) });
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    const update = vi.fn(() => ({ set }));
+    const removeWhere = vi.fn(async () => []);
+    const db = { select, update, delete: vi.fn(() => ({ where: removeWhere })) };
+    mocks.getDb.mockResolvedValue(db);
+
+    const caller = appRouter.createCaller(ctx(admin));
+    await caller.requests.updateStatus({ id: request.id, status: "approved", responseNote: "Cancelamento aprovado." });
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ status: "approved" }));
+    expect(removeWhere).toHaveBeenCalled();
   });
 
   it("blocks approval when the requested day already has two other schedules", async () => {
