@@ -646,3 +646,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Isolar e corrigir o posicionamento fixo da barra mobile para evitar rolagem horizontal na Home.
 - [x] Aplicar restrição global de largura máxima (`overflow-x: hidden`) no root e body para prevenir desalinhamentos.
 - [x] Validar a Home em viewport mobile (390x844) e em desktop (1280x720) com screenshots e testes aprovados.
+
+## Restrição da Tabela de Sobreaviso ao Gestor
+- [x] Ocultar a tabela mensal completa de sobreaviso e o botão de exportação de imagem para usuários com perfil de técnico (`user`).
+- [x] Exibir uma mensagem restrita e informativa para técnicos na página de sobreaviso, mantendo visíveis apenas as suas próprias solicitações de troca.
+- [x] Garantir que o gestor mantenha acesso total à tabela, escala diária e download da imagem PNG.
+- [x] Validar por testes automatizados, TypeScript, build e checkpoint final.

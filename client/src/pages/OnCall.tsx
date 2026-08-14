@@ -134,9 +134,11 @@ export default function OnCall() {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button type="button" variant="outline" onClick={handleCopyMonthExport} className="border-[#cbd5e1] bg-white text-[#1456d9] hover:bg-[#eff6ff]">
-            <ImageIcon className="mr-2 h-4 w-4" />{isExportCopied ? "Imagem copiada" : "Copiar tabela como imagem"}
-          </Button>
+          {isAdmin && (
+            <Button type="button" variant="outline" onClick={handleCopyMonthExport} className="border-[#cbd5e1] bg-white text-[#1456d9] hover:bg-[#eff6ff]">
+              <ImageIcon className="mr-2 h-4 w-4" />{isExportCopied ? "Imagem copiada" : "Copiar tabela como imagem"}
+            </Button>
+          )}
           {isAdmin && (
             <Button onClick={() => setShowCreate(true)} className="bg-[#d9f36a] text-[#10213f] hover:bg-[#c8e254] font-semibold shadow-none">
               <Plus className="h-4 w-4 mr-2" />Nova escala
@@ -144,8 +146,21 @@ export default function OnCall() {
           )}
         </div>
       </div>
-      <p className="text-sm text-[#64748b] mb-6">Gerencie as escalas de sobreaviso da equipe. Técnicos podem solicitar trocas de dia.</p>
+      <p className="mb-6 text-sm text-[#64748b]">{isAdmin ? "Gerencie as escalas de sobreaviso da equipe e baixe a tabela mensal como imagem para compartilhar no WhatsApp." : "A tabela mensal e o download da imagem ficam disponíveis apenas para o gestor. Aqui você pode acompanhar seu sobreaviso e enviar solicitações de troca."}</p>
 
+      {!isAdmin && (
+        <Card className="mb-8 border border-[#dbe5f4] bg-[#f8fbff] shadow-sm">
+          <CardContent className="flex items-start gap-3 p-5">
+            <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-[#1456d9]" />
+            <div>
+              <p className="font-semibold text-[#17243c]">Tabela mensal restrita ao gestor</p>
+              <p className="mt-1 text-sm text-[#64748b]">A visualização completa da escala e a exportação da imagem são disponibilizadas somente pelo gestor responsável.</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {isAdmin && (
       <Card className="mb-8 overflow-hidden rounded-none border border-[#aeb7c2] bg-white shadow-sm">
         <CardHeader className="border-b-0 p-0">
           <div className="flex items-center justify-between px-4 py-3 sm:px-6">
@@ -191,6 +206,7 @@ export default function OnCall() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {isAdmin && (
         <Card className="mb-8 border-0 shadow-sm">
@@ -258,7 +274,7 @@ export default function OnCall() {
       {/* Schedules Table */}
       <Card className="border-0 shadow-sm mb-8">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base font-semibold text-[#17243c]">Escalas cadastradas</CardTitle>
+          <CardTitle className="text-base font-semibold text-[#17243c]">{isAdmin ? "Escalas cadastradas" : "Meu sobreaviso"}</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
