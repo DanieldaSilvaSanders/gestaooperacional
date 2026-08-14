@@ -13,6 +13,7 @@ import { verifyAdminPassword } from "./auth";
 import { adminCredentials, tools, vehicles, maintenances, requests, epis, photos, users, itemLogs } from "../drizzle/schema";
 import { onCall } from "../drizzle/schema";
 import { storagePut, storageGetSignedUrl } from "./storage";
+import { findConsecutiveScheduleConflict, normalizeScheduleDay, startOfUtcDay } from "./oncallRules";
 
 const STOCK_STATES = ["Disponível", "Manutenção", "Descarte"] as const;
 type StockState = (typeof STOCK_STATES)[number];
@@ -25,12 +26,6 @@ function parseDateOnlyUtcNoon(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const date = new Date(`${value}T12:00:00.000Z`);
   return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function startOfUtcDay(value: Date) {
-  const start = new Date(value);
-  start.setUTCHours(0, 0, 0, 0);
-  return start;
 }
 
 function formatUtcDate(value: Date) {
@@ -757,7 +752,16 @@ export const appRouter = router({
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
-      await db.insert(onCall).values({ technicianId: input.technicianId, day: new Date(input.day), shift: input.shift ?? "Sobreaviso", notes: input.notes ?? null });
+      const scheduleDay = normalizeScheduleDay(input.day);
+      if (!scheduleDay) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma data válida para o sobreaviso." });
+      }
+      const nearbySchedules = await db.select({ id: onCall.id, technicianId: onCall.technicianId, day: onCall.day }).from(onCall);
+      const conflict = findConsecutiveScheduleConflict(nearbySchedules, input.technicianId, scheduleDay);
+      if (conflict) {
+        throw new TRPCError({ code: "CONFLICT", message: "Este técnico não pode ficar em dias consecutivos de sobreaviso. Escolha outro dia ou outro técnico." });
+      }
+      await db.insert(onCall).values({ technicianId: input.technicianId, day: scheduleDay, shift: input.shift ?? "Sobreaviso", notes: input.notes ?? null });
       return { success: true };
     }),
     update: adminProcedure.input(z.object({
@@ -769,9 +773,23 @@ export const appRouter = router({
     })).mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) return { success: false };
+      const current = (await db.select().from(onCall).where(eq(onCall.id, input.id)).limit(1))[0];
+      if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Escala de sobreaviso não encontrada." });
+
+      const nextTechnicianId = input.technicianId ?? current.technicianId;
+      const nextDay = input.day ? normalizeScheduleDay(input.day) : new Date(current.day);
+      if (!nextDay) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma data válida para o sobreaviso." });
+      }
+      const nearbySchedules = await db.select({ id: onCall.id, technicianId: onCall.technicianId, day: onCall.day }).from(onCall);
+      const conflict = findConsecutiveScheduleConflict(nearbySchedules, nextTechnicianId, nextDay, [input.id]);
+      if (conflict) {
+        throw new TRPCError({ code: "CONFLICT", message: "Este técnico não pode ficar em dias consecutivos de sobreaviso. Escolha outro dia ou outro técnico." });
+      }
+
       const { id, day, ...rest } = input;
       const updateData: Record<string, unknown> = { ...rest };
-      if (day) updateData.day = new Date(day);
+      if (day) updateData.day = nextDay;
       await db.update(onCall).set(updateData).where(eq(onCall.id, id));
       return { success: true };
     }),
@@ -1272,6 +1290,13 @@ export const appRouter = router({
           const targetSchedule = conflictingSchedules.find((schedule) => schedule.technicianId === existing.swapWithTechnicianId);
           if (!targetSchedule) {
             throw new TRPCError({ code: "BAD_REQUEST", message: "O técnico selecionado não possui escala na data indicada para inverter." });
+          }
+
+          const allSchedules = await db.select({ id: onCall.id, technicianId: onCall.technicianId, day: onCall.day }).from(onCall);
+          const targetTechnicianConflict = findConsecutiveScheduleConflict(allSchedules, existing.swapWithTechnicianId, sourceSchedule.day, [sourceSchedule.id, targetSchedule.id]);
+          const sourceTechnicianConflict = findConsecutiveScheduleConflict(allSchedules, sourceSchedule.technicianId, targetDay, [sourceSchedule.id, targetSchedule.id]);
+          if (targetTechnicianConflict || sourceTechnicianConflict) {
+            throw new TRPCError({ code: "CONFLICT", message: "A inversão criaria dias consecutivos de sobreaviso para um dos técnicos. Escolha outra data." });
           }
 
           onCallPlan = { mode: "swap", targetDay, targetTechnicianId: existing.swapWithTechnicianId, sourceSchedule, targetSchedule };

@@ -25,7 +25,7 @@ export default function OnCall() {
   const { data: swapReqs = [] } = trpc.onCall.swapRequests.useQuery();
   const { data: allUsers = [] } = trpc.users.list.useQuery();
 
-  const createMut = trpc.onCall.create.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala cadastrada"); setShowCreate(false); } });
+  const createMut = trpc.onCall.create.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala cadastrada"); setShowCreate(false); }, onError: (error) => toast.error(error.message) });
   const deleteMut = trpc.onCall.delete.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala removida"); } });
   const addNoteMut = trpc.onCall.addNote.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Observação adicionada"); setNoteDialog(null); } });
   const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação de troca enviada"); setSwapDialog(null); } });

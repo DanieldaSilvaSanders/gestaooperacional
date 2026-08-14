@@ -328,7 +328,8 @@ describe("on-call swap workflow", () => {
     const select = vi.fn()
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) })
-      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(async () => [targetSchedule]) })) });
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(async () => [targetSchedule]) })) })
+      .mockReturnValueOnce({ from: vi.fn(async () => []) });
     const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
     mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })) });
 

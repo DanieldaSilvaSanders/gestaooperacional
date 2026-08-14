@@ -608,3 +608,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Permitir editar o nome exibido do técnico e manter o celular somente no cadastro abaixo da tabela.
 - [x] Integrar a área de edição abaixo da tabela sem exibir celulares na tabela principal.
 - [x] Adicionar testes de autorização e mutações, validar desktop/mobile, build e salvar checkpoint.
+
+## Regra de Dias Consecutivos e Virada de Mês no Sobreaviso
+- [x] Implementar validação no backend para impedir que o mesmo técnico seja escalado em dias consecutivos de sobreaviso.
+- [x] Tratar a virada entre o último dia de um mês e o primeiro dia do mês subsequente para impedir escalas consecutivas.
+- [x] Atualizar as procedures tRPC de criação e alteração de escala para retornar erro descritivo em caso de violação.
+- [x] Adicionar testes automatizados cobrindo dias consecutivos no mesmo mês e na virada de mês.
+- [x] Validar a experiência na interface e salvar checkpoint final.
