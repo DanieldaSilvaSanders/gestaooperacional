@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function OnCall() {
   const { user } = useAuth();
@@ -28,13 +28,14 @@ export default function OnCall() {
   const deleteMut = trpc.onCall.delete.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala removida"); } });
   const addNoteMut = trpc.onCall.addNote.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Observação adicionada"); setNoteDialog(null); } });
   const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação de troca enviada"); setSwapDialog(null); } });
-  const editSwapMut = trpc.onCall.updateSwapRequest.useMutation({ onSuccess: async () => { await Promise.all([utils.onCall.swapRequests.invalidate(), utils.onCall.list.invalidate(), utils.requests.list.invalidate()]); toast.success("Solicitação atualizada"); setEditRequest(null); }, onError: (error) => toast.error(error.message) });
+  const editSwapMut = trpc.onCall.updateSwapRequest.useMutation({ onSuccess: async () => { await Promise.all([utils.onCall.swapRequests.invalidate(), utils.onCall.list.invalidate(), utils.requests.list.invalidate()]); toast.success("Solicitação atualizada"); setEditDialogOpen(false); }, onError: (error) => toast.error(error.message) });
   const statusMut = trpc.requests.updateStatus.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); utils.onCall.swapRequests.invalidate(); utils.requests.list.invalidate(); toast.success("Status atualizado"); }, onError: (error) => toast.error(error.message) });
 
   const [showCreate, setShowCreate] = useState(false);
   const [noteDialog, setNoteDialog] = useState<number | null>(null);
   const [swapDialog, setSwapDialog] = useState<number | null>(null);
   const [editRequest, setEditRequest] = useState<any | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
   const [form, setForm] = useState({ technicianId: "", day: "", shift: "Sobreaviso", notes: "" });
   const [swapForm, setSwapForm] = useState({ mode: "cancel" as "cancel" | "swap", reason: "", targetDate: "", swapWithTechnicianId: "" });
@@ -42,9 +43,16 @@ export default function OnCall() {
 
   const technicians = allUsers.filter((u: any) => u.role === "user");
   const techMap = Object.fromEntries(allUsers.map((u: any) => [u.id, u.name || `Técnico #${u.id}`]));
+
+  useEffect(() => {
+    if (editDialogOpen || !editRequest) return;
+    const timer = window.setTimeout(() => setEditRequest(null), 240);
+    return () => window.clearTimeout(timer);
+  }, [editDialogOpen, editRequest]);
   const openEditRequest = (request: any) => {
     setSwapDialog(null);
     setEditRequest(request);
+    setEditDialogOpen(true);
     setSwapForm({
       mode: request.swapWithTechnicianId ? "swap" : "cancel",
       reason: request.reason ?? "",
@@ -325,7 +333,7 @@ export default function OnCall() {
       </Dialog>
 
       {/* Edit Pending Swap Request Dialog (Technician) */}
-      <Dialog open={editRequest !== null} onOpenChange={() => setEditRequest(null)}>
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Editar solicitação de sobreaviso</DialogTitle>
@@ -367,7 +375,7 @@ export default function OnCall() {
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditRequest(null)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancelar</Button>
             <Button
               className="bg-[#1456d9] hover:bg-[#0f3fa8] text-white"
               disabled={!editRequest || !swapForm.reason.trim() || (swapForm.mode === "swap" && (!swapForm.targetDate || !swapForm.swapWithTechnicianId)) || editSwapMut.isPending}

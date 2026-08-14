@@ -560,3 +560,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Corrigir o salvamento e a reabertura da data escolhida na edição de solicitação pendente.
 - [x] Adicionar testes de regressão para alteração de data, cancelamento e inversão.
 - [x] Validar no navegador em viewport mobile, executar TypeScript/build e salvar checkpoint.
+
+## Correção do erro React removeChild
+- [x] Investigar o stack trace e localizar o componente que provoca a remoção DOM inválida.
+- [x] Corrigir o ciclo de montagem/desmontagem sem quebrar modais, navegação ou notificações.
+- [x] Adicionar teste ou validação de regressão para o fluxo afetado.
+- [x] Executar testes, TypeScript, build, validação visual e salvar checkpoint.
