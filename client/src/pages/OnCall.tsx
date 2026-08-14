@@ -27,7 +27,7 @@ export default function OnCall() {
   const deleteMut = trpc.onCall.delete.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala removida"); } });
   const addNoteMut = trpc.onCall.addNote.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Observação adicionada"); setNoteDialog(null); } });
   const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação de troca enviada"); setSwapDialog(null); } });
-  const statusMut = trpc.requests.updateStatus.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Status atualizado"); } });
+  const statusMut = trpc.requests.updateStatus.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); utils.onCall.swapRequests.invalidate(); utils.requests.list.invalidate(); toast.success("Status atualizado"); }, onError: (error) => toast.error(error.message) });
 
   const [showCreate, setShowCreate] = useState(false);
   const [noteDialog, setNoteDialog] = useState<number | null>(null);
@@ -170,16 +170,13 @@ export default function OnCall() {
                     {r.swapWithTechnicianId && <p className="text-xs text-[#64748b]">Trocar com: {techMap[r.swapWithTechnicianId] || `#${r.swapWithTechnicianId}`}</p>}
                     {r.responseNote && <p className="text-xs text-[#475569] mt-1 italic">Resposta: {r.responseNote}</p>}
                   </div>
-                  {isAdmin && r.status === "pending" && (
+                  {isAdmin && (r.status === "pending" || r.status === "review") && (
                     <div className="flex gap-2 shrink-0">
-                      <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "approved" })}>
-                        Confirmar
+                      <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "approved", responseNote: r.targetDate ? `Troca aprovada para ${new Date(r.targetDate).toLocaleDateString("pt-BR")}.` : "Troca de sobreaviso aprovada." })} disabled={statusMut.isPending}>
+                        <CheckCircle2 className="h-3 w-3 mr-1" />Aprovado
                       </Button>
-                      <Button size="sm" className="h-8 bg-amber-500 hover:bg-amber-600 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "review" })}>
-                        Análise
-                      </Button>
-                      <Button size="sm" className="h-8 bg-red-500 hover:bg-red-600 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "rejected" })}>
-                        Recusar
+                      <Button size="sm" className="h-8 bg-red-500 hover:bg-red-600 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "rejected", responseNote: "Troca de sobreaviso recusada pelo gestor." })} disabled={statusMut.isPending}>
+                        <XCircle className="h-3 w-3 mr-1" />Recusado
                       </Button>
                     </div>
                   )}

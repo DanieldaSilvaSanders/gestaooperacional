@@ -26,6 +26,7 @@ export default function AdminRequests() {
 
 function AdminRequestsContent() {
   const { user } = useAuth();
+  const utils = trpc.useUtils();
   const [, setLocation] = useLocation();
   const [responseNote, setResponseNote] = useState("");
   const [selectedRequest, setSelectedRequest] = useState<any>(null);
@@ -70,6 +71,8 @@ function AdminRequestsContent() {
       setResponseNote("");
       setSelectedRequest(null);
       refetchRequests();
+      utils.onCall.list.invalidate();
+      utils.onCall.swapRequests.invalidate();
     },
     onError: (err) => toast.error(err.message),
   });
@@ -192,75 +195,114 @@ function AdminRequestsContent() {
 
         {(req.status === "pending" || req.status === "review") && (
           <div className="flex flex-wrap gap-2 pt-3 border-t border-[#e7ebf2]">
-            {/* Aprovar com Descarte */}
-            <Button
-              size="sm"
-              className="h-8 text-xs bg-red-600 hover:bg-red-700 text-white"
-              onClick={() =>
-                updateStatusMutation.mutate({
-                  id: req.id,
-                  status: "approved",
-                  resolutionDestination: "descarte",
-                  responseNote: "Aprovado para descarte. Item separado do estoque disponível.",
-                })
-              }
-              disabled={updateStatusMutation.isPending}
-            >
-              <CheckCircle2 className="h-3 w-3 mr-1" />
-              Aprovado / Descarte
-            </Button>
+            {req.type === "oncall" ? (
+              <>
+                <Button
+                  size="sm"
+                  className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                  onClick={() =>
+                    updateStatusMutation.mutate({
+                      id: req.id,
+                      status: "approved",
+                      responseNote: req.targetDate
+                        ? `Troca de sobreaviso aprovada para ${new Date(req.targetDate).toLocaleDateString("pt-BR")}.`
+                        : "Troca de sobreaviso aprovada.",
+                    })
+                  }
+                  disabled={updateStatusMutation.isPending}
+                >
+                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                  Aprovado
+                </Button>
+                <Button
+                  size="sm"
+                  className="h-8 text-xs bg-red-600 hover:bg-red-700 text-white"
+                  onClick={() =>
+                    updateStatusMutation.mutate({
+                      id: req.id,
+                      status: "rejected",
+                      responseNote: "Troca de sobreaviso recusada pelo gestor.",
+                    })
+                  }
+                  disabled={updateStatusMutation.isPending}
+                >
+                  <XCircle className="h-3 w-3 mr-1" />
+                  Recusado
+                </Button>
+              </>
+            ) : (
+              <>
+                {/* Aprovar com Descarte */}
+                <Button
+                  size="sm"
+                  className="h-8 text-xs bg-red-600 hover:bg-red-700 text-white"
+                  onClick={() =>
+                    updateStatusMutation.mutate({
+                      id: req.id,
+                      status: "approved",
+                      resolutionDestination: "descarte",
+                      responseNote: "Aprovado para descarte. Item separado do estoque disponível.",
+                    })
+                  }
+                  disabled={updateStatusMutation.isPending}
+                >
+                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                  Aprovado / Descarte
+                </Button>
 
-            {/* Aprovar com Manutenção */}
-            <Button
-              size="sm"
-              className="h-8 text-xs bg-amber-500 hover:bg-amber-600 text-white"
-              onClick={() =>
-                updateStatusMutation.mutate({
-                  id: req.id,
-                  status: "approved",
-                  resolutionDestination: "manutencao",
-                  responseNote: "Aprovado para manutenção. Item separado do estoque disponível.",
-                })
-              }
-              disabled={updateStatusMutation.isPending}
-            >
-              <CheckCircle2 className="h-3 w-3 mr-1" />
-              Aprovado / Manutenção
-            </Button>
+                {/* Aprovar com Manutenção */}
+                <Button
+                  size="sm"
+                  className="h-8 text-xs bg-amber-500 hover:bg-amber-600 text-white"
+                  onClick={() =>
+                    updateStatusMutation.mutate({
+                      id: req.id,
+                      status: "approved",
+                      resolutionDestination: "manutencao",
+                      responseNote: "Aprovado para manutenção. Item separado do estoque disponível.",
+                    })
+                  }
+                  disabled={updateStatusMutation.isPending}
+                >
+                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                  Aprovado / Manutenção
+                </Button>
 
-            {/* Recusado */}
-            <Button
-              size="sm"
-              className="h-8 text-xs bg-red-600 hover:bg-red-700 text-white"
-              onClick={() =>
-                updateStatusMutation.mutate({
-                  id: req.id,
-                  status: "rejected",
-                  responseNote: "Solicitação recusada pelo gestor.",
-                })
-              }
-              disabled={updateStatusMutation.isPending}
-            >
-              <XCircle className="h-3 w-3 mr-1" />
-              Recusado
-            </Button>
+                {/* Recusado */}
+                <Button
+                  size="sm"
+                  className="h-8 text-xs bg-red-600 hover:bg-red-700 text-white"
+                  onClick={() =>
+                    updateStatusMutation.mutate({
+                      id: req.id,
+                      status: "rejected",
+                      responseNote: "Solicitação recusada pelo gestor.",
+                    })
+                  }
+                  disabled={updateStatusMutation.isPending}
+                >
+                  <XCircle className="h-3 w-3 mr-1" />
+                  Recusado
+                </Button>
 
-            {req.status === "pending" && (
-              <Button
-                size="sm"
-                className="h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white"
-                onClick={() =>
-                  updateStatusMutation.mutate({
-                    id: req.id,
-                    status: "review",
-                    responseNote: "Solicitação em análise pelo gestor.",
-                  })
-                }
-                disabled={updateStatusMutation.isPending}
-              >
-                <Clock className="h-3 w-3 mr-1" />
-                Em análise
-              </Button>
+                {req.status === "pending" && (
+                  <Button
+                    size="sm"
+                    className="h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white"
+                    onClick={() =>
+                      updateStatusMutation.mutate({
+                        id: req.id,
+                        status: "review",
+                        responseNote: "Solicitação em análise pelo gestor.",
+                      })
+                    }
+                    disabled={updateStatusMutation.isPending}
+                  >
+                    <Clock className="h-3 w-3 mr-1" />
+                    Em análise
+                  </Button>
+                )}
+              </>
             )}
           </div>
         )}

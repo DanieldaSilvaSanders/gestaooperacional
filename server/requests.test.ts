@@ -194,3 +194,68 @@ describe("return item to technician workflow", () => {
     expect(values).toHaveBeenCalledWith(expect.objectContaining({ itemType: "epi", itemId: 42, technicianId: user.id, action: "Retornado ao técnico", note: "Substituição autorizada" }));
   });
 });
+
+
+describe("on-call swap workflow", () => {
+  it("creates a linked on-call swap request with the schedule id", async () => {
+    const select = vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [{ id: 66, technicianId: user.id }]) })) })) }));
+    const values = vi.fn(async () => []);
+    mocks.getDb.mockResolvedValue({ select, insert: vi.fn(() => ({ values })) });
+
+    const caller = appRouter.createCaller(ctx(user));
+    await caller.onCall.requestSwap({
+      onCallId: 66,
+      reason: "Não poderei cumprir a escala",
+      targetDate: "2026-08-14",
+      swapWithTechnicianId: 9,
+    });
+
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({
+      type: "oncall",
+      itemType: "oncall",
+      itemId: 66,
+      technicianId: user.id,
+      targetDate: expect.any(Date),
+      swapWithTechnicianId: 9,
+    }));
+  });
+
+  it("approves an on-call swap and moves the source schedule to the requested day", async () => {
+    const request = {
+      id: 77,
+      type: "oncall",
+      itemType: "oncall",
+      itemId: 66,
+      technicianId: user.id,
+      status: "pending",
+      targetDate: new Date("2026-08-14T00:00:00.000Z"),
+      swapWithTechnicianId: 9,
+      maintenanceId: null,
+    };
+    const sourceSchedule = { id: 66, day: new Date("2026-08-12T00:00:00.000Z"), technicianId: user.id, notes: null };
+    const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => []) })) })) });
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })) });
+
+    const caller = appRouter.createCaller(ctx(admin));
+    await caller.requests.updateStatus({ id: request.id, status: "approved" });
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ status: "approved", resolutionDestination: null }));
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ day: request.targetDate, notes: expect.stringContaining("Troca de sobreaviso aprovada") }));
+  });
+
+  it("rejects review as a decision for on-call swaps", async () => {
+    const request = { id: 78, type: "oncall", itemId: 66, technicianId: user.id, status: "pending", maintenanceId: null };
+    const limit = vi.fn(async () => [request]);
+    const select = vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit })) })) }));
+    const update = vi.fn();
+    mocks.getDb.mockResolvedValue({ select, update });
+
+    const caller = appRouter.createCaller(ctx(admin));
+    await expect(caller.requests.updateStatus({ id: request.id, status: "review" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(update).not.toHaveBeenCalled();
+  });
+});

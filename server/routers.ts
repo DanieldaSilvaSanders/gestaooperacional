@@ -804,11 +804,16 @@ export const appRouter = router({
       const item = (await db.select().from(onCall).where(eq(onCall.id, input.onCallId)).limit(1))[0];
       if (!item) throw new Error("NOT_FOUND");
       if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      if (input.swapWithTechnicianId === ctx.user.id) throw new TRPCError({ code: "BAD_REQUEST", message: "Escolha outro técnico para realizar a troca." });
+      const targetDate = new Date(input.targetDate);
+      if (Number.isNaN(targetDate.getTime())) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma data válida para a troca." });
       await db.insert(requests).values({
         type: "oncall",
+        itemType: "oncall",
+        itemId: input.onCallId,
         technicianId: ctx.user.id,
         reason: input.reason,
-        targetDate: new Date(input.targetDate),
+        targetDate,
         swapWithTechnicianId: input.swapWithTechnicianId,
       });
       void sendOwnerNotification("Nova troca de sobreaviso", `O técnico ${ctx.user.name ?? ctx.user.id} solicitou troca: ${input.reason}`);
@@ -1162,6 +1167,11 @@ export const appRouter = router({
       const existing = (await db.select().from(requests).where(eq(requests.id, input.id)).limit(1))[0];
       if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Solicitação não encontrada." });
 
+      const isOnCallRequest = existing.type === "oncall";
+      if (isOnCallRequest && (input.status === "review" || input.resolutionDestination)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Trocas de sobreaviso aceitam apenas aprovação ou recusa." });
+      }
+
       await db.update(requests).set({
         status: input.status,
         resolutionDestination: input.resolutionDestination || null,
@@ -1171,6 +1181,34 @@ export const appRouter = router({
       if (existing.type === "maintenance" && existing.maintenanceId) {
         const maintenanceStatus = input.status === "approved" ? "scheduled" : input.status;
         await db.update(maintenances).set({ status: maintenanceStatus }).where(eq(maintenances.id, existing.maintenanceId));
+      }
+
+      if (isOnCallRequest && input.status === "approved") {
+        const targetDay = existing.targetDate ? new Date(existing.targetDate) : null;
+        if (!targetDay || Number.isNaN(targetDay.getTime()) || !existing.swapWithTechnicianId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A troca não possui data ou técnico de destino válidos." });
+        }
+        if (existing.swapWithTechnicianId === existing.technicianId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "O técnico de destino precisa ser diferente do solicitante." });
+        }
+
+        const sourceSchedule = (await db.select().from(onCall)
+          .where(existing.itemId ? eq(onCall.id, existing.itemId) : eq(onCall.technicianId, existing.technicianId))
+          .limit(1))[0];
+        if (!sourceSchedule) throw new TRPCError({ code: "NOT_FOUND", message: "Escala de origem não encontrada para esta troca." });
+
+        const targetSchedule = (await db.select().from(onCall)
+          .where(and(eq(onCall.technicianId, existing.swapWithTechnicianId), eq(onCall.day, targetDay)))
+          .limit(1))[0];
+        const approvalNote = `Troca de sobreaviso aprovada na solicitação #${existing.id} para ${targetDay.toLocaleDateString("pt-BR")}`;
+        const appendNote = (current: string | null | undefined) => current ? `${current}\n---\n${approvalNote}` : approvalNote;
+
+        if (targetSchedule && targetSchedule.id !== sourceSchedule.id) {
+          await db.update(onCall).set({ technicianId: existing.swapWithTechnicianId, notes: appendNote(sourceSchedule.notes) }).where(eq(onCall.id, sourceSchedule.id));
+          await db.update(onCall).set({ technicianId: existing.technicianId, notes: appendNote(targetSchedule.notes) }).where(eq(onCall.id, targetSchedule.id));
+        } else {
+          await db.update(onCall).set({ day: targetDay, notes: appendNote(sourceSchedule.notes) }).where(eq(onCall.id, sourceSchedule.id));
+        }
       }
 
       if (input.status === "approved" && input.resolutionDestination) {

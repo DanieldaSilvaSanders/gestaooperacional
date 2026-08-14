@@ -518,3 +518,11 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Garantir que type, itemType, technicianId, itemId e reason sejam gravados corretamente.
 - [x] Preservar a atualização do status da ferramenta e a observação vinculada sem duplicar solicitações.
 - [x] Validar o fluxo no mobile, testes, build, banco e publicação sem criar dados persistentes de teste.
+
+
+## Ajuste de troca de sobreaviso
+- [x] Limitar solicitações de troca de sobreaviso às decisões Aprovado e Recusado.
+- [x] Ocultar Aprovado/Descarte, Aprovado/Manutenção e Em análise para solicitações de sobreaviso.
+- [x] Ao aprovar, atualizar automaticamente a escala para a data da troca usando os técnicos envolvidos.
+- [x] Atualizar a tabela/calendário e invalidar o cache imediatamente após a decisão.
+- [x] Cobrir o fluxo com testes, validar permissões, build e responsividade sem criar dados persistentes de teste.
