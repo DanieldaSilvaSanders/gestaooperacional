@@ -50,43 +50,41 @@ async function flushNotifications() {
   await new Promise(resolve => setTimeout(resolve, 0));
 }
 
-describe("automatic notifications", () => {
+describe("internal-only request notifications", () => {
   beforeEach(() => {
     mocks.notifyOwner.mockReset();
     mocks.notifyOwner.mockResolvedValue(true);
     mocks.getDb.mockReset();
   });
 
-  it("notifies the owner when a technician creates a request", async () => {
+  it("does not notify the owner when a technician creates a request", async () => {
     mocks.getDb.mockResolvedValue(insertDb());
     const caller = appRouter.createCaller(context);
     await caller.requests.create({ type: "epi", reason: "Troca necessária" });
     await flushNotifications();
-    expect(mocks.notifyOwner).toHaveBeenCalledWith(expect.objectContaining({ title: "Nova solicitação operacional" }));
+    expect(mocks.notifyOwner).not.toHaveBeenCalled();
   });
 
   it.each([
     ["approved", "aprovada"],
     ["rejected", "recusada"],
     ["review", "colocada em análise"],
-  ] as const)("notifies the owner when a request is %s", async (status, label) => {
+  ] as const)("does not notify the owner when a request is %s", async (status, label) => {
     mocks.getDb.mockResolvedValue(updateDb());
     const caller = appRouter.createCaller(adminContext);
     await caller.requests.updateStatus({ id: 8, status, responseNote: label });
     await flushNotifications();
-    expect(mocks.notifyOwner).toHaveBeenCalledWith(expect.objectContaining({ title: "Solicitação atualizada", content: expect.stringContaining(label) }));
+    expect(mocks.notifyOwner).not.toHaveBeenCalled();
   });
 
-  it("notifies from the specific maintenance, on-call and EPI request routes", async () => {
+  it("does not notify externally from the specific maintenance, on-call and EPI request routes", async () => {
     mocks.getDb.mockResolvedValue(specificRouteDb());
     const caller = appRouter.createCaller(context);
     await caller.vehicles.createMaintenance({ vehicleId: 10, requestNote: "Falha no veículo" });
     await caller.onCall.requestSwap({ onCallId: 3, mode: "swap", reason: "Conflito de agenda", targetDate: "2026-08-15", swapWithTechnicianId: 8 });
     await caller.epis.requestSwap({ epiId: 11, reason: "Equipamento danificado" });
     await flushNotifications();
-    expect(mocks.notifyOwner).toHaveBeenCalledWith(expect.objectContaining({ title: "Nova solicitação de manutenção" }));
-    expect(mocks.notifyOwner).toHaveBeenCalledWith(expect.objectContaining({ title: "Nova solicitação de sobreaviso" }));
-    expect(mocks.notifyOwner).toHaveBeenCalledWith(expect.objectContaining({ title: "Nova solicitação de troca de EPI" }));
+    expect(mocks.notifyOwner).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -94,7 +92,7 @@ describe("automatic notifications", () => {
     ["completeMaintenance", "Manutenção concluída"],
     ["rejectMaintenance", "Manutenção recusada"],
     ["reviewMaintenance", "Manutenção em análise"],
-  ] as const)("notifies from %s", async (route, title) => {
+  ] as const)("does not notify externally from %s", async (route) => {
     mocks.getDb.mockResolvedValue(specificRouteDb());
     const caller = appRouter.createCaller(adminContext);
     if (route === "scheduleMaintenance") {
@@ -103,6 +101,6 @@ describe("automatic notifications", () => {
       await caller.vehicles[route]({ id: 77 });
     }
     await flushNotifications();
-    expect(mocks.notifyOwner).toHaveBeenCalledWith(expect.objectContaining({ title }));
+    expect(mocks.notifyOwner).not.toHaveBeenCalled();
   });
 });
