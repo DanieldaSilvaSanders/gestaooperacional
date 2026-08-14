@@ -2,26 +2,79 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { useAuth } from "@/_core/hooks/useAuth";
-const Home = lazy(() => import("./pages/Home"));
-const Tools = lazy(() => import("./pages/Tools"));
-const Vehicles = lazy(() => import("./pages/Vehicles"));
-const OnCall = lazy(() => import("./pages/OnCall"));
-const EPIs = lazy(() => import("./pages/EPIs"));
-const AdminUsers = lazy(() => import("./pages/AdminUsers"));
-const AdminRequests = lazy(() => import("./pages/AdminRequests"));
-const VehiclePublicAccess = lazy(() => import("./pages/VehiclePublicAccess"));
-const TechnicianRelation = lazy(() => import("./pages/TechnicianRelation"));
-const GestorLogin = lazy(() => import("./pages/GestorLogin"));
-const TechnicianLogin = lazy(() => import("./pages/TechnicianLogin"));
-const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const loadHome = () => import("./pages/Home");
+const loadTools = () => import("./pages/Tools");
+const loadVehicles = () => import("./pages/Vehicles");
+const loadOnCall = () => import("./pages/OnCall");
+const loadEPIs = () => import("./pages/EPIs");
+const loadAdminUsers = () => import("./pages/AdminUsers");
+const loadAdminRequests = () => import("./pages/AdminRequests");
+const loadVehiclePublicAccess = () => import("./pages/VehiclePublicAccess");
+const loadTechnicianRelation = () => import("./pages/TechnicianRelation");
+const loadGestorLogin = () => import("./pages/GestorLogin");
+const loadTechnicianLogin = () => import("./pages/TechnicianLogin");
+const loadSettingsPage = () => import("./pages/SettingsPage");
+
+const Home = lazy(loadHome);
+const Tools = lazy(loadTools);
+const Vehicles = lazy(loadVehicles);
+const OnCall = lazy(loadOnCall);
+const EPIs = lazy(loadEPIs);
+const AdminUsers = lazy(loadAdminUsers);
+const AdminRequests = lazy(loadAdminRequests);
+const VehiclePublicAccess = lazy(loadVehiclePublicAccess);
+const TechnicianRelation = lazy(loadTechnicianRelation);
+const GestorLogin = lazy(loadGestorLogin);
+const TechnicianLogin = lazy(loadTechnicianLogin);
+const SettingsPage = lazy(loadSettingsPage);
+
+const preloadRouteChunks = () => {
+  [loadHome, loadTools, loadVehicles, loadOnCall, loadEPIs, loadTechnicianRelation, loadAdminUsers, loadAdminRequests, loadSettingsPage, loadVehiclePublicAccess]
+    .forEach((load) => void load());
+};
+
+function RoutePreloader() {
+  useEffect(() => {
+    const preload = () => preloadRouteChunks();
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    if (typeof idleWindow.requestIdleCallback === "function") {
+      const idleId = idleWindow.requestIdleCallback(preload, { timeout: 1800 });
+      return () => idleWindow.cancelIdleCallback?.(idleId);
+    }
+    const timeoutId = globalThis.setTimeout(preload, 900);
+    return () => globalThis.clearTimeout(timeoutId);
+  }, []);
+  return null;
+}
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-screen bg-[#f5f7fb] text-[#17243c]">
+      <div className="h-[68px] border-b border-[#e7ebf2] bg-white" />
+      <div className="mx-auto max-w-[1500px] space-y-4 p-6 md:p-10">
+        <div className="h-8 w-56 animate-pulse rounded-lg bg-[#e7ebf2]" />
+        <div className="h-4 w-80 animate-pulse rounded bg-[#e7ebf2]" />
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="h-40 animate-pulse rounded-2xl bg-white shadow-sm" />
+          <div className="h-40 animate-pulse rounded-2xl bg-white shadow-sm" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Router() {
   return (
-    <Suspense fallback={<div className="min-h-screen grid place-items-center bg-[#f5f7fb]"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[#dfe6f2] border-t-[#1456d9]" /></div>}>
+    <>
+      <RoutePreloader />
+      <Suspense fallback={<RouteLoadingFallback />}>
       <Switch>
       <Route path={"/gestor/login"} component={GestorLogin} />
       <Route path={"/tecnico/login"} component={TechnicianLogin} />
@@ -38,7 +91,8 @@ function Router() {
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
       </Switch>
-    </Suspense>
+      </Suspense>
+    </>
   );
 }
 

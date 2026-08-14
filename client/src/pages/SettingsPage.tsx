@@ -9,9 +9,11 @@ import { TopNav } from "@/components/TopNav";
 import { IMAGE_FILE_ACCEPT } from "@/lib/imageUtils";
 import { LOGO_STORAGE_KEY, notifyAppLogoUpdated } from "@/components/AppLogo";
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 
 export default function SettingsPage() {
   const { user, loading } = useAuth();
+  const [, setLocation] = useLocation();
   const [logoUrl, setLogoUrl] = useState(() => localStorage.getItem(LOGO_STORAGE_KEY) || "");
   const [uploading, setUploading] = useState(false);
 
@@ -51,7 +53,7 @@ export default function SettingsPage() {
       <TopNav />
       <main className="mx-auto min-w-0 max-w-[1200px] p-6 md:p-10">
         <div className="flex items-center gap-4 mb-6">
-          <Button onClick={() => window.location.href = '/'} variant="outline" className="rounded-xl gap-2">
+          <Button onClick={() => setLocation('/')} variant="outline" className="rounded-xl gap-2">
             <ArrowLeft className="h-4 w-4"/> Voltar
           </Button>
           <div>

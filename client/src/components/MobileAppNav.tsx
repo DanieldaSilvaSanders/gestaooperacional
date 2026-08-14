@@ -2,6 +2,7 @@ import { BarChart3, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Menu
 import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLogo } from "@/components/AppLogo";
+import { useLocation } from "wouter";
 
 const modules = [
   { label: "Visão geral", href: "/", icon: BarChart3 },
@@ -15,10 +16,11 @@ const modules = [
 export function MobileAppNav() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const [, setLocation] = useLocation();
 
   const navigate = (href: string) => {
     setOpen(false);
-    window.location.href = href;
+    setLocation(href);
   };
 
   return (

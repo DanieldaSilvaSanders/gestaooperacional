@@ -13,9 +13,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 
 export default function OnCall() {
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
   const isAdmin = user?.role === "admin";
   const utils = trpc.useUtils();
 
@@ -83,7 +85,7 @@ export default function OnCall() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">
-          <button onClick={() => window.location.href = "/"} className="h-9 w-9 rounded-xl border border-[#e2e8f0] bg-white grid place-items-center hover:bg-[#f1f5f9] transition"><ChevronLeft className="h-4 w-4 text-[#475569]" /></button>
+          <button onClick={() => setLocation("/")} className="h-9 w-9 rounded-xl border border-[#e2e8f0] bg-white grid place-items-center hover:bg-[#f1f5f9] transition"><ChevronLeft className="h-4 w-4 text-[#475569]" /></button>
           <div className="h-11 w-11 rounded-xl bg-amber-100 grid place-items-center"><CalendarDays className="h-5 w-5 text-amber-600" /></div>
           <div>
             <p className="text-[10px] font-bold tracking-[.18em] text-amber-600 uppercase">Escala</p>

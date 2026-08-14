@@ -589,3 +589,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Corrigir validações para aceitar JPEG, JPG e PNG sem quebrar outros formatos de imagem já suportados.
 - [x] Garantir que galerias, visualizador em tela cheia, legendas e exclusão exibam corretamente os três formatos.
 - [x] Adicionar testes de regressão, validar visualmente e salvar checkpoint.
+
+## Navegação rápida e carregamento otimizado
+- [x] Auditar o roteamento, bundle, queries e estados de carregamento entre páginas.
+- [x] Implementar cache e pré-carregamento das rotas principais sem exibir carregamentos repetidos desnecessários.
+- [x] Manter dados atualizados após mutações e evitar efeitos colaterais ou dados de teste persistentes.
+- [x] Validar desempenho, navegação desktop/mobile, testes, build e salvar checkpoint.
