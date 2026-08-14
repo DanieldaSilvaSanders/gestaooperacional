@@ -547,3 +547,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Invalidar a lista e exibir feedback imediato após salvar a edição.
 - [x] Cobrir autorização, validações e atualização com testes Vitest, sem criar dados persistentes de teste.
 - [x] Validar a edição no navegador em desktop e mobile, executar TypeScript/build e salvar checkpoint.
+
+## Publicação e sincronização com GitHub
+- [ ] Validar o repositório GitHub `DanieldaSilvaSanders/gestaooperacional` e o branch de destino.
+- [ ] Auditar o projeto para excluir segredos, credenciais, dependências e artefatos temporários do commit.
+- [ ] Publicar a versão atual do aplicativo no repositório GitHub informado.
+- [ ] Configurar a origem Git do projeto para que alterações futuras possam ser sincronizadas no mesmo repositório.
+- [ ] Verificar o commit e o conteúdo publicado no GitHub e entregar o link do repositório.
