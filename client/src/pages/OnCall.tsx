@@ -1,0 +1,397 @@
+import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
+import { MobileAppNav } from "@/components/MobileAppNav";
+import { TopNav } from "@/components/TopNav";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil } from "lucide-react";
+import { useState } from "react";
+
+export default function OnCall() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const utils = trpc.useUtils();
+
+  const { data: schedules = [], isLoading } = trpc.onCall.list.useQuery();
+  const { data: swapReqs = [] } = trpc.onCall.swapRequests.useQuery();
+  const { data: allUsers = [] } = trpc.users.list.useQuery();
+
+  const createMut = trpc.onCall.create.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala cadastrada"); setShowCreate(false); } });
+  const deleteMut = trpc.onCall.delete.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala removida"); } });
+  const addNoteMut = trpc.onCall.addNote.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Observação adicionada"); setNoteDialog(null); } });
+  const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação de troca enviada"); setSwapDialog(null); } });
+  const editSwapMut = trpc.onCall.updateSwapRequest.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação atualizada"); setEditRequest(null); } , onError: (error) => toast.error(error.message) });
+  const statusMut = trpc.requests.updateStatus.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); utils.onCall.swapRequests.invalidate(); utils.requests.list.invalidate(); toast.success("Status atualizado"); }, onError: (error) => toast.error(error.message) });
+
+  const [showCreate, setShowCreate] = useState(false);
+  const [noteDialog, setNoteDialog] = useState<number | null>(null);
+  const [swapDialog, setSwapDialog] = useState<number | null>(null);
+  const [editRequest, setEditRequest] = useState<any | null>(null);
+  const [noteText, setNoteText] = useState("");
+  const [form, setForm] = useState({ technicianId: "", day: "", shift: "Sobreaviso", notes: "" });
+  const [swapForm, setSwapForm] = useState({ mode: "cancel" as "cancel" | "swap", reason: "", targetDate: "", swapWithTechnicianId: "" });
+  const [calendarDate, setCalendarDate] = useState(() => new Date());
+
+  const technicians = allUsers.filter((u: any) => u.role === "user");
+  const techMap = Object.fromEntries(allUsers.map((u: any) => [u.id, u.name || `Técnico #${u.id}`]));
+  const dateInputValue = (value: unknown) => {
+    if (!value) return "";
+    const date = new Date(value as string | number | Date);
+    if (Number.isNaN(date.getTime())) return "";
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${date.getFullYear()}-${month}-${day}`;
+  };
+  const openEditRequest = (request: any) => {
+    setSwapDialog(null);
+    setEditRequest(request);
+    setSwapForm({
+      mode: request.swapWithTechnicianId ? "swap" : "cancel",
+      reason: request.reason ?? "",
+      targetDate: dateInputValue(request.targetDate),
+      swapWithTechnicianId: request.swapWithTechnicianId ? String(request.swapWithTechnicianId) : "",
+    });
+  };
+
+  const monthStart = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
+  const monthDays = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate();
+  const leadingDays = monthStart.getDay();
+  const monthCells = Array.from({ length: leadingDays + monthDays }, (_, index) => index < leadingDays ? null : new Date(calendarDate.getFullYear(), calendarDate.getMonth(), index - leadingDays + 1));
+  const monthLabel = calendarDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const schedulesForDay = (day: Date | null) => day ? schedules.filter((schedule: any) => new Date(schedule.day).toDateString() === day.toDateString()) : [];
+
+  const statusBadge = (s: string) => {
+    switch (s) {
+      case "approved": return <Badge className="bg-emerald-100 text-emerald-700 border-0"><CheckCircle2 className="h-3 w-3 mr-1" />Aprovada</Badge>;
+      case "rejected": return <Badge className="bg-red-100 text-red-700 border-0"><XCircle className="h-3 w-3 mr-1" />Recusada</Badge>;
+      case "review": return <Badge className="bg-amber-100 text-amber-700 border-0"><AlertCircle className="h-3 w-3 mr-1" />Em análise</Badge>;
+      default: return <Badge className="bg-blue-100 text-blue-700 border-0"><Clock className="h-3 w-3 mr-1" />Pendente</Badge>;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f5f7fb]">
+      <TopNav />
+      <div className="p-6 md:p-10 max-w-[1500px] mx-auto">
+        <MobileAppNav />
+      {/* Header */}
+      <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center gap-3">
+          <button onClick={() => window.location.href = "/"} className="h-9 w-9 rounded-xl border border-[#e2e8f0] bg-white grid place-items-center hover:bg-[#f1f5f9] transition"><ChevronLeft className="h-4 w-4 text-[#475569]" /></button>
+          <div className="h-11 w-11 rounded-xl bg-amber-100 grid place-items-center"><CalendarDays className="h-5 w-5 text-amber-600" /></div>
+          <div>
+            <p className="text-[10px] font-bold tracking-[.18em] text-amber-600 uppercase">Escala</p>
+            <h1 className="text-2xl font-bold text-[#17243c] tracking-tight">Tabela de Sobreaviso</h1>
+          </div>
+        </div>
+        {isAdmin && (
+          <Button onClick={() => setShowCreate(true)} className="bg-[#d9f36a] text-[#10213f] hover:bg-[#c8e254] font-semibold shadow-none">
+            <Plus className="h-4 w-4 mr-2" />Nova escala
+          </Button>
+        )}
+      </div>
+      <p className="text-sm text-[#64748b] mb-6">Gerencie as escalas de sobreaviso da equipe. Técnicos podem solicitar trocas de dia.</p>
+
+      <Card className="border-0 shadow-sm mb-8">
+        <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <CardTitle className="text-base font-semibold text-[#17243c]">Calendário mensal</CardTitle>
+          <div className="flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} aria-label="Mês anterior">‹</Button><span className="min-w-[150px] text-center text-sm font-semibold capitalize">{monthLabel}</span><Button size="sm" variant="outline" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} aria-label="Próximo mês">›</Button></div>
+        </CardHeader>
+        <CardContent><div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#94a3b8] mb-2">{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map(day => <span key={day}>{day}</span>)}</div><div className="grid grid-cols-7 gap-1">{monthCells.map((day, index) => <div key={day?.toISOString() ?? `empty-${index}`} className={`min-h-[72px] rounded-lg border p-2 text-left ${day ? "border-[#e2e8f0] bg-white" : "border-transparent bg-transparent"}`}>{day && <><p className="text-xs font-semibold text-[#475569]">{day.getDate()}</p><div className="mt-1 space-y-1">{schedulesForDay(day).map((schedule: any) => <div key={schedule.id} className="truncate rounded bg-amber-50 px-1 py-0.5 text-[10px] text-amber-700" title={techMap[schedule.technicianId] || `Técnico #${schedule.technicianId}`}>{techMap[schedule.technicianId] || `#${schedule.technicianId}`}</div>)}</div></>}</div>)}</div></CardContent>
+      </Card>
+
+      {/* Schedules Table */}
+      <Card className="border-0 shadow-sm mb-8">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold text-[#17243c]">Escalas cadastradas</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="py-12 text-center text-sm text-[#94a3b8]">Carregando...</div>
+          ) : schedules.length === 0 ? (
+            <div className="py-16 text-center">
+              <CalendarDays className="h-10 w-10 mx-auto text-[#cbd5e1] mb-3" />
+              <p className="font-semibold text-[#17243c]">Nenhuma escala cadastrada</p>
+              <p className="text-sm text-[#94a3b8]">{isAdmin ? "Cadastre a primeira escala de sobreaviso." : "Nenhuma escala atribuída a você."}</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-[#e2e8f0]">
+                    <th className="text-left py-3 px-3 font-medium text-[#64748b]">Data</th>
+                    {isAdmin && <th className="text-left py-3 px-3 font-medium text-[#64748b]">Técnico</th>}
+                    <th className="text-left py-3 px-3 font-medium text-[#64748b]">Turno</th>
+                    <th className="text-left py-3 px-3 font-medium text-[#64748b]">Observações</th>
+                    <th className="text-right py-3 px-3 font-medium text-[#64748b]">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {schedules.map((s: any) => (
+                    <tr key={s.id} className="border-b border-[#f1f5f9] hover:bg-[#f8fafc] transition">
+                      <td className="py-3 px-3 font-medium text-[#17243c]">{new Date(s.day).toLocaleDateString("pt-BR")}</td>
+                      {isAdmin && <td className="py-3 px-3 text-[#475569]">{techMap[s.technicianId] || `#${s.technicianId}`}</td>}
+                      <td className="py-3 px-3"><Badge variant="outline" className="text-xs">{s.shift}</Badge></td>
+                      <td className="py-3 px-3 text-[#64748b] max-w-[200px] truncate">{s.notes || "—"}</td>
+                      <td className="py-3 px-3 text-right space-x-1">
+                        <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setNoteDialog(s.id); setNoteText(""); }}>
+                          <MessageSquarePlus className="h-3.5 w-3.5 mr-1" />Obs.
+                        </Button>
+                        {!isAdmin && (
+                          <Button size="sm" variant="ghost" className="h-8 text-xs text-amber-600 hover:text-amber-700" onClick={() => { setSwapDialog(s.id); setSwapForm({ mode: "cancel", reason: "", targetDate: "", swapWithTechnicianId: "" }); }}>
+                            <ArrowLeftRight className="h-3.5 w-3.5 mr-1" />Trocar
+                          </Button>
+                        )}
+                        {isAdmin && (
+                          <Button size="sm" variant="ghost" className="h-8 text-xs text-red-500 hover:text-red-600" onClick={() => { if (confirm("Remover esta escala?")) deleteMut.mutate({ id: s.id }); }}>
+                            Excluir
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Swap Requests Section */}
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold text-[#17243c]">Solicitações de troca</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {swapReqs.length === 0 ? (
+            <div className="py-10 text-center">
+              <ArrowLeftRight className="h-8 w-8 mx-auto text-[#cbd5e1] mb-2" />
+              <p className="text-sm text-[#94a3b8]">Nenhuma solicitação de troca registrada.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {swapReqs.map((r: any) => (
+                <div key={r.id} className="flex items-center justify-between p-4 rounded-xl bg-[#f8fafc] border border-[#e2e8f0]">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      {statusBadge(r.status)}
+                      <span className="text-xs text-[#64748b]">{new Date(r.createdAt).toLocaleDateString("pt-BR")}</span>
+                    </div>
+                    <p className="text-sm text-[#17243c]"><span className="font-medium">{isAdmin ? (techMap[r.technicianId] || `Técnico #${r.technicianId}`) : "Você"}</span> solicitou troca</p>
+                    <p className="text-xs text-[#64748b]">Motivo: {r.reason}</p>
+                    {r.swapWithTechnicianId ? <p className="text-xs text-[#64748b]">Modalidade: Inversão com {techMap[r.swapWithTechnicianId] || `#${r.swapWithTechnicianId}`}</p> : <p className="text-xs text-[#64748b]">Modalidade: Cancelamento do sobreaviso do dia</p>}
+                    {r.targetDate && <p className="text-xs text-[#64748b]">Data desejada: {new Date(r.targetDate).toLocaleDateString("pt-BR")}</p>}
+                    {r.responseNote && <p className="text-xs text-[#475569] mt-1 italic">Resposta: {r.responseNote}</p>}
+                  </div>
+                  {!isAdmin && r.status === "pending" && (
+                    <Button size="sm" variant="outline" className="h-8 shrink-0 text-xs text-[#1456d9] border-[#cbdaf8] hover:bg-[#eef4ff]" onClick={() => openEditRequest(r)}>
+                      <Pencil className="h-3.5 w-3.5 mr-1" />Editar
+                    </Button>
+                  )}
+                  {isAdmin && (r.status === "pending" || r.status === "review") && (
+                    <div className="flex gap-2 shrink-0">
+                      <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "approved", responseNote: r.targetDate ? `Troca aprovada para ${new Date(r.targetDate).toLocaleDateString("pt-BR")}.` : "Troca de sobreaviso aprovada." })} disabled={statusMut.isPending}>
+                        <CheckCircle2 className="h-3 w-3 mr-1" />Aprovado
+                      </Button>
+                      <Button size="sm" className="h-8 bg-red-500 hover:bg-red-600 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "rejected", responseNote: "Troca de sobreaviso recusada pelo gestor." })} disabled={statusMut.isPending}>
+                        <XCircle className="h-3 w-3 mr-1" />Recusado
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Create Schedule Dialog (Admin) */}
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Nova escala de sobreaviso</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            {isAdmin && (
+              <div className="space-y-2">
+                <Label>Técnico</Label>
+                <Select value={form.technicianId} onValueChange={v => setForm(f => ({ ...f, technicianId: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecione o técnico" /></SelectTrigger>
+                  <SelectContent>
+                    {technicians.map((t: any) => <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label>Data</Label>
+              <Input type="date" value={form.day} onChange={e => setForm(f => ({ ...f, day: e.target.value }))} />
+            </div>
+            <div className="space-y-2">
+              <Label>Turno</Label>
+              <Input value={form.shift} onChange={e => setForm(f => ({ ...f, shift: e.target.value }))} placeholder="Sobreaviso" />
+            </div>
+            <div className="space-y-2">
+              <Label>Observação (opcional)</Label>
+              <Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Informações adicionais..." />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowCreate(false)}>Cancelar</Button>
+            <Button className="bg-[#1456d9] hover:bg-[#0f3fa8] text-white" disabled={!form.technicianId || !form.day} onClick={() => createMut.mutate({ technicianId: Number(form.technicianId), day: form.day, shift: form.shift || "Sobreaviso", notes: form.notes || undefined })}>
+              Cadastrar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Note Dialog */}
+      <Dialog open={noteDialog !== null} onOpenChange={() => setNoteDialog(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Adicionar observação</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <Textarea value={noteText} onChange={e => setNoteText(e.target.value)} placeholder="Escreva sua observação..." rows={3} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNoteDialog(null)}>Cancelar</Button>
+            <Button className="bg-[#1456d9] hover:bg-[#0f3fa8] text-white" disabled={!noteText.trim()} onClick={() => addNoteMut.mutate({ id: noteDialog!, note: noteText })}>
+              Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Swap Request Dialog (Technician) */}
+      <Dialog open={swapDialog !== null} onOpenChange={() => setSwapDialog(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Solicitar alteração de sobreaviso</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>O que você precisa solicitar?</Label>
+              <Select value={swapForm.mode} onValueChange={(value: "cancel" | "swap") => setSwapForm(f => ({ ...f, mode: value, targetDate: "", swapWithTechnicianId: "" }))}>
+                <SelectTrigger><SelectValue placeholder="Selecione a modalidade" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cancel">Cancelar o sobreaviso deste dia</SelectItem>
+                  <SelectItem value="swap">Inverter com outro técnico</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {swapForm.mode === "cancel" ? "O gestor analisará o cancelamento da sua escala neste dia." : "Escolha o técnico e a data da escala dele para solicitar a inversão."}
+            </div>
+            <div className="space-y-2">
+              <Label>Motivo da solicitação</Label>
+              <Textarea value={swapForm.reason} onChange={e => setSwapForm(f => ({ ...f, reason: e.target.value }))} placeholder="Explique o motivo..." rows={3} />
+            </div>
+            {swapForm.mode === "swap" && (
+              <>
+                <div className="space-y-2">
+                  <Label>Data do sobreaviso do outro técnico</Label>
+                  <Input type="date" value={swapForm.targetDate} onChange={e => setSwapForm(f => ({ ...f, targetDate: e.target.value }))} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Inverter com qual técnico?</Label>
+                  <Select value={swapForm.swapWithTechnicianId} onValueChange={v => setSwapForm(f => ({ ...f, swapWithTechnicianId: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecione o colega" /></SelectTrigger>
+                    <SelectContent>
+                      {allUsers.filter((u: any) => u.id !== user?.id && u.role === "user").map((t: any) => <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSwapDialog(null)}>Cancelar</Button>
+            <Button
+              className="bg-amber-500 hover:bg-amber-600 text-white"
+              disabled={!swapForm.reason.trim() || (swapForm.mode === "swap" && (!swapForm.targetDate || !swapForm.swapWithTechnicianId)) || swapMut.isPending}
+              onClick={() => swapMut.mutate({
+                onCallId: swapDialog!,
+                mode: swapForm.mode,
+                reason: swapForm.reason,
+                targetDate: swapForm.mode === "swap" ? swapForm.targetDate : undefined,
+                swapWithTechnicianId: swapForm.mode === "swap" ? Number(swapForm.swapWithTechnicianId) : undefined,
+              })}
+            >
+              {swapMut.isPending ? "Enviando..." : "Enviar solicitação"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Pending Swap Request Dialog (Technician) */}
+      <Dialog open={editRequest !== null} onOpenChange={() => setEditRequest(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Editar solicitação de sobreaviso</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+              Você pode editar esta solicitação enquanto ela estiver pendente. Depois da decisão do gestor, o histórico fica bloqueado.
+            </div>
+            <div className="space-y-2">
+              <Label>O que você precisa solicitar?</Label>
+              <Select value={swapForm.mode} onValueChange={(value: "cancel" | "swap") => setSwapForm(f => ({ ...f, mode: value, targetDate: "", swapWithTechnicianId: "" }))}>
+                <SelectTrigger><SelectValue placeholder="Selecione a modalidade" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cancel">Cancelar o sobreaviso deste dia</SelectItem>
+                  <SelectItem value="swap">Inverter com outro técnico</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Motivo da solicitação</Label>
+              <Textarea value={swapForm.reason} onChange={e => setSwapForm(f => ({ ...f, reason: e.target.value }))} placeholder="Explique o motivo..." rows={3} />
+            </div>
+            {swapForm.mode === "swap" && (
+              <>
+                <div className="space-y-2">
+                  <Label>Data do sobreaviso do outro técnico</Label>
+                  <Input type="date" value={swapForm.targetDate} onChange={e => setSwapForm(f => ({ ...f, targetDate: e.target.value }))} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Inverter com qual técnico?</Label>
+                  <Select value={swapForm.swapWithTechnicianId} onValueChange={v => setSwapForm(f => ({ ...f, swapWithTechnicianId: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecione o colega" /></SelectTrigger>
+                    <SelectContent>
+                      {allUsers.filter((u: any) => u.id !== user?.id && u.role === "user").map((t: any) => <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditRequest(null)}>Cancelar</Button>
+            <Button
+              className="bg-[#1456d9] hover:bg-[#0f3fa8] text-white"
+              disabled={!editRequest || !swapForm.reason.trim() || (swapForm.mode === "swap" && (!swapForm.targetDate || !swapForm.swapWithTechnicianId)) || editSwapMut.isPending}
+              onClick={() => editSwapMut.mutate({
+                requestId: editRequest!.id,
+                mode: swapForm.mode,
+                reason: swapForm.reason.trim(),
+                targetDate: swapForm.mode === "swap" ? swapForm.targetDate : undefined,
+                swapWithTechnicianId: swapForm.mode === "swap" ? Number(swapForm.swapWithTechnicianId) : undefined,
+              })}
+            >
+              {editSwapMut.isPending ? "Salvando..." : "Salvar alterações"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      </div>
+    </div>
+  );
+}

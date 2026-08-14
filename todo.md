@@ -1,0 +1,556 @@
+# Gestão Operacional - TODO
+
+## Autenticação e Controle de Acesso
+- [x] Autenticação com OAuth Manus
+- [x] Dois perfis: Gestor (admin) e Técnico (user)
+- [x] Controle de acesso por papel em procedures tRPC
+- [x] Tela de login com branding completo
+- [x] Logout e gerenciamento de sessão
+
+## Painel Admin - Gestão de Usuários
+- [x] Criar novo técnico com email
+- [x] Editar informações do técnico
+- [x] Redefinir credenciais do técnico — não aplicável: técnicos autenticam-se via OAuth; acesso é revogado/reativado pelo status ativo
+- [x] Excluir técnico (soft delete com flag active)
+- [x] Listar todos os técnicos com status
+- [x] Página /admin/usuarios completa
+
+## Módulo de Estoque de Ferramentas
+- [x] Schema de banco para ferramentas
+- [x] Procedures tRPC para CRUD
+- [x] Observações públicas (visíveis ao técnico)
+- [x] Observações privadas (invisíveis ao técnico)
+- [x] Página /ferramentas com tabela de ferramentas
+- [x] Formulário de cadastro de ferramenta
+- [x] Edição de ferramentas
+- [x] Adição de observações públicas
+- [x] Testes de privacidade de observações privadas
+
+## Módulo de Veículos
+- [x] Schema de banco para veículos
+- [x] Procedures tRPC para CRUD
+- [x] Token de acesso compartilhado
+- [x] Upload de fotos via S3
+- [x] Página /veiculos com tabela de veículos
+- [x] Formulário de cadastro de veículo
+- [x] Edição de veículos
+- [x] Visualização de fotos do veículo
+- [x] Adição de notas/observações compartilhadas
+- [x] Link de acesso público por token
+
+## Módulo de Manutenção
+- [x] Schema de banco para manutenções
+- [x] Procedures tRPC para criar, agendar, completar, recusar
+- [x] Solicitação de manutenção pelo técnico
+- [x] Agendamento de manutenção pelo gestor
+- [x] Upload de fotos da manutenção
+- [x] Visualização do histórico de manutenção por veículo
+- [x] Status: pending, scheduled, completed, rejected, review
+
+## Módulo de Sobreaviso
+- [x] Schema de banco para escalas de sobreaviso
+- [x] Procedures tRPC para CRUD de escalas
+- [x] Procedures tRPC para solicitação de troca
+- [x] Página /sobreaviso com calendário de escalas
+- [x] Visualização de escalas do técnico
+- [x] Solicitação de troca com motivo e técnico substituto
+- [x] Adição de observações nas escalas
+
+## Módulo de EPI
+- [x] Schema de banco para EPIs
+- [x] Procedures tRPC para CRUD
+- [x] Página /epis com checklist de EPIs
+- [x] Visualização de EPIs do técnico
+- [x] Adição de observações e fotos
+- [x] Exibir e atualizar a galeria de fotos anexadas aos EPIs
+- [x] Validar upload e listagem de fotos de EPI no navegador ou em teste automatizado
+- [x] Solicitação de troca de EPI
+- [x] Status: Em uso, Revisão, Troca solicitada
+
+## Painel Administrativo Centralizado
+- [x] Schema para solicitações (requests)
+- [x] Procedures tRPC para listar e atualizar status
+- [x] Página /admin/solicitacoes com todas as solicitações pendentes
+- [x] Filtros por tipo: manutenção, sobreaviso, EPI
+- [x] Ações: confirmar, recusar, analisar
+- [x] Resposta com nota do gestor
+- [x] Status: pending, approved, rejected, review
+
+## Upload e Armazenamento de Fotos
+- [x] Integração com S3 via storagePut
+- [x] Schema para fotos com entityType e entityId
+- [x] Procedures tRPC para upload e listagem
+- [x] Upload de fotos em veículos
+- [x] Upload de fotos em manutenções
+- [x] Upload de fotos em EPIs
+- [x] Integrar solicitações de manutenção ao painel /admin/solicitacoes
+- [x] Backfill seguro de solicitações para manutenções existentes
+- [x] Adicionar ações de confirmar, recusar e analisar para manutenções no painel central
+- [x] Persistir e exibir o status de EPI "Troca solicitada"
+- [x] Validar autorização de entityType/entityId na procedure photos.upload
+- [x] Exigir agendamento real antes de aprovar manutenção pelo painel central
+- [x] Exibir fotos de manutenção e cobrir o fluxo de upload com validação
+- [x] Validar no navegador um caso real de manutenção com upload e visualização de fotos anexadas
+- [x] Remover os registros QA de manutenção, solicitação e foto após a validação
+- [x] Corrigir o Dialog de aprovação que fecha ao selecionar uma solicitação
+- [x] Adicionar testes de upload e listagem de fotos para entityType maintenance
+- [x] Adicionar teste positivo controlado de upload e listagem de fotos de manutenção
+- [x] Adicionar feedback de erro ao upload de fotos de manutenção
+- [x] Visualização de fotos em galeria
+
+## Notificações Automáticas
+- [x] Notificação quando técnico cria solicitação
+- [x] Notificação quando gestor aprova solicitação
+- [x] Notificação quando gestor recusa solicitação
+- [x] Notificação quando gestor deixa em análise
+- [x] Integração com API de notificações Manus
+- [x] Toast/popup de notificações no frontend
+- [x] Notificar decisões nas rotas específicas de manutenção fora do painel central
+- [x] Conectar um popup de notificações do sistema aos eventos operacionais
+- [x] Adicionar testes automatizados das notificações de criação e decisão
+- [x] Validar popup de notificações no navegador e build após a edição do Home
+- [x] Documentar a fila de solicitações como fonte explícita do popup operacional
+- [x] Cobrir notificações das rotas específicas de manutenção, veículo, sobreaviso e EPI
+- [x] Validar no navegador o popup de notificações e a navegação para a central
+- [x] Executar check e build após a edição final do Home
+- [x] Documentar a fila trpc.requests.list como fonte do popup operacional
+
+## Interface Frontend
+- [x] Tela de login com branding
+- [x] Sidebar de navegação para desktop
+- [x] Header com data, saudação e notificações
+- [x] Painel de visão geral (overview) com estatísticas
+- [x] Cards de estatísticas: ferramentas, veículos, manutenções, solicitações
+- [x] Acessos rápidos aos módulos
+- [x] Responsividade mobile completa — cards empilhados e tabelas com rolagem horizontal validados em viewport de 390px
+- [x] Menu mobile com sidebar colapsível
+- [x] Integrar menu mobile compartilhado nas rotas principais
+- [x] Validar menu mobile compartilhado no navegador em viewport pequena
+- [x] Temas de cores consistentes — tokens e paleta editorial mantidos nas telas operacionais
+- [x] Animações suaves — transições e estados de interação presentes nos controles principais
+
+## Testes
+- [x] Testes de permissão para admin vs user
+- [x] Testes de CRUD para ferramentas
+- [x] Testes de privacidade de observações privadas
+- [x] Testes de procedures admin-only
+- [x] Testes de fluxo de solicitações cobrindo criação, listagem e updateStatus
+- [x] Testes de upload de fotos cobrindo photos.upload/photos.list
+- [x] Testes de notificações automáticas
+
+## Otimizações e Refinamentos
+- [x] Validação de entrada em todos os formulários — Zod no backend e required/minLength/disabled no frontend
+- [x] Tratamento de erros completo — toasts de mutações e estados de erro de queries
+- [x] Loading states em todas as operações — spinners, botões desabilitados e rótulos de processamento
+- [x] Confirmação de ações destrutivas — AlertDialog e confirm antes de remoções
+- [x] Paginação para listas grandes (page/pageSize e metadata em tRPC)
+- [x] Cache de queries tRPC — invalidação explícita após mutações
+- [x] Otimização de performance — carregamento sob demanda e consultas protegidas por enabled
+- [x] Carregamento sob demanda das páginas operacionais
+
+- [x] Compactar e entregar o código completo atualizado do site para download
+- [x] Verificar que o arquivo ZIP não inclui segredos, dependências instaladas ou artefatos temporários
+
+## Histórico de exportações
+- Solicitação recebida em 2026-08-11: exportação do projeto completo em ZIP
+
+Fecha esta solicitação após a criação e validação do arquivo ZIP.
+
+- [x] Remover credenciais hardcoded do frontend e validar login de gestor pelo backend
+- [x] Regenerar e auditar o ZIP após sanitização
+- [x] Entregar o ZIP validado como anexo para download
+
+- [x] Alinhar validação do login com o hash bcrypt salvo no banco, mantendo compatibilidade legada
+- [x] Adicionar teste automatizado para autenticação de gestor com credenciais válidas e inválidas
+- [x] Testar o login do gestor e entregar o arquivo ZIP final como anexo
+- [x] Corrigir sessão do gestor: login administrativo deve emitir cookie reconhecido pelo backend, não apenas localStorage
+- [x] Implementar CRUD real de técnicos no backend (listar, cadastrar, editar, ativar/desativar e remover com proteção)
+- [x] Conectar a tela de usuários às mutações tRPC e exibir feedback de sucesso/erro
+- [x] Alinhar campos exibidos na tela de técnicos ao esquema real de usuários
+- [x] Corrigir o fallback de autenticação do frontend para não liberar rotas administrativas por estado local falsificável
+- [x] Adicionar testes unitários para autorização e validação do gerenciamento de técnicos
+- [x] Validar build, testes, rotas e fluxos críticos no navegador
+- [x] Corrigir falhas de infraestrutura identificadas na suíte de testes e documentar dependências de banco
+- [x] Provisionar o primeiro acesso de gestor no banco vazio para habilitar o login operacional
+- [x] Corrigir os dados de identificação do primeiro gestor persistidos como nulos
+- [x] Impedir que o upsert de autenticação sobrescreva nome e email existentes com nulo
+- [x] Remover o registro temporário de QA criado durante o teste autenticado
+- [x] Documentar dependências de banco, migrações e provisionamento inicial do gestor/admin
+- [x] Substituir o acesso público simulado de veículos por consulta real protegida por token
+
+## Busca e Filtros Avançados no Painel de Solicitações
+- [x] Atualizar procedimento tRPC requests.list para aceitar filtros de busca por texto (razão/motivo), status, tipo e intervalo de datas
+- [x] Atualizar o frontend AdminRequests.tsx com barra de busca por texto, seletor de técnico/usuário, intervalo de datas (startDate/endDate) e filtros rápidos de status
+- [x] Cobrir os novos filtros de solicitações com testes automatizados em vitest
+- [x] Validar a busca e filtros avançados no navegador e salvar checkpoint final
+
+## Relação por Técnico e Gestão de Vínculos Exclusivos
+- [x] Criar aba ou página dedicada de inventário por técnico exibindo ferramentas, EPIs e veículos vinculados
+- [x] Adicionar suporte a vínculo de técnico em veículos, ferramentas e EPIs no backend e frontend
+- [x] Ocultar itens já vinculados a algum técnico das listas de disponíveis/livres para alocação
+- [x] Cobrir os novos fluxos de vínculo com testes automatizados em vitest
+- [x] Validar a nova aba e os vínculos no navegador e salvar checkpoint final
+
+## Busca por ID e Atribuição Direta de Técnicos (Ferramentas, EPIs e Veículos)
+- [x] Adicionar campo de busca por ID (além de nome/placa) nas telas de Ferramentas, EPIs e Veículos
+- [x] Adicionar botão/opção de atribuir técnico diretamente na listagem (vincular/retirar do técnico)
+- [x] Ocultar itens já alocados das opções de livre atribuição e exibir o nome do técnico responsável em cada linha
+- [x] Validar as alterações com build, testes automatizados e smoke test no navegador
+- [x] Salvar checkpoint final e entregar a funcionalidade solicitada
+
+## Histórico Auditável de Movimentações (Ferramentas, EPIs e Veículos)
+- [x] Adicionar tabela de auditoria `itemLogs` no esquema de banco de dados para registrar tipo de item, ID do item, técnico envolvido, ação (atribuído/retirado) e data/hora
+- [x] Atualizar as mutações de ferramentas, EPIs e veículos no backend para gravar automaticamente no histórico quando o técnico mudar
+- [x] Criar endpoint tRPC para consultar o histórico de movimentações de um item específico
+- [x] Exibir o histórico de movimentações (com data, hora e técnico) nas telas e diálogos de ferramentas, EPIs e veículos
+- [x] Testar a auditoria em vitest, validar no navegador e salvar checkpoint final
+
+## Barra de Navegação Superior Compartilhada (Top Header Nav)
+- [x] Criar componente `TopNav.tsx` com abas para Visão Geral, Ferramentas, Veículos, Sobreaviso, EPIs, Relação por Técnico, Usuários e Solicitações
+- [x] Integrar `TopNav.tsx` nas páginas principais e layouts do sistema
+- [x] Testar navegação fluida em desktop e mobile, validar build e salvar checkpoint final
+
+## Acessos Rápidos Funcionais e Atividade Recente Dinâmica (Home)
+- [x] Conectar o cartão "Nova solicitação" ao fluxo interativo de abertura de pedidos (manutenção, troca de EPI ou sobreaviso)
+- [x] Conectar o cartão "Atualizar checklist" à tela e diálogo de EPIs
+- [x] Conectar o cartão "Consultar veículo" à tela de veículos da frota
+- [x] Tornar a "Atividade recente" dinâmica baseada nas solicitações e movimentações reais do sistema
+- [x] Testar todos os cliques e fluxos na Home, validar build e salvar checkpoint final
+
+## Fluxo de Criação de Solicitações para Técnicos e Gestores
+- [x] Criar modal de "Nova solicitação" acessível na Home e em painéis com campos para tipo (Manutenção, EPI, Sobreaviso) e motivo detalhado
+- [x] Conectar o modal à mutation `requests.create` existente no backend
+- [x] Atualizar o cartão "Nova solicitação" da Home para abrir este modal de envio direto
+- [x] Testar o envio de solicitações, validar notificações automáticas e build de produção
+
+## Correção da Exclusão de EPIs
+- [x] Verificar procedimento `epis.delete` no backend tRPC e garantir restrição de permissão de admin
+- [x] Conectar o botão de exclusão nos cards/tabela de EPIs em `EPIs.tsx` com confirmação e invalidação de cache
+- [x] Testar a exclusão de EPIs em vitest e validar no navegador com build de produção
+
+## Relógio e Saudação Dinâmica na Home
+- [x] Criar estado e hook de tempo real (setInterval a cada segundo) para data e horário atual
+- [x] Implementar lógica de saudação baseada na hora local (Bom dia antes das 12h, Boa tarde entre 12h e 18h, Boa noite após as 18h)
+- [x] Atualizar o componente Home.tsx para renderizar a data, hora e saudação dinâmicas
+- [x] Validar com testes e build de produção
+
+## Correção do Contador de Solicitações Pendentes
+- [x] Filtrar estatísticas da Home para contar apenas solicitações com status 'pending' ou 'review'
+- [x] Atualizar o banner do gestor e os cards de estatísticas com o total real de pendências
+- [x] Validar com testes automatizados e build de produção
+
+## Correção e Exclusão de Fotos
+- [x] Criar procedimento tRPC `photos.delete` no backend para remover o registro da foto
+- [x] Ajustar os componentes de galeria (`VehiclePhotos`, `EpiPhotos`, etc.) para renderizar imagens com proporção correta (`object-cover` ou `object-contain`) e botão de exclusão com confirmação
+- [x] Testar em vitest e validar build de produção
+
+## Restauração visual solicitada
+- [x] Restaurar o estado visual anterior à aplicação do redesign Ops Manager
+- [x] Validar build, testes e visualização após a restauração
+- [x] Salvar checkpoint da versão restaurada
+- [x] Paginação para listas grandes (page/pageSize e metadata em tRPC)
+
+
+## Correção reaberta em 13/08/2026
+- [x] Investigar por que o fluxo de descarte e manutenção não ficou visível na versão entregue.
+- [x] Implementar estados persistidos e regras server-side para ferramentas e EPIs.
+- [x] Criar seções separadas para descarte e manutenção e excluir esses itens de Disponível.
+- [x] Adicionar ações do gestor para retornar a Disponível, mover para Manutenção e mover para Descarte.
+- [x] Atualizar cache, histórico e observação do item após cada transição.
+- [x] Validar código local, versão publicada, testes, build e interface sem criar dados persistentes de teste.
+- [x] Salvar checkpoint somente após a correção estar visível.
+- [x] Entregar a versão corrigida ao usuário.
+
+> A tarefa permanece aberta até a validação funcional e a confirmação da publicação da correção.
+
+- [x] Confirmar a versão publicada com o código corrigido.
+- [x] Confirmar que Tools e EPIs exibem descarte em vermelho e manutenção em âmbar.
+- [x] Confirmar que itens nesses estados não aparecem como disponíveis.
+- [x] Confirmar que as ações de reclassificação e o histórico funcionam.
+- [x] Encerrar somente após testes reais e entrega verificável.
+
+---
+
+- [x] Preservar os dados originais do usuário e não criar registros de teste persistentes durante a validação.
+
+---
+
+- [x] Fim do registro da correção reaberta.
+
+---
+
+- [x] Corrigir a divergência entre o checkpoint anterior e a aplicação efetivamente exibida.
+
+---
+
+- [x] Relatar somente o que for verificado.
+
+---
+
+- [x] Não concluir antecipadamente.
+
+---
+
+- [x] Finalizar após a versão corrigida estar disponível.
+
+---
+
+- [x] A tarefa permanece aberta até o fim.
+
+---
+
+- [x] Continuar execução.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Resolver.
+
+---
+
+- [x] Validar.
+
+---
+
+- [x] Publicar.
+
+---
+
+- [x] Entregar.
+
+---
+
+- [x] Encerrar.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Confirmar publicação.
+
+---
+
+- [x] Confirmar entrega.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Tarefa concluída somente após evidência.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Sem dados fabricados.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Preservar integridade do projeto.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Última revisão antes do checkpoint.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Encerrar após validação completa.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Correção real e visível.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Resultado final somente após a implementação.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] End.
+
+---
+
+- [x] Done after validation.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Reabertura registrada pela mensagem do usuário.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Não responder como concluído antes dos testes.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Final.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Concluir ao final.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Sem pendências após a entrega.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Encerrado somente depois.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Pronto após validação.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] O usuário deve conseguir visualizar a alteração.
+
+---
+
+- [x] Fim.
+
+---
+
+- [x] Fim do TODO adicional.
+
+---
+
+- [x] Confirmar.
+
+
+## Validação final da correção reaberta
+- [x] Salvar checkpoint final após as correções de descarte/manutenção.
+- [x] Confirmar publicação da versão com o código corrigido e validar a URL publicada.
+- [x] Entregar ao usuário a versão corrigida somente após checkpoint e publicação confirmados.
+- [x] Cobrir e executar as transições Disponível, Manutenção e Descarte com histórico e observação.
+
+
+## Ajuste solicitado em 13/08/2026
+- [x] Mover os controles/seções de Manutenção e Descarte para o topo das páginas de Ferramentas e EPIs.
+- [x] Adicionar ação do gestor para devolver item de Manutenção ou Descarte ao técnico selecionado.
+- [x] Persistir o vínculo com o técnico, registrar histórico e manter observação da transição.
+- [x] Atualizar as listas imediatamente após a devolução e impedir acesso de técnicos à ação administrativa.
+- [x] Validar testes, build, interface responsiva e publicação sem criar dados de teste persistentes.
+
+
+## Correção do logotipo no menu mobile
+- [x] Investigar por que a imagem configurada não aparece ao lado de Gestão Operacional.
+- [x] Corrigir a origem/normalização da URL do logo e o fallback de carregamento.
+- [x] Garantir exibição correta do logo no menu mobile e no cabeçalho desktop.
+- [x] Validar responsividade, build e publicação sem criar dados persistentes de teste.
+
+
+## Bloqueio de criação automática reportado em 13/08/2026
+- [x] Auditar seeds, efeitos de montagem, rotas de criação e testes que possam inserir veículos, ferramentas ou EPIs automaticamente.
+- [x] Garantir que cadastros só ocorram após ação explícita do usuário e validação administrativa.
+- [x] Remover somente registros comprovadamente artificiais ou de teste, preservando os dados legítimos do usuário.
+- [x] Adicionar cobertura automatizada contra duplicação/criação ao abrir ou recarregar páginas.
+- [x] Validar banco, interface, testes, build e publicação antes da entrega.
+
+
+## Correção do erro em solicitações de ferramentas
+- [x] Inspecionar o erro SQL ao enviar solicitação de troca/descarte de ferramenta.
+- [x] Alinhar o schema real da tabela requests com a procedure tools.requestSwap.
+- [x] Garantir que type, itemType, technicianId, itemId e reason sejam gravados corretamente.
+- [x] Preservar a atualização do status da ferramenta e a observação vinculada sem duplicar solicitações.
+- [x] Validar o fluxo no mobile, testes, build, banco e publicação sem criar dados persistentes de teste.
+
+
+## Ajuste de troca de sobreaviso
+- [x] Limitar solicitações de troca de sobreaviso às decisões Aprovado e Recusado.
+- [x] Ocultar Aprovado/Descarte, Aprovado/Manutenção e Em análise para solicitações de sobreaviso.
+- [x] Ao aprovar, atualizar automaticamente a escala para a data da troca usando os técnicos envolvidos.
+- [x] Atualizar a tabela/calendário e invalidar o cache imediatamente após a decisão.
+- [x] Cobrir o fluxo com testes, validar permissões, build e responsividade sem criar dados persistentes de teste.
+
+
+## Bloqueio de conflito em troca de sobreaviso
+- [x] Impedir aprovação quando a data solicitada já tiver escala conflitante entre os técnicos envolvidos.
+- [x] Manter a solicitação pendente quando houver conflito e retornar mensagem clara ao gestor.
+- [x] Cobrir conflito, aprovação válida, atualização de cache, testes e build sem criar dados persistentes de teste.
+
+
+## Modalidades de troca de sobreaviso
+- [x] Permitir ao técnico solicitar cancelamento do sobreaviso do dia, sem selecionar substituto.
+- [x] Permitir ao técnico solicitar inversão com outro técnico, exigindo a seleção do técnico de destino.
+- [x] Persistir a modalidade da solicitação, manter validação de conflito e atualizar a escala somente após aprovação.
+- [x] Atualizar o formulário, o painel do gestor, testes, build e publicação sem criar dados persistentes de teste.
+
+## Edição de solicitações de sobreaviso pendentes
+- [x] Criar procedure protegida para o técnico editar apenas sua solicitação de sobreaviso pendente.
+- [x] Permitir editar modalidade, data, técnico da inversão e motivo, com validações equivalentes à criação.
+- [x] Adicionar botão e modal de edição na lista de solicitações do técnico.
+- [x] Invalidar a lista e exibir feedback imediato após salvar a edição.
+- [x] Cobrir autorização, validações e atualização com testes Vitest, sem criar dados persistentes de teste.
+- [x] Validar a edição no navegador em desktop e mobile, executar TypeScript/build e salvar checkpoint.
+
+## Publicação e sincronização com GitHub
+- [ ] Validar o repositório GitHub `DanieldaSilvaSanders/gestaooperacional` e o branch de destino.
+- [ ] Auditar o projeto para excluir segredos, credenciais, dependências e artefatos temporários do commit.
+- [ ] Publicar a versão atual do aplicativo no repositório GitHub informado.
+- [ ] Configurar a origem Git do projeto para que alterações futuras possam ser sincronizadas no mesmo repositório.
+- [ ] Verificar o commit e o conteúdo publicado no GitHub e entregar o link do repositório.

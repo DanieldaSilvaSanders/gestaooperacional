@@ -1,0 +1,1 @@
+ALTER TABLE `adminCredentials` ADD `login` varchar(120);
