@@ -1172,16 +1172,12 @@ export const appRouter = router({
         throw new TRPCError({ code: "BAD_REQUEST", message: "Trocas de sobreaviso aceitam apenas aprovação ou recusa." });
       }
 
-      await db.update(requests).set({
-        status: input.status,
-        resolutionDestination: input.resolutionDestination || null,
-        responseNote: input.responseNote,
-      }).where(eq(requests.id, input.id));
-
-      if (existing.type === "maintenance" && existing.maintenanceId) {
-        const maintenanceStatus = input.status === "approved" ? "scheduled" : input.status;
-        await db.update(maintenances).set({ status: maintenanceStatus }).where(eq(maintenances.id, existing.maintenanceId));
-      }
+      let onCallPlan: {
+        targetDay: Date;
+        targetTechnicianId: number;
+        sourceSchedule: typeof onCall.$inferSelect;
+        targetSchedule?: typeof onCall.$inferSelect;
+      } | null = null;
 
       if (isOnCallRequest && input.status === "approved") {
         const targetDay = existing.targetDate ? new Date(existing.targetDate) : null;
@@ -1197,14 +1193,33 @@ export const appRouter = router({
           .limit(1))[0];
         if (!sourceSchedule) throw new TRPCError({ code: "NOT_FOUND", message: "Escala de origem não encontrada para esta troca." });
 
-        const targetSchedule = (await db.select().from(onCall)
-          .where(and(eq(onCall.technicianId, existing.swapWithTechnicianId), eq(onCall.day, targetDay)))
-          .limit(1))[0];
+        const targetSchedules = await db.select().from(onCall).where(eq(onCall.day, targetDay));
+        const conflictingSchedules = targetSchedules.filter((schedule) => schedule.id !== sourceSchedule.id);
+        if (conflictingSchedules.length > 1) {
+          throw new TRPCError({ code: "CONFLICT", message: `A data ${targetDay.toLocaleDateString("pt-BR")} já possui dois técnicos escalados. Escolha outra data para a troca.` });
+        }
+
+        onCallPlan = { targetDay, targetTechnicianId: existing.swapWithTechnicianId, sourceSchedule, targetSchedule: conflictingSchedules[0] };
+      }
+
+      await db.update(requests).set({
+        status: input.status,
+        resolutionDestination: input.resolutionDestination || null,
+        responseNote: input.responseNote,
+      }).where(eq(requests.id, input.id));
+
+      if (existing.type === "maintenance" && existing.maintenanceId) {
+        const maintenanceStatus = input.status === "approved" ? "scheduled" : input.status;
+        await db.update(maintenances).set({ status: maintenanceStatus }).where(eq(maintenances.id, existing.maintenanceId));
+      }
+
+      if (onCallPlan) {
+        const { targetDay, targetTechnicianId, sourceSchedule, targetSchedule } = onCallPlan;
         const approvalNote = `Troca de sobreaviso aprovada na solicitação #${existing.id} para ${targetDay.toLocaleDateString("pt-BR")}`;
         const appendNote = (current: string | null | undefined) => current ? `${current}\n---\n${approvalNote}` : approvalNote;
 
-        if (targetSchedule && targetSchedule.id !== sourceSchedule.id) {
-          await db.update(onCall).set({ technicianId: existing.swapWithTechnicianId, notes: appendNote(sourceSchedule.notes) }).where(eq(onCall.id, sourceSchedule.id));
+        if (targetSchedule) {
+          await db.update(onCall).set({ technicianId: targetTechnicianId, notes: appendNote(sourceSchedule.notes) }).where(eq(onCall.id, sourceSchedule.id));
           await db.update(onCall).set({ technicianId: existing.technicianId, notes: appendNote(targetSchedule.notes) }).where(eq(onCall.id, targetSchedule.id));
         } else {
           await db.update(onCall).set({ day: targetDay, notes: appendNote(sourceSchedule.notes) }).where(eq(onCall.id, sourceSchedule.id));

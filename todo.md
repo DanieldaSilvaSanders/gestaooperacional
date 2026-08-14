@@ -526,3 +526,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Ao aprovar, atualizar automaticamente a escala para a data da troca usando os técnicos envolvidos.
 - [x] Atualizar a tabela/calendário e invalidar o cache imediatamente após a decisão.
 - [x] Cobrir o fluxo com testes, validar permissões, build e responsividade sem criar dados persistentes de teste.
+
+
+## Bloqueio de conflito em troca de sobreaviso
+- [x] Impedir aprovação quando a data solicitada já tiver escala conflitante entre os técnicos envolvidos.
+- [x] Manter a solicitação pendente quando houver conflito e retornar mensagem clara ao gestor.
+- [x] Cobrir conflito, aprovação válida, atualização de cache, testes e build sem criar dados persistentes de teste.

@@ -236,7 +236,7 @@ describe("on-call swap workflow", () => {
     const select = vi.fn()
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) })
-      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => []) })) })) });
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(async () => []) })) });
     const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
     mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })) });
 
@@ -245,6 +245,37 @@ describe("on-call swap workflow", () => {
 
     expect(set).toHaveBeenCalledWith(expect.objectContaining({ status: "approved", resolutionDestination: null }));
     expect(set).toHaveBeenCalledWith(expect.objectContaining({ day: request.targetDate, notes: expect.stringContaining("Troca de sobreaviso aprovada") }));
+  });
+
+  it("blocks approval when the requested day already has two other schedules", async () => {
+    const request = {
+      id: 79,
+      type: "oncall",
+      itemId: 66,
+      technicianId: user.id,
+      status: "pending",
+      targetDate: new Date("2026-08-14T00:00:00.000Z"),
+      swapWithTechnicianId: 9,
+      maintenanceId: null,
+    };
+    const sourceSchedule = { id: 66, day: new Date("2026-08-12T00:00:00.000Z"), technicianId: user.id, notes: null };
+    const conflictingSchedules = [
+      { id: 67, day: request.targetDate, technicianId: 9, notes: null },
+      { id: 68, day: request.targetDate, technicianId: 10, notes: null },
+    ];
+    const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(async () => conflictingSchedules) })) });
+    const update = vi.fn();
+    mocks.getDb.mockResolvedValue({ select, update });
+
+    const caller = appRouter.createCaller(ctx(admin));
+    await expect(caller.requests.updateStatus({ id: request.id, status: "approved" })).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: expect.stringContaining("já possui dois técnicos escalados"),
+    });
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("rejects review as a decision for on-call swaps", async () => {
