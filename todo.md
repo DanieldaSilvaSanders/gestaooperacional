@@ -615,3 +615,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Atualizar as procedures tRPC de criação e alteração de escala para retornar erro descritivo em caso de violação.
 - [x] Adicionar testes automatizados cobrindo dias consecutivos no mesmo mês e na virada de mês.
 - [x] Validar a experiência na interface e salvar checkpoint final.
+
+## Correção de Deslocamento de Data e Estilo na Tabela de Sobreaviso
+- [x] Corrigir a conversão de `calendarInputValue` e `normalizeScheduleDay` para evitar que a data gravada seja deslocada para o dia anterior por causa do fuso horário local.
+- [x] Atualizar a tabela de sobreaviso (`OnCall.tsx`) para exibir o nome do técnico em negrito e MAIÚSCULO no respectivo dia.
+- [x] Validar a seleção de dias (ex: dia 15 gravando e exibindo no dia 15).
+- [x] Executar testes, verificar TypeScript e build, e salvar checkpoint final.

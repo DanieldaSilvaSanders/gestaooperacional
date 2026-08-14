@@ -75,7 +75,9 @@ export default function OnCall() {
   const monthCells = Array.from({ length: totalCalendarCells }, (_, index) => index < leadingDays || index >= leadingDays + monthDays ? null : new Date(calendarDate.getFullYear(), calendarDate.getMonth(), index - leadingDays + 1));
   const monthScheduleDates = Array.from({ length: monthDays }, (_, index) => new Date(calendarDate.getFullYear(), calendarDate.getMonth(), index + 1));
   const monthLabel = calendarDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-  const schedulesForDay = (day: Date | null) => day ? schedules.filter((schedule: any) => new Date(schedule.day).toDateString() === day.toDateString()) : [];
+  const schedulesForDay = (day: Date | null) => day
+    ? schedules.filter((schedule: any) => toDateInputValue(schedule.day) === calendarInputValue(day))
+    : [];
 
   const statusBadge = (s: string) => {
     switch (s) {
@@ -131,7 +133,17 @@ export default function OnCall() {
                       <>
                         <div className="border-b border-[#d2dbe4] bg-white px-2 py-1 text-left text-xs font-semibold italic text-[#374151] sm:text-sm">Dia {day.getDate()}</div>
                         <button type="button" className="flex h-[76px] w-full items-center justify-center px-2 sm:h-[92px]" aria-label={`Dia ${day.getDate()}${daySchedules.length ? ", plantão cadastrado" : ", sem plantão cadastrado"}`}>
-                          {daySchedules.length > 0 && <span className="h-3 w-3 rounded-full bg-[#12a83a] shadow-[0_0_0_4px_rgba(18,168,58,.14)]" aria-hidden="true" />}
+                          {daySchedules.length > 0 ? (
+                            <div className="space-y-1 text-center">
+                              {daySchedules.map((schedule: any) => (
+                                <span key={schedule.id} className="block text-[10px] font-black uppercase leading-tight text-[#1456d9] sm:text-xs">
+                                  {techMap[schedule.technicianId] || `Técnico #${schedule.technicianId}`}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-[10px] font-semibold text-[#94a3b8] sm:text-xs">Sem plantão</span>
+                          )}
                           <span className="sr-only">{daySchedules.length ? "Plantão cadastrado" : "Sem plantão cadastrado"}</span>
                         </button>
                       </>
@@ -160,7 +172,7 @@ export default function OnCall() {
               return (
                 <div key={dateKey} className="grid gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3 md:grid-cols-[150px_1fr_260px] md:items-center">
                   <div>
-                    <p className="text-sm font-bold text-[#17243c]">{formatDateOnly(day)}</p>
+                    <p className="text-sm font-bold text-[#17243c]">{day.toLocaleDateString("pt-BR")}</p>
                     <p className="text-xs text-[#64748b]">{daySchedules.length} técnico(s) cadastrado(s)</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
