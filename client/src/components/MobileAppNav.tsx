@@ -24,7 +24,7 @@ export function MobileAppNav() {
   };
 
   return (
-    <div className="sticky top-0 z-50 lg:hidden">
+    <div className="fixed inset-x-0 top-0 z-50 w-full max-w-[100vw] lg:hidden">
       <header className="h-[68px] border-b border-[#1c325b] bg-[#10213f] text-white shadow-md">
         <div className="flex h-full items-center justify-between px-4">
           <button onClick={() => navigate("/")} className="flex min-w-0 items-center gap-3 text-left" aria-label="Ir para a visão geral">

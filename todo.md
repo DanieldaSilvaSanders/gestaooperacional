@@ -641,3 +641,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Atualizar procedures tRPC de listagem, criação e edição para filtrar por `managerId` conforme o usuário logado (exceto gestor principal).
 - [x] Criar testes automatizados cobrindo o isolamento entre gestores e a visibilidade global do gestor principal.
 - [x] Validar via build, testes e checkpoint publicado.
+
+## Correção de Overflow Horizontal Mobile
+- [x] Isolar e corrigir o posicionamento fixo da barra mobile para evitar rolagem horizontal na Home.
+- [x] Aplicar restrição global de largura máxima (`overflow-x: hidden`) no root e body para prevenir desalinhamentos.
+- [x] Validar a Home em viewport mobile (390x844) e em desktop (1280x720) com screenshots e testes aprovados.
