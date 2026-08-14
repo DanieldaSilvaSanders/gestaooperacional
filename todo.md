@@ -554,3 +554,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Publicar a versão atual do aplicativo no repositório GitHub informado.
 - [x] Configurar a origem Git do projeto para que alterações futuras possam ser sincronizadas no mesmo repositório.
 - [x] Verificar o commit e o conteúdo publicado no GitHub e entregar o link do repositório.
+
+## Correção da edição de data do sobreaviso
+- [x] Investigar a conversão de datas entre input, tRPC, banco e exibição local.
+- [x] Corrigir o salvamento e a reabertura da data escolhida na edição de solicitação pendente.
+- [x] Adicionar testes de regressão para alteração de data, cancelamento e inversão.
+- [x] Validar no navegador em viewport mobile, executar TypeScript/build e salvar checkpoint.

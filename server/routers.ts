@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, desc, eq, or, like, gte, lte, sql } from "drizzle-orm";
+import { and, desc, eq, or, like, gte, lte, lt, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { nanoid } from "nanoid";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -20,6 +20,22 @@ type StockState = (typeof STOCK_STATES)[number];
 
 function isUnavailableStockState(value: string | null | undefined) {
   return value === "Manutenção" || value === "Descarte";
+}
+
+function parseDateOnlyUtcNoon(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T12:00:00.000Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function startOfUtcDay(value: Date) {
+  const start = new Date(value);
+  start.setUTCHours(0, 0, 0, 0);
+  return start;
+}
+
+function formatUtcDate(value: Date) {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(value);
 }
 
 async function sendOwnerNotification(title: string, content: string) {
@@ -814,8 +830,8 @@ export const appRouter = router({
         if (input.swapWithTechnicianId === ctx.user.id || input.swapWithTechnicianId === item.technicianId) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Escolha outro técnico para realizar a inversão." });
         }
-        targetDate = new Date(input.targetDate);
-        if (Number.isNaN(targetDate.getTime())) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma data válida para a inversão." });
+        targetDate = parseDateOnlyUtcNoon(input.targetDate);
+        if (!targetDate) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma data válida para a inversão." });
         swapWithTechnicianId = input.swapWithTechnicianId;
       }
 
@@ -872,8 +888,8 @@ export const appRouter = router({
         if (input.swapWithTechnicianId === request.technicianId || input.swapWithTechnicianId === sourceSchedule.technicianId) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Escolha outro técnico para realizar a inversão." });
         }
-        targetDate = new Date(input.targetDate);
-        if (Number.isNaN(targetDate.getTime())) {
+        targetDate = parseDateOnlyUtcNoon(input.targetDate);
+        if (!targetDate) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma data válida para a inversão." });
         }
         swapWithTechnicianId = input.swapWithTechnicianId;
@@ -1265,10 +1281,13 @@ export const appRouter = router({
             throw new TRPCError({ code: "BAD_REQUEST", message: "O técnico de destino precisa ser diferente do solicitante." });
           }
 
-          const targetSchedules = await db.select().from(onCall).where(eq(onCall.day, targetDay));
+          const targetDayStart = startOfUtcDay(targetDay);
+          const targetDayEnd = new Date(targetDayStart);
+          targetDayEnd.setUTCDate(targetDayEnd.getUTCDate() + 1);
+          const targetSchedules = await db.select().from(onCall).where(and(gte(onCall.day, targetDayStart), lt(onCall.day, targetDayEnd)));
           const conflictingSchedules = targetSchedules.filter((schedule) => schedule.id !== sourceSchedule.id);
           if (conflictingSchedules.length > 1) {
-            throw new TRPCError({ code: "CONFLICT", message: `A data ${targetDay.toLocaleDateString("pt-BR")} já possui dois técnicos escalados. Escolha outra data para a inversão.` });
+            throw new TRPCError({ code: "CONFLICT", message: `A data ${formatUtcDate(targetDay)} já possui dois técnicos escalados. Escolha outra data para a inversão.` });
           }
           const targetSchedule = conflictingSchedules.find((schedule) => schedule.technicianId === existing.swapWithTechnicianId);
           if (!targetSchedule) {
@@ -1294,7 +1313,7 @@ export const appRouter = router({
         await db.delete(onCall).where(eq(onCall.id, onCallPlan.sourceSchedule.id));
       } else if (onCallPlan?.mode === "swap") {
         const { targetDay, targetTechnicianId, sourceSchedule, targetSchedule } = onCallPlan;
-        const approvalNote = `Inversão de sobreaviso aprovada na solicitação #${existing.id} para ${targetDay.toLocaleDateString("pt-BR")}`;
+        const approvalNote = `Inversão de sobreaviso aprovada na solicitação #${existing.id} para ${formatUtcDate(targetDay)}`;
         const appendNote = (current: string | null | undefined) => current ? `${current}\n---\n${approvalNote}` : approvalNote;
         await db.update(onCall).set({ technicianId: targetTechnicianId, notes: appendNote(sourceSchedule.notes) }).where(eq(onCall.id, sourceSchedule.id));
         await db.update(onCall).set({ technicianId: existing.technicianId, notes: appendNote(targetSchedule.notes) }).where(eq(onCall.id, targetSchedule.id));

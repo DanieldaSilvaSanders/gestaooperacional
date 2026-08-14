@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import { formatDateOnly, toDateInputValue } from "@/lib/dateUtils";
 import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +28,7 @@ export default function OnCall() {
   const deleteMut = trpc.onCall.delete.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala removida"); } });
   const addNoteMut = trpc.onCall.addNote.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Observação adicionada"); setNoteDialog(null); } });
   const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação de troca enviada"); setSwapDialog(null); } });
-  const editSwapMut = trpc.onCall.updateSwapRequest.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação atualizada"); setEditRequest(null); } , onError: (error) => toast.error(error.message) });
+  const editSwapMut = trpc.onCall.updateSwapRequest.useMutation({ onSuccess: async () => { await Promise.all([utils.onCall.swapRequests.invalidate(), utils.onCall.list.invalidate(), utils.requests.list.invalidate()]); toast.success("Solicitação atualizada"); setEditRequest(null); }, onError: (error) => toast.error(error.message) });
   const statusMut = trpc.requests.updateStatus.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); utils.onCall.swapRequests.invalidate(); utils.requests.list.invalidate(); toast.success("Status atualizado"); }, onError: (error) => toast.error(error.message) });
 
   const [showCreate, setShowCreate] = useState(false);
@@ -41,21 +42,13 @@ export default function OnCall() {
 
   const technicians = allUsers.filter((u: any) => u.role === "user");
   const techMap = Object.fromEntries(allUsers.map((u: any) => [u.id, u.name || `Técnico #${u.id}`]));
-  const dateInputValue = (value: unknown) => {
-    if (!value) return "";
-    const date = new Date(value as string | number | Date);
-    if (Number.isNaN(date.getTime())) return "";
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${date.getFullYear()}-${month}-${day}`;
-  };
   const openEditRequest = (request: any) => {
     setSwapDialog(null);
     setEditRequest(request);
     setSwapForm({
       mode: request.swapWithTechnicianId ? "swap" : "cancel",
       reason: request.reason ?? "",
-      targetDate: dateInputValue(request.targetDate),
+      targetDate: toDateInputValue(request.targetDate),
       swapWithTechnicianId: request.swapWithTechnicianId ? String(request.swapWithTechnicianId) : "",
     });
   };
@@ -136,7 +129,7 @@ export default function OnCall() {
                 <tbody>
                   {schedules.map((s: any) => (
                     <tr key={s.id} className="border-b border-[#f1f5f9] hover:bg-[#f8fafc] transition">
-                      <td className="py-3 px-3 font-medium text-[#17243c]">{new Date(s.day).toLocaleDateString("pt-BR")}</td>
+                      <td className="py-3 px-3 font-medium text-[#17243c]">{formatDateOnly(s.day)}</td>
                       {isAdmin && <td className="py-3 px-3 text-[#475569]">{techMap[s.technicianId] || `#${s.technicianId}`}</td>}
                       <td className="py-3 px-3"><Badge variant="outline" className="text-xs">{s.shift}</Badge></td>
                       <td className="py-3 px-3 text-[#64748b] max-w-[200px] truncate">{s.notes || "—"}</td>
@@ -187,7 +180,7 @@ export default function OnCall() {
                     <p className="text-sm text-[#17243c]"><span className="font-medium">{isAdmin ? (techMap[r.technicianId] || `Técnico #${r.technicianId}`) : "Você"}</span> solicitou troca</p>
                     <p className="text-xs text-[#64748b]">Motivo: {r.reason}</p>
                     {r.swapWithTechnicianId ? <p className="text-xs text-[#64748b]">Modalidade: Inversão com {techMap[r.swapWithTechnicianId] || `#${r.swapWithTechnicianId}`}</p> : <p className="text-xs text-[#64748b]">Modalidade: Cancelamento do sobreaviso do dia</p>}
-                    {r.targetDate && <p className="text-xs text-[#64748b]">Data desejada: {new Date(r.targetDate).toLocaleDateString("pt-BR")}</p>}
+                    {r.targetDate && <p className="text-xs text-[#64748b]">Data desejada: {formatDateOnly(r.targetDate)}</p>}
                     {r.responseNote && <p className="text-xs text-[#475569] mt-1 italic">Resposta: {r.responseNote}</p>}
                   </div>
                   {!isAdmin && r.status === "pending" && (
@@ -197,7 +190,7 @@ export default function OnCall() {
                   )}
                   {isAdmin && (r.status === "pending" || r.status === "review") && (
                     <div className="flex gap-2 shrink-0">
-                      <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "approved", responseNote: r.targetDate ? `Troca aprovada para ${new Date(r.targetDate).toLocaleDateString("pt-BR")}.` : "Troca de sobreaviso aprovada." })} disabled={statusMut.isPending}>
+                      <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "approved", responseNote: r.targetDate ? `Troca aprovada para ${formatDateOnly(r.targetDate)}.` : "Troca de sobreaviso aprovada." })} disabled={statusMut.isPending}>
                         <CheckCircle2 className="h-3 w-3 mr-1" />Aprovado
                       </Button>
                       <Button size="sm" className="h-8 bg-red-500 hover:bg-red-600 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "rejected", responseNote: "Troca de sobreaviso recusada pelo gestor." })} disabled={statusMut.isPending}>

@@ -216,7 +216,7 @@ describe("on-call swap workflow", () => {
       itemType: "oncall",
       itemId: 66,
       technicianId: user.id,
-      targetDate: expect.any(Date),
+      targetDate: new Date("2026-08-14T12:00:00.000Z"),
       swapWithTechnicianId: 9,
     }));
   });
@@ -272,7 +272,7 @@ describe("on-call swap workflow", () => {
 
     expect(set).toHaveBeenCalledWith(expect.objectContaining({
       reason: "Preciso trocar a escala",
-      targetDate: expect.any(Date),
+      targetDate: new Date("2026-08-14T12:00:00.000Z"),
       swapWithTechnicianId: 9,
       updatedAt: expect.any(Date),
     }));

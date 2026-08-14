@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
+import { formatDateOnly } from "@/lib/dateUtils";
 import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
 import { toast } from "sonner";
@@ -205,7 +206,7 @@ function AdminRequestsContent() {
                       id: req.id,
                       status: "approved",
                       responseNote: req.targetDate
-                        ? `Troca de sobreaviso aprovada para ${new Date(req.targetDate).toLocaleDateString("pt-BR")}.`
+                        ? `Troca de sobreaviso aprovada para ${formatDateOnly(req.targetDate)}.`
                         : "Troca de sobreaviso aprovada.",
                     })
                   }
