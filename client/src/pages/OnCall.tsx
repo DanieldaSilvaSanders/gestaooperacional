@@ -1,6 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { formatDateOnly, toDateInputValue } from "@/lib/dateUtils";
+import { buildMonthExportText } from "@/lib/onCallExport";
 import { TopNav } from "@/components/TopNav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil, Phone, Save, UserPlus, Trash2 } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil, Phone, Save, UserPlus, Trash2, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 
@@ -45,6 +46,7 @@ export default function OnCall() {
   const [calendarDate, setCalendarDate] = useState(() => new Date());
   const [selectedTechnicianByDate, setSelectedTechnicianByDate] = useState<Record<string, string>>({});
   const [technicianEdits, setTechnicianEdits] = useState<Record<number, { name: string; phone: string }>>({});
+  const [isExportCopied, setIsExportCopied] = useState(false);
 
   const technicians = allUsers.filter((u: any) => u.role === "user");
   const techMap = Object.fromEntries(allUsers.map((u: any) => [u.id, u.name || `Técnico #${u.id}`]));
@@ -79,6 +81,30 @@ export default function OnCall() {
     ? schedules.filter((schedule: any) => toDateInputValue(schedule.day) === calendarInputValue(day))
     : [];
 
+  const handleCopyMonthExport = async () => {
+    const text = buildMonthExportText(calendarDate, monthScheduleDates, schedules, techMap);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        textarea.remove();
+      }
+      setIsExportCopied(true);
+      toast.success("Escala do mês copiada. Agora é só colar no WhatsApp.");
+      window.setTimeout(() => setIsExportCopied(false), 2200);
+    } catch {
+      toast.error("Não foi possível copiar a escala. Tente novamente.");
+    }
+  };
+
   const statusBadge = (s: string) => {
     switch (s) {
       case "approved": return <Badge className="bg-emerald-100 text-emerald-700 border-0"><CheckCircle2 className="h-3 w-3 mr-1" />Aprovada</Badge>;
@@ -102,11 +128,16 @@ export default function OnCall() {
             <h1 className="text-2xl font-bold text-[#17243c] tracking-tight">Tabela de Sobreaviso</h1>
           </div>
         </div>
-        {isAdmin && (
-          <Button onClick={() => setShowCreate(true)} className="bg-[#d9f36a] text-[#10213f] hover:bg-[#c8e254] font-semibold shadow-none">
-            <Plus className="h-4 w-4 mr-2" />Nova escala
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button type="button" variant="outline" onClick={handleCopyMonthExport} className="border-[#cbd5e1] bg-white text-[#1456d9] hover:bg-[#eff6ff]">
+            <Copy className="mr-2 h-4 w-4" />{isExportCopied ? "Copiado" : "Copiar para WhatsApp"}
           </Button>
-        )}
+          {isAdmin && (
+            <Button onClick={() => setShowCreate(true)} className="bg-[#d9f36a] text-[#10213f] hover:bg-[#c8e254] font-semibold shadow-none">
+              <Plus className="h-4 w-4 mr-2" />Nova escala
+            </Button>
+          )}
+        </div>
       </div>
       <p className="text-sm text-[#64748b] mb-6">Gerencie as escalas de sobreaviso da equipe. Técnicos podem solicitar trocas de dia.</p>
 

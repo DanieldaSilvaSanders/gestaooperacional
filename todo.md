@@ -621,3 +621,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Atualizar a tabela de sobreaviso (`OnCall.tsx`) para exibir o nome do técnico em negrito e MAIÚSCULO no respectivo dia.
 - [x] Validar a seleção de dias (ex: dia 15 gravando e exibindo no dia 15).
 - [x] Executar testes, verificar TypeScript e build, e salvar checkpoint final.
+
+## Exportação de Sobreaviso para o WhatsApp
+- [x] Criar função para formatar a escala mensal em texto limpo com emojis e negrito (Markdown do WhatsApp).
+- [x] Adicionar botão "Copiar para WhatsApp" próximo aos controles de mês e nova escala na página `/sobreaviso`.
+- [x] Integrar cópia automática para a área de transferência com feedback toast de sucesso.
+- [x] Testar a exportação, build, validação mobile/desktop e salvar checkpoint final.
