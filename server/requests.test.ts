@@ -23,11 +23,13 @@ const user: NonNullable<TrpcContext["user"]> = {
   role: "user",
   active: true,
   loginMethod: "oauth",
+  managerId: 1,
+  isPrimary: false,
   createdAt: new Date(),
   updatedAt: new Date(),
   lastSignedIn: new Date(),
 };
-const admin = { ...user, id: 1, role: "admin" as const };
+const admin = { ...user, id: 1, role: "admin" as const, managerId: null, isPrimary: true };
 const ctx = (currentUser: typeof user): TrpcContext => ({ user: currentUser, req: {} as any, res: {} as any });
 
 describe("requests workflow", () => {
@@ -166,6 +168,7 @@ describe("return item to technician workflow", () => {
     const currentTool = { id: 41, condition: "Manutenção", publicNote: "Aguardando reparo" };
     const technician = { id: user.id, role: "user", active: true };
     const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [technician]) })) })) })
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [currentTool]) })) })) })
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [technician]) })) })) });
     mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })), insert: vi.fn(() => ({ values })) });
@@ -183,6 +186,7 @@ describe("return item to technician workflow", () => {
     const currentEpi = { id: 42, status: "Descarte", note: "Aprovado para descarte" };
     const technician = { id: user.id, role: "user", active: true };
     const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [technician]) })) })) })
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [currentEpi]) })) })) })
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [technician]) })) })) });
     mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })), insert: vi.fn(() => ({ values })) });
@@ -257,7 +261,8 @@ describe("on-call swap workflow", () => {
     const sourceSchedule = { id: 66, technicianId: user.id, day: new Date("2026-08-12T00:00:00.000Z") };
     const select = vi.fn()
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
-      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) });
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [{ id: 9, role: "user", active: true, managerId: 1 }]) })) })) });
     const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
     mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })) });
 
@@ -329,7 +334,7 @@ describe("on-call swap workflow", () => {
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) })
       .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(async () => [targetSchedule]) })) })
-      .mockReturnValueOnce({ from: vi.fn(async () => []) });
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(async () => []) })) });
     const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
     mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })) });
 

@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, User, users, tools, vehicles, maintenances, requests, epis, onCall } from "../drizzle/schema";
 import { ENV } from "./_core/env";
+import { isPrimaryManager, managerTenantId, resourceScope } from "./tenant";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 export async function getDb() {
@@ -45,6 +46,10 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     values.role = "admin";
     updateSet.role = "admin";
   }
+  if (user.openId === ENV.ownerOpenId) {
+    values.isPrimary = true;
+    updateSet.isPrimary = true;
+  }
   if (user.active !== undefined) {
     values.active = user.active;
     updateSet.active = user.active;
@@ -53,19 +58,19 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   await db.insert(users).values(values).onDuplicateKeyUpdate({ set: updateSet });
 }
 export async function getUserByOpenId(openId: string) { const db = await getDb(); if (!db) return undefined; const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1); return result[0]; }
-const scoped = (user: User, column: any) => user.role === "admin" ? undefined : eq(column, user.id);
+const scoped = (user: User, managerColumn: any, technicianColumn?: any) => resourceScope(user, managerColumn, technicianColumn);
 export async function getOverview(user: User) {
   const db = await getDb(); if (!db) return { tools: 0, vehicles: 0, maintenance: 0, requests: 0, epis: 0, onCall: 0, recent: [] as unknown[] };
   const [t, v, m, r, e, o] = await Promise.all([
-    db.select({ count: sql<number>`count(*)` }).from(tools).where(scoped(user, tools.technicianId)),
-    db.select({ count: sql<number>`count(*)` }).from(vehicles).where(scoped(user, vehicles.technicianId)),
-    db.select({ count: sql<number>`count(*)` }).from(maintenances).where(scoped(user, maintenances.technicianId)),
-    db.select({ count: sql<number>`count(*)` }).from(requests).where(user.role === "admin" ? undefined : and(eq(requests.technicianId, user.id), eq(requests.status, "pending"))),
-    db.select({ count: sql<number>`count(*)` }).from(epis).where(scoped(user, epis.technicianId)),
-    db.select({ count: sql<number>`count(*)` }).from(onCall).where(scoped(user, onCall.technicianId)),
+    db.select({ count: sql<number>`count(*)` }).from(tools).where(scoped(user, tools.managerId, tools.technicianId)),
+    db.select({ count: sql<number>`count(*)` }).from(vehicles).where(scoped(user, vehicles.managerId, vehicles.technicianId)),
+    db.select({ count: sql<number>`count(*)` }).from(maintenances).where(scoped(user, maintenances.managerId, maintenances.technicianId)),
+    db.select({ count: sql<number>`count(*)` }).from(requests).where(and(scoped(user, requests.managerId, requests.technicianId), eq(requests.status, "pending"))),
+    db.select({ count: sql<number>`count(*)` }).from(epis).where(scoped(user, epis.managerId, epis.technicianId)),
+    db.select({ count: sql<number>`count(*)` }).from(onCall).where(scoped(user, onCall.managerId, onCall.technicianId)),
   ]);
   return { tools: Number(t[0]?.count || 0), vehicles: Number(v[0]?.count || 0), maintenance: Number(m[0]?.count || 0), requests: Number(r[0]?.count || 0), epis: Number(e[0]?.count || 0), onCall: Number(o[0]?.count || 0), recent: [] as unknown[] };
 }
-export async function listTools(user: User) { const db = await getDb(); if (!db) return []; return db.select().from(tools).where(scoped(user, tools.technicianId)).orderBy(desc(tools.createdAt)); }
-export async function listVehicles(user: User) { const db = await getDb(); if (!db) return []; return db.select().from(vehicles).where(scoped(user, vehicles.technicianId)).orderBy(desc(vehicles.createdAt)); }
-export async function listRequests(user: User) { const db = await getDb(); if (!db) return []; return db.select().from(requests).where(user.role === "admin" ? undefined : eq(requests.technicianId, user.id)).orderBy(desc(requests.createdAt)); }
+export async function listTools(user: User) { const db = await getDb(); if (!db) return []; return db.select().from(tools).where(scoped(user, tools.managerId, tools.technicianId)).orderBy(desc(tools.createdAt)); }
+export async function listVehicles(user: User) { const db = await getDb(); if (!db) return []; return db.select().from(vehicles).where(scoped(user, vehicles.managerId, vehicles.technicianId)).orderBy(desc(vehicles.createdAt)); }
+export async function listRequests(user: User) { const db = await getDb(); if (!db) return []; return db.select().from(requests).where(scoped(user, requests.managerId, requests.technicianId)).orderBy(desc(requests.createdAt)); }

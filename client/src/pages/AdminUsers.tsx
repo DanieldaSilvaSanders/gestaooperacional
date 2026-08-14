@@ -12,7 +12,7 @@ import { trpc } from "@/lib/trpc";
 import { TopNav } from "@/components/TopNav";
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, Clock3, Edit2, Eye, EyeOff, Loader2, Plus, RotateCcw, Trash2, UserRound, UserRoundX } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
+import { Fragment, FormEvent, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 
@@ -24,6 +24,8 @@ type ManagedUser = {
   email: string | null;
   phone?: string | null;
   role: "user" | "admin";
+  managerId?: number | null;
+  isPrimary?: boolean | null;
   active?: boolean | null;
   hasCredential?: boolean;
 };
@@ -55,6 +57,8 @@ function AdminUsersContent() {
   const usersQuery = trpc.users.list.useQuery(undefined, { retry: false });
   const users = (usersQuery.data ?? []) as ManagedUser[];
   const technicians = useMemo(() => users.filter((item) => item.role === "user"), [users]);
+  const managers = useMemo(() => [...users.filter((item) => item.role === "admin")].sort((a, b) => Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary)) || (a.name || "").localeCompare(b.name || "")), [users]);
+  const displayUsers = useMemo(() => [...managers, ...technicians], [managers, technicians]);
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
@@ -75,8 +79,8 @@ function AdminUsersContent() {
   });
 
   const resetForm = () => setFormData(emptyForm);
-  const openCreate = () => {
-    resetForm();
+  const openCreate = (role: "user" | "admin" = "user") => {
+    setFormData({ ...emptyForm, role });
     setShowCreateDialog(true);
   };
   const openEdit = (item: ManagedUser) => {
@@ -98,7 +102,7 @@ function AdminUsersContent() {
 
   const createUser = trpc.users.create.useMutation({
     onSuccess: async () => {
-      toast.success("Técnico cadastrado com sucesso.");
+      toast.success(formData.role === "admin" ? "Gestor cadastrado com sucesso." : "Técnico cadastrado com sucesso.");
       setShowCreateDialog(false);
       resetForm();
       await refreshUsers();
@@ -218,7 +222,7 @@ function AdminUsersContent() {
       </div>
       <Button type="submit" disabled={isSaving} className="w-full bg-[#3f5b4b] text-white hover:bg-[#31483c]">
         {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : mode === "create" ? <Plus className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-        {isSaving ? "Salvando..." : mode === "create" ? "Cadastrar técnico" : "Salvar alterações"}
+        {isSaving ? "Salvando..." : mode === "create" ? (formData.role === "admin" ? "Cadastrar gestor" : "Cadastrar técnico") : "Salvar alterações"}
       </Button>
     </form>
   );
@@ -233,16 +237,17 @@ function AdminUsersContent() {
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#b26a32]">Equipe / acessos</p>
-              <h1 className="text-3xl font-semibold tracking-[-0.04em] md:text-5xl">Técnicos que fazem a operação acontecer.</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#6c7c73]">Cadastre, edite e controle o acesso da equipe em um único lugar. Cada alteração fica refletida nos módulos operacionais.</p>
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#b26a32]">Logins / acessos</p>
+              <h1 className="text-3xl font-semibold tracking-[-0.04em] md:text-5xl">Gestores e técnicos, cada um no seu acesso.</h1>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#6c7c73]">Seu login principal permanece destacado. Gestores adicionais veem somente a própria equipe, materiais, EPIs, veículos e escala.</p>
             </div>
           </div>
-          <Button onClick={openCreate} className="h-11 rounded-xl bg-[#3f5b4b] px-5 text-white shadow-sm hover:bg-[#31483c]"><Plus className="mr-2 h-4 w-4" /> Novo técnico</Button>
+          <div className="flex flex-col gap-2 sm:flex-row"><Button onClick={() => openCreate("user")} className="h-11 rounded-xl bg-[#3f5b4b] px-5 text-white shadow-sm hover:bg-[#31483c]"><Plus className="mr-2 h-4 w-4" /> Novo técnico</Button>{currentUser?.isPrimary && <Button onClick={() => openCreate("admin")} variant="outline" className="h-11 rounded-xl border-[#d6ddd6] bg-white px-5"><Plus className="mr-2 h-4 w-4" /> Novo gestor</Button>}</div>
         </header>
 
-        <section className="grid gap-4 sm:grid-cols-3">
-          <Card className="border-[#e2e5dc] bg-white shadow-[0_12px_40px_rgba(44,68,54,.06)]"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Total da equipe</p><p className="mt-2 text-3xl font-semibold">{users.length}</p></CardContent></Card>
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card className="border-[#e2e5dc] bg-white shadow-[0_12px_40px_rgba(44,68,54,.06)]"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Total de logins</p><p className="mt-2 text-3xl font-semibold">{users.length}</p></CardContent></Card>
+          <Card className="border-[#e2e5dc] bg-white shadow-[0_12px_40px_rgba(44,68,54,.06)]"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Gestores</p><p className="mt-2 text-3xl font-semibold">{managers.length}</p></CardContent></Card>
           <Card className="border-[#e2e5dc] bg-white shadow-[0_12px_40px_rgba(44,68,54,.06)]"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Técnicos</p><p className="mt-2 text-3xl font-semibold">{technicians.length}</p></CardContent></Card>
           <Card className="border-[#e2e5dc] bg-white shadow-[0_12px_40px_rgba(44,68,54,.06)]"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Acessos ativos</p><p className="mt-2 text-3xl font-semibold">{users.filter((item) => item.active !== false).length}</p></CardContent></Card>
         </section>
@@ -255,16 +260,20 @@ function AdminUsersContent() {
             ) : usersQuery.error ? (
               <div className="px-6 py-16 text-center"><p className="font-medium text-[#9a4d3b]">Não foi possível carregar a equipe.</p><p className="mt-2 text-sm text-[#6c7c73]">{usersQuery.error.message}</p><Button variant="outline" className="mt-5" onClick={() => usersQuery.refetch()}>Tentar novamente</Button></div>
             ) : users.length === 0 ? (
-              <div className="px-6 py-16 text-center"><UserRoundX className="mx-auto h-10 w-10 text-[#b8c4ba]" /><p className="mt-4 font-medium">Nenhum usuário cadastrado.</p><p className="mt-2 text-sm text-[#6c7c73]">Comece criando o primeiro técnico.</p><Button onClick={openCreate} className="mt-5 bg-[#3f5b4b] text-white hover:bg-[#31483c]"><Plus className="mr-2 h-4 w-4" /> Cadastrar primeiro técnico</Button></div>
+              <div className="px-6 py-16 text-center"><UserRoundX className="mx-auto h-10 w-10 text-[#b8c4ba]" /><p className="mt-4 font-medium">Nenhum usuário cadastrado.</p><p className="mt-2 text-sm text-[#6c7c73]">Comece criando o primeiro técnico.</p><Button onClick={() => openCreate("user")} className="mt-5 bg-[#3f5b4b] text-white hover:bg-[#31483c]"><Plus className="mr-2 h-4 w-4" /> Cadastrar primeiro técnico</Button></div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px]">
                   <thead className="bg-[#fbfcf9]"><tr className="border-b border-[#edf0e9] text-left text-[11px] uppercase tracking-[0.14em] text-[#8b9a91]"><th className="px-6 py-4 font-semibold">Pessoa</th><th className="px-6 py-4 font-semibold">Contato</th><th className="px-6 py-4 font-semibold">Perfil</th><th className="px-6 py-4 font-semibold">Status</th><th className="px-6 py-4 text-right font-semibold">Ações</th></tr></thead>
-                  <tbody>{users.map((item) => {
+                  <tbody>{displayUsers.map((item) => {
                     const active = item.active !== false;
                     const isCurrentUser = item.id === currentUser?.id;
-                    return <tr key={item.id} className="border-b border-[#f0f2ed] transition-colors hover:bg-[#fcfdfb]">
-                      <td className="px-6 py-5"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9eee8] font-semibold text-[#3f5b4b]">{(item.name?.trim().charAt(0) || "?").toUpperCase()}</div><div><p className="font-semibold text-[#25352f]">{item.name || "Sem nome"}</p><p className="text-xs text-[#8b9a91]">ID #{item.id}</p></div></div></td>
+                    const firstManagerId = managers[0]?.id;
+                    const firstTechnicianId = technicians[0]?.id;
+                    const isGroupStart = item.id === firstManagerId || item.id === firstTechnicianId;
+                    const groupLabel = item.role === "admin" ? "Gestores" : "Técnicos";
+                    return <Fragment key={item.id}>{isGroupStart && <tr className="bg-[#f7f8f4]"><td colSpan={5} className="px-6 py-3 text-xs font-bold uppercase tracking-[0.15em] text-[#6c7c73]">{groupLabel}</td></tr>}<tr className="border-b border-[#f0f2ed] transition-colors hover:bg-[#fcfdfb]">
+                      <td className="px-6 py-5"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9eee8] font-semibold text-[#3f5b4b]">{(item.name?.trim().charAt(0) || "?").toUpperCase()}</div><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-[#25352f]">{item.name || "Sem nome"}</p>{item.isPrimary && <Badge className="bg-[#e8eefc] text-[#315bb6]">Principal</Badge>}</div><p className="text-xs text-[#8b9a91]">ID #{item.id}</p></div></div></td>
                       <td className="px-6 py-5">
                         <p className="text-sm font-medium text-[#25352f]">Login: <span className="font-mono text-xs bg-[#e9eee8] px-1.5 py-0.5 rounded text-[#3f5b4b]">{item.credentialLogin || item.login || "—"}</span></p>
                         <p className="mt-1 text-xs text-[#53665b]">Email: {item.email || "Não informado"}</p>
@@ -273,7 +282,7 @@ function AdminUsersContent() {
                       <td className="px-6 py-5"><Badge className={item.role === "admin" ? "bg-[#f7eadf] text-[#925528]" : "bg-[#e8f0e8] text-[#3f5b4b]"}>{item.role === "admin" ? "Gestor" : "Técnico"}</Badge></td>
                       <td className="px-6 py-5"><div className={`inline-flex items-center gap-2 text-xs font-semibold ${active ? "text-[#3f7255]" : "text-[#8b9a91]"}`}>{active ? <CheckCircle2 className="h-4 w-4" /> : <Clock3 className="h-4 w-4" />}{active ? "Ativo" : "Inativo"}</div></td>
                       <td className="px-6 py-5"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" onClick={() => openEdit(item)}><Edit2 className="mr-2 h-3.5 w-3.5" /> Editar</Button><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" disabled={setActive.isPending || isCurrentUser} onClick={() => setActive.mutate({ id: item.id, active: !active })}>{active ? <UserRoundX className="mr-2 h-3.5 w-3.5" /> : <RotateCcw className="mr-2 h-3.5 w-3.5" />}{active ? "Desativar" : "Reativar"}</Button><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#eed4ce] text-[#9a4d3b] hover:bg-[#fff5f2]" disabled={deleteUser.isPending || isCurrentUser} onClick={() => setDeletingUser(item)}><Trash2 className="mr-2 h-3.5 w-3.5" /> Remover</Button></div></td>
-                    </tr>;
+                    </tr></Fragment>;
                   })}</tbody>
                 </table>
               </div>
@@ -282,7 +291,7 @@ function AdminUsersContent() {
         </Card>
       </div>
 
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Novo técnico</DialogTitle><DialogDescription>Adicione os dados básicos para liberar o cadastro operacional.</DialogDescription></DialogHeader>{renderForm("create")}</DialogContent></Dialog>
+      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>{formData.role === "admin" ? "Novo gestor" : "Novo técnico"}</DialogTitle><DialogDescription>{formData.role === "admin" ? "Crie um gestor com acesso total e uma equipe própria." : "Adicione um técnico à equipe selecionada."}</DialogDescription></DialogHeader>{renderForm("create")}</DialogContent></Dialog>
       <Dialog open={Boolean(editingUser)} onOpenChange={(open) => !open && setEditingUser(null)}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Editar usuário</DialogTitle><DialogDescription>Atualize os dados e o status de acesso de {editingUser?.name || "este usuário"}.</DialogDescription></DialogHeader>{renderForm("edit")}</DialogContent></Dialog>
       <AlertDialog open={Boolean(deletingUser)} onOpenChange={(open) => !open && setDeletingUser(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remover usuário da equipe?</AlertDialogTitle><AlertDialogDescription>O acesso será desativado e o usuário deixará de aparecer como ativo. Registros históricos serão preservados.</AlertDialogDescription></AlertDialogHeader><div className="flex justify-end gap-3"><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction className="bg-[#9a4d3b] hover:bg-[#803e31]" onClick={() => deletingUser && deleteUser.mutate({ id: deletingUser.id })}>Remover usuário</AlertDialogAction></div></AlertDialogContent></AlertDialog>
 

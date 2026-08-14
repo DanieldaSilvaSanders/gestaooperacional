@@ -13,6 +13,7 @@ const loadOnCall = () => import("./pages/OnCall");
 const loadEPIs = () => import("./pages/EPIs");
 const loadAdminUsers = () => import("./pages/AdminUsers");
 const loadAdminRequests = () => import("./pages/AdminRequests");
+const loadAdminActivity = () => import("./pages/AdminActivity");
 const loadVehiclePublicAccess = () => import("./pages/VehiclePublicAccess");
 const loadTechnicianRelation = () => import("./pages/TechnicianRelation");
 const loadGestorLogin = () => import("./pages/GestorLogin");
@@ -26,6 +27,7 @@ const OnCall = lazy(loadOnCall);
 const EPIs = lazy(loadEPIs);
 const AdminUsers = lazy(loadAdminUsers);
 const AdminRequests = lazy(loadAdminRequests);
+const AdminActivity = lazy(loadAdminActivity);
 const VehiclePublicAccess = lazy(loadVehiclePublicAccess);
 const TechnicianRelation = lazy(loadTechnicianRelation);
 const GestorLogin = lazy(loadGestorLogin);
@@ -33,7 +35,7 @@ const TechnicianLogin = lazy(loadTechnicianLogin);
 const SettingsPage = lazy(loadSettingsPage);
 
 const preloadRouteChunks = () => {
-  [loadHome, loadTools, loadVehicles, loadOnCall, loadEPIs, loadTechnicianRelation, loadAdminUsers, loadAdminRequests, loadSettingsPage, loadVehiclePublicAccess]
+  [loadHome, loadTools, loadVehicles, loadOnCall, loadEPIs, loadTechnicianRelation, loadAdminUsers, loadAdminRequests, loadAdminActivity, loadSettingsPage, loadVehiclePublicAccess]
     .forEach((load) => void load());
 };
 
@@ -86,6 +88,7 @@ function Router() {
       <Route path={"/tecnicos-relacao"} component={TechnicianRelation} />
       <Route path={"/admin/usuarios"} component={AdminUsers} />
       <Route path={"/admin/solicitacoes"} component={AdminRequests} />
+      <Route path={"/admin/atividade"} component={AdminActivity} />
       <Route path={"/admin/configuracoes"} component={SettingsPage} />
       <Route path={"/veiculo/acesso"} component={VehiclePublicAccess} />
       <Route path={"/404"} component={NotFound} />

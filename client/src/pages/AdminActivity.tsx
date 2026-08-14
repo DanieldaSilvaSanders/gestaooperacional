@@ -1,0 +1,44 @@
+import { ProtectedAdminRoute } from "@/components/ProtectedAdminRoute";
+import { TopNav } from "@/components/TopNav";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Activity, ArrowLeft, CalendarClock, Loader2, ShieldCheck } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useLocation } from "wouter";
+
+function formatDate(value: Date | string | null | undefined) {
+  if (!value) return "—";
+  return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+}
+
+function labelForType(value: string) {
+  return value === "tool" ? "Ferramenta" : value === "epi" ? "EPI" : value === "vehicle" ? "Veículo" : value === "oncall" ? "Sobreaviso" : value === "user" ? "Usuário" : value;
+}
+
+export default function AdminActivity() {
+  return <ProtectedAdminRoute><AdminActivityContent /></ProtectedAdminRoute>;
+}
+
+function AdminActivityContent() {
+  const { user } = useAuth();
+  const [, setLocation] = useLocation();
+  const [managerFilter, setManagerFilter] = useState("all");
+  const managersQuery = trpc.users.list.useQuery(undefined, { retry: false });
+  const activityQuery = trpc.users.activity.useQuery({ page: 1, pageSize: 60, ...(managerFilter !== "all" ? { managerId: Number(managerFilter) } : {}) }, { retry: false });
+  const managers = useMemo(() => (managersQuery.data ?? []).filter((item: any) => item.role === "admin"), [managersQuery.data]);
+  const rows = activityQuery.data?.items ?? [];
+
+  if (user && !user.isPrimary) {
+    return <div className="min-h-screen bg-[#f7f5ef] text-[#25352f]"><TopNav /><main className="mx-auto max-w-3xl px-4 py-16 text-center"><ShieldCheck className="mx-auto h-12 w-12 text-[#9a4d3b]" /><h1 className="mt-5 text-2xl font-semibold">Área exclusiva do gestor principal</h1><p className="mt-3 text-sm text-[#6c7c73]">Seu perfil de gestor tem acesso total apenas à própria equipe.</p><Button className="mt-6 bg-[#3f5b4b] text-white" onClick={() => setLocation("/")}>Voltar ao painel</Button></main></div>;
+  }
+
+  return <div className="min-h-screen bg-[#f7f5ef] text-[#25352f]"><TopNav /><main className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 md:px-8 md:py-10">
+    <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between"><div className="flex items-start gap-4"><Button variant="outline" size="icon" className="mt-1 rounded-xl border-[#d6ddd6] bg-white" onClick={() => setLocation("/")} aria-label="Voltar"><ArrowLeft className="h-4 w-4" /></Button><div><p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#b26a32]">Gestão principal / auditoria</p><h1 className="text-3xl font-semibold tracking-[-0.04em] md:text-5xl">Atividade das equipes</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-[#6c7c73]">Acompanhe em uma área separada os movimentos registrados pelos gestores e suas equipes.</p></div></div><div className="flex items-center gap-3"><Select value={managerFilter} onValueChange={setManagerFilter}><SelectTrigger className="w-[220px] bg-white"><SelectValue placeholder="Filtrar gestor" /></SelectTrigger><SelectContent><SelectItem value="all">Todos os gestores</SelectItem>{managers.map((manager: any) => <SelectItem key={manager.id} value={String(manager.id)}>{manager.name || `Gestor #${manager.id}`}</SelectItem>)}</SelectContent></Select><Button variant="outline" className="bg-white" onClick={() => activityQuery.refetch()}>Atualizar</Button></div></header>
+    <section className="grid gap-4 sm:grid-cols-3"><Card className="border-[#e2e5dc] bg-white"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Registros encontrados</p><p className="mt-2 text-3xl font-semibold">{activityQuery.data?.total ?? 0}</p></CardContent></Card><Card className="border-[#e2e5dc] bg-white"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Gestores cadastrados</p><p className="mt-2 text-3xl font-semibold">{managers.length}</p></CardContent></Card><Card className="border-[#e2e5dc] bg-white"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Escopo</p><p className="mt-2 text-lg font-semibold">Visão global</p></CardContent></Card></section>
+    <Card className="overflow-hidden border-[#e2e5dc] bg-white"><CardHeader className="border-b border-[#edf0e9]"><CardTitle className="flex items-center gap-2 text-lg"><Activity className="h-5 w-5 text-[#3f5b4b]" /> Linha do tempo operacional</CardTitle></CardHeader><CardContent className="p-0">{activityQuery.isLoading ? <div className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-[#6c7c73]"><Loader2 className="h-4 w-4 animate-spin" /> Carregando atividade...</div> : activityQuery.error ? <div className="px-6 py-16 text-center text-sm text-[#9a4d3b]">{activityQuery.error.message}</div> : rows.length === 0 ? <div className="px-6 py-16 text-center text-sm text-[#6c7c73]">Ainda não há movimentações registradas.</div> : <div className="divide-y divide-[#edf0e9]">{rows.map((row: any) => <div key={row.id} className="flex flex-col gap-3 px-5 py-5 md:flex-row md:items-center md:justify-between"><div className="flex min-w-0 items-start gap-3"><div className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#e9eee8] text-[#3f5b4b]"><CalendarClock className="h-4 w-4" /></div><div className="min-w-0"><p className="font-semibold text-[#25352f]">{row.action}</p><p className="mt-1 text-sm text-[#6c7c73]">{labelForType(row.itemType)} #{row.itemId} · {row.technicianName || "Estoque / operação"}</p><p className="mt-1 truncate text-xs text-[#8b9a91]">{row.note || "Sem observação adicional"}</p></div></div><div className="flex items-center gap-3 md:shrink-0"><Badge className="bg-[#f7eadf] text-[#925528]">{row.managerName}</Badge><span className="text-xs text-[#8b9a91]">{formatDate(row.createdAt)}</span></div></div>)}</div>}</CardContent></Card>
+  </main></div>;
+}

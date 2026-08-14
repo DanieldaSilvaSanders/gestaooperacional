@@ -633,3 +633,11 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Atualizar o botão na página `/sobreaviso` para gerar e copiar a imagem da tabela para a área de transferência.
 - [x] Incluir fallback automático para download da imagem caso a cópia direta não seja suportada pelo navegador.
 - [x] Testar a exportação visual, build, validação mobile/desktop e salvar checkpoint final.
+
+## Arquitetura Multi-Gestor e Gestor Principal
+- [x] Adicionar campo `managerId` nas tabelas de técnicos, ferramentas, veículos, EPIs, manutenções, escalas de sobreaviso e solicitações, além de distinguir `admin` (gestor principal) de subgestores (`manager`).
+- [x] Garantir que o gestor principal (Daniel) tenha visão global de todos os registros e uma aba exclusiva de auditoria/atividades dos gestores.
+- [x] Garantir que novos gestores criados visualizem apenas os seus próprios técnicos e materiais cadastrados, sem enxergar dados de outros gestores ou do gestor principal.
+- [x] Atualizar procedures tRPC de listagem, criação e edição para filtrar por `managerId` conforme o usuário logado (exceto gestor principal).
+- [x] Criar testes automatizados cobrindo o isolamento entre gestores e a visibilidade global do gestor principal.
+- [x] Validar via build, testes e checkpoint publicado.

@@ -23,7 +23,7 @@ import type { TrpcContext } from "./_core/context";
 
 const publicContext: TrpcContext = { user: null, req: {} as any, res: {} as any };
 const adminContext: TrpcContext = {
-  user: { id: 1, openId: "admin-test", name: "Gestor", email: "admin@example.com", loginMethod: "gestor", role: "admin", active: true, phone: null, createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() },
+  user: { id: 1, openId: "admin-test", name: "Gestor", email: "admin@example.com", loginMethod: "gestor", role: "admin", active: true, phone: null, managerId: null, isPrimary: true, createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() },
   req: {} as any,
   res: {} as any,
 };

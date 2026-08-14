@@ -13,6 +13,8 @@ function context(role: "admin" | "user"): TrpcContext {
       role,
       active: true,
       phone: null,
+      managerId: role === "admin" ? null : 1,
+      isPrimary: role === "admin",
       createdAt: new Date(),
       updatedAt: new Date(),
       lastSignedIn: new Date(),

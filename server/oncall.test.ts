@@ -4,7 +4,7 @@ import type { TrpcContext } from "./_core/context";
 
 function mockCtx(role: "admin" | "user", id = 1): TrpcContext {
   return {
-    user: { id, openId: `user-${id}`, name: role === "admin" ? "Gestor" : "Técnico", email: `${role}@test.com`, loginMethod: "manus", role, phone: null, active: true, createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() },
+    user: { id, openId: `user-${id}`, name: role === "admin" ? "Gestor" : "Técnico", email: `${role}@test.com`, loginMethod: "manus", role, phone: null, managerId: role === "admin" ? null : 1, isPrimary: role === "admin", active: true, createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() },
     req: { protocol: "https", headers: {} } as any,
     res: { clearCookie: () => {} } as any,
   };

@@ -11,6 +11,8 @@ export const users = mysqlTable("users", {
   name: varchar("name", { length: 255 }),
   email: varchar("email", { length: 255 }),
   role: mysqlEnum("role", ["admin", "user"]).default("user").notNull(),
+  managerId: int("managerId"),
+  isPrimary: boolean("isPrimary").default(false).notNull(),
   loginMethod: varchar("loginMethod", { length: 64 }).default("manus").notNull(),
   phone: varchar("phone", { length: 32 }),
   active: boolean("active").default(true).notNull(),
@@ -31,6 +33,7 @@ export const adminCredentials = mysqlTable("admin_credentials", {
 
 export const tools = mysqlTable("tools", {
   id: int("id").autoincrement().primaryKey(),
+  managerId: int("managerId"),
   name: varchar("name", { length: 160 }).notNull(),
   serialNumber: varchar("serialNumber", { length: 100 }),
   status: varchar("status", { length: 80 }).default("Em uso").notNull(),
@@ -46,6 +49,7 @@ export const tools = mysqlTable("tools", {
 
 export const vehicles = mysqlTable("vehicles", {
   id: int("id").autoincrement().primaryKey(),
+  managerId: int("managerId"),
   plate: varchar("plate", { length: 32 }).notNull(),
   model: varchar("model", { length: 160 }).notNull(),
   year: int("year"),
@@ -58,6 +62,7 @@ export const vehicles = mysqlTable("vehicles", {
 
 export const maintenances = mysqlTable("maintenances", {
   id: int("id").autoincrement().primaryKey(),
+  managerId: int("managerId"),
   vehicleId: int("vehicleId").notNull(),
   technicianId: int("technicianId"),
   status: varchar("status", { length: 50 }).default("pending").notNull(),
@@ -73,6 +78,7 @@ export const maintenances = mysqlTable("maintenances", {
 
 export const requests = mysqlTable("requests", {
   id: int("id").autoincrement().primaryKey(),
+  managerId: int("managerId"),
   type: mysqlEnum("type", ["oncall", "epi", "maintenance", "tool"]).notNull(),
   itemType: varchar("itemType", { length: 50 }),
   reason: text("reason").notNull(),
@@ -90,6 +96,7 @@ export const requests = mysqlTable("requests", {
 
 export const epis = mysqlTable("epis", {
   id: int("id").autoincrement().primaryKey(),
+  managerId: int("managerId"),
   name: varchar("name", { length: 160 }).notNull(),
   status: varchar("status", { length: 80 }).default("Em uso").notNull(),
   technicianId: int("technicianId"),
@@ -100,6 +107,7 @@ export const epis = mysqlTable("epis", {
 
 export const photos = mysqlTable("photos", {
   id: int("id").autoincrement().primaryKey(),
+  managerId: int("managerId"),
   entityType: varchar("entityType", { length: 40 }).notNull(),
   entityId: int("entityId").notNull(),
   url: text("url").notNull(),
@@ -110,6 +118,7 @@ export const photos = mysqlTable("photos", {
 
 export const itemLogs = mysqlTable("itemLogs", {
   id: int("id").autoincrement().primaryKey(),
+  managerId: int("managerId"),
   itemType: varchar("itemType", { length: 40 }).notNull(),
   itemId: int("itemId").notNull(),
   technicianId: int("technicianId"),
@@ -120,6 +129,7 @@ export const itemLogs = mysqlTable("itemLogs", {
 
 export const onCall = mysqlTable("onCall", {
   id: int("id").autoincrement().primaryKey(),
+  managerId: int("managerId"),
   technicianId: int("technicianId").notNull(),
   day: timestamp("day").notNull(),
   shift: varchar("shift", { length: 80 }).default("Sobreaviso").notNull(),

@@ -1,5 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { LayoutDashboard, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Users, ClipboardList, Menu, X, LogOut } from "lucide-react";
+import { Activity, LayoutDashboard, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Users, ClipboardList, Menu, X, LogOut } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { AppLogo } from "@/components/AppLogo";
@@ -8,6 +8,7 @@ export function TopNav() {
   const [location, setLocation] = useLocation();
   const { user, logout } = useAuth();
   const isAdmin = user?.role === "admin";
+  const isPrimaryManager = isAdmin && user?.isPrimary === true;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
@@ -20,6 +21,7 @@ export function TopNav() {
     ...(isAdmin ? [
       { label: "Usuários", path: "/admin/usuarios", icon: Users },
       { label: "Solicitações", path: "/admin/solicitacoes", icon: ClipboardList },
+      ...(isPrimaryManager ? [{ label: "Atividade global", path: "/admin/atividade", icon: Activity }] : []),
     ] : []),
   ];
 
