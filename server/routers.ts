@@ -837,7 +837,7 @@ export const appRouter = router({
     list: protectedProcedure.query(async ({ ctx }) => {
       const db = await getDb();
       if (!db) return [];
-      const scope = resourceScope(ctx.user, onCall.managerId, onCall.technicianId);
+      const scope = managerScope(ctx.user, onCall.managerId);
       return db.select().from(onCall).where(scope).orderBy(desc(onCall.day));
     }),
     create: adminProcedure.input(z.object({

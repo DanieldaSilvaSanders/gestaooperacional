@@ -647,8 +647,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Aplicar restrição global de largura máxima (`overflow-x: hidden`) no root e body para prevenir desalinhamentos.
 - [x] Validar a Home em viewport mobile (390x844) e em desktop (1280x720) com screenshots e testes aprovados.
 
-## Restrição da Tabela de Sobreaviso ao Gestor
-- [x] Ocultar a tabela mensal completa de sobreaviso e o botão de exportação de imagem para usuários com perfil de técnico (`user`).
-- [x] Exibir uma mensagem restrita e informativa para técnicos na página de sobreaviso, mantendo visíveis apenas as suas próprias solicitações de troca.
-- [x] Garantir que o gestor mantenha acesso total à tabela, escala diária e download da imagem PNG.
-- [x] Validar por testes automatizados, TypeScript, build e checkpoint final.
+## Tabela Mensal de Sobreaviso Disponível para Técnicos e Gestor
+- [x] Exibir a tabela mensal completa de sobreaviso para técnicos e gestores, permitindo que todos vejam quem está de plantão a cada dia.
+- [x] Manter o botão de download/cópia da imagem da tabela exclusivo para o perfil de gestor (`admin`).
+- [x] Atualizar o texto de apoio para orientar os técnicos a consultarem a escala antes de solicitar ou inverter plantões.
+- [x] Executar testes automatizados, TypeScript, build de produção e salvar checkpoint final.

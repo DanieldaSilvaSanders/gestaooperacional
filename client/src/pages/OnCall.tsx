@@ -146,21 +146,8 @@ export default function OnCall() {
           )}
         </div>
       </div>
-      <p className="mb-6 text-sm text-[#64748b]">{isAdmin ? "Gerencie as escalas de sobreaviso da equipe e baixe a tabela mensal como imagem para compartilhar no WhatsApp." : "A tabela mensal e o download da imagem ficam disponíveis apenas para o gestor. Aqui você pode acompanhar seu sobreaviso e enviar solicitações de troca."}</p>
+      <p className="mb-6 text-sm text-[#64748b]">{isAdmin ? "Gerencie as escalas de sobreaviso da equipe e baixe a tabela mensal como imagem para compartilhar no WhatsApp." : "Consulte quem está de sobreaviso em cada dia antes de solicitar ou combinar uma troca. O download da imagem permanece exclusivo do gestor."}</p>
 
-      {!isAdmin && (
-        <Card className="mb-8 border border-[#dbe5f4] bg-[#f8fbff] shadow-sm">
-          <CardContent className="flex items-start gap-3 p-5">
-            <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-[#1456d9]" />
-            <div>
-              <p className="font-semibold text-[#17243c]">Tabela mensal restrita ao gestor</p>
-              <p className="mt-1 text-sm text-[#64748b]">A visualização completa da escala e a exportação da imagem são disponibilizadas somente pelo gestor responsável.</p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {isAdmin && (
       <Card className="mb-8 overflow-hidden rounded-none border border-[#aeb7c2] bg-white shadow-sm">
         <CardHeader className="border-b-0 p-0">
           <div className="flex items-center justify-between px-4 py-3 sm:px-6">
@@ -206,7 +193,6 @@ export default function OnCall() {
           </div>
         </CardContent>
       </Card>
-      )}
 
       {isAdmin && (
         <Card className="mb-8 border-0 shadow-sm">
@@ -274,7 +260,7 @@ export default function OnCall() {
       {/* Schedules Table */}
       <Card className="border-0 shadow-sm mb-8">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base font-semibold text-[#17243c]">{isAdmin ? "Escalas cadastradas" : "Meu sobreaviso"}</CardTitle>
+          <CardTitle className="text-base font-semibold text-[#17243c]">{isAdmin ? "Escalas cadastradas" : "Escala da equipe"}</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
