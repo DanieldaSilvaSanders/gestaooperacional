@@ -832,6 +832,63 @@ export const appRouter = router({
       void sendOwnerNotification("Nova solicitação de sobreaviso", `O técnico ${ctx.user.name ?? ctx.user.id} solicitou ${label}: ${input.reason}`);
       return { success: true, mode: input.mode };
     }),
+    updateSwapRequest: protectedProcedure.input(z.object({
+      requestId: z.number().int().positive(),
+      mode: z.enum(["cancel", "swap"]),
+      reason: z.string().trim().min(2),
+      targetDate: z.string().optional(),
+      swapWithTechnicianId: z.number().int().positive().optional(),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+
+      const request = (await db.select().from(requests).where(eq(requests.id, input.requestId)).limit(1))[0];
+      if (!request || request.type !== "oncall") {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Solicitação de sobreaviso não encontrada." });
+      }
+      if (ctx.user.role !== "admin" && request.technicianId !== ctx.user.id) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode editar esta solicitação." });
+      }
+      if (request.status !== "pending") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Somente solicitações pendentes podem ser editadas." });
+      }
+
+      const sourceSchedule = request.itemId
+        ? (await db.select().from(onCall).where(eq(onCall.id, request.itemId)).limit(1))[0]
+        : undefined;
+      if (!sourceSchedule) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "A escala vinculada a esta solicitação não foi encontrada." });
+      }
+      if (ctx.user.role !== "admin" && sourceSchedule.technicianId !== ctx.user.id) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode editar uma solicitação de outra escala." });
+      }
+
+      let targetDate: Date | null = null;
+      let swapWithTechnicianId: number | null = null;
+      if (input.mode === "swap") {
+        if (!input.targetDate || !input.swapWithTechnicianId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione a data e o técnico para inverter o sobreaviso." });
+        }
+        if (input.swapWithTechnicianId === request.technicianId || input.swapWithTechnicianId === sourceSchedule.technicianId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Escolha outro técnico para realizar a inversão." });
+        }
+        targetDate = new Date(input.targetDate);
+        if (Number.isNaN(targetDate.getTime())) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Informe uma data válida para a inversão." });
+        }
+        swapWithTechnicianId = input.swapWithTechnicianId;
+      }
+
+      await db.update(requests).set({
+        reason: input.reason.trim(),
+        targetDate,
+        swapWithTechnicianId,
+        updatedAt: new Date(),
+      }).where(eq(requests.id, input.requestId));
+
+      void sendOwnerNotification("Solicitação de sobreaviso editada", `A solicitação #${input.requestId} foi editada pelo técnico ${ctx.user.name ?? ctx.user.id}.`);
+      return { success: true, mode: input.mode };
+    }),
     swapRequests: protectedProcedure.query(async ({ ctx }) => {
       const db = await getDb();
       if (!db) return [];

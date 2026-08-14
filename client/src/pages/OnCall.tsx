@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil } from "lucide-react";
 import { useState } from "react";
 
 export default function OnCall() {
@@ -27,11 +27,13 @@ export default function OnCall() {
   const deleteMut = trpc.onCall.delete.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala removida"); } });
   const addNoteMut = trpc.onCall.addNote.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Observação adicionada"); setNoteDialog(null); } });
   const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação de troca enviada"); setSwapDialog(null); } });
+  const editSwapMut = trpc.onCall.updateSwapRequest.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação atualizada"); setEditRequest(null); } , onError: (error) => toast.error(error.message) });
   const statusMut = trpc.requests.updateStatus.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); utils.onCall.swapRequests.invalidate(); utils.requests.list.invalidate(); toast.success("Status atualizado"); }, onError: (error) => toast.error(error.message) });
 
   const [showCreate, setShowCreate] = useState(false);
   const [noteDialog, setNoteDialog] = useState<number | null>(null);
   const [swapDialog, setSwapDialog] = useState<number | null>(null);
+  const [editRequest, setEditRequest] = useState<any | null>(null);
   const [noteText, setNoteText] = useState("");
   const [form, setForm] = useState({ technicianId: "", day: "", shift: "Sobreaviso", notes: "" });
   const [swapForm, setSwapForm] = useState({ mode: "cancel" as "cancel" | "swap", reason: "", targetDate: "", swapWithTechnicianId: "" });
@@ -39,6 +41,24 @@ export default function OnCall() {
 
   const technicians = allUsers.filter((u: any) => u.role === "user");
   const techMap = Object.fromEntries(allUsers.map((u: any) => [u.id, u.name || `Técnico #${u.id}`]));
+  const dateInputValue = (value: unknown) => {
+    if (!value) return "";
+    const date = new Date(value as string | number | Date);
+    if (Number.isNaN(date.getTime())) return "";
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${date.getFullYear()}-${month}-${day}`;
+  };
+  const openEditRequest = (request: any) => {
+    setSwapDialog(null);
+    setEditRequest(request);
+    setSwapForm({
+      mode: request.swapWithTechnicianId ? "swap" : "cancel",
+      reason: request.reason ?? "",
+      targetDate: dateInputValue(request.targetDate),
+      swapWithTechnicianId: request.swapWithTechnicianId ? String(request.swapWithTechnicianId) : "",
+    });
+  };
 
   const monthStart = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
   const monthDays = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate();
@@ -170,6 +190,11 @@ export default function OnCall() {
                     {r.targetDate && <p className="text-xs text-[#64748b]">Data desejada: {new Date(r.targetDate).toLocaleDateString("pt-BR")}</p>}
                     {r.responseNote && <p className="text-xs text-[#475569] mt-1 italic">Resposta: {r.responseNote}</p>}
                   </div>
+                  {!isAdmin && r.status === "pending" && (
+                    <Button size="sm" variant="outline" className="h-8 shrink-0 text-xs text-[#1456d9] border-[#cbdaf8] hover:bg-[#eef4ff]" onClick={() => openEditRequest(r)}>
+                      <Pencil className="h-3.5 w-3.5 mr-1" />Editar
+                    </Button>
+                  )}
                   {isAdmin && (r.status === "pending" || r.status === "review") && (
                     <div className="flex gap-2 shrink-0">
                       <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => statusMut.mutate({ id: r.id, status: "approved", responseNote: r.targetDate ? `Troca aprovada para ${new Date(r.targetDate).toLocaleDateString("pt-BR")}.` : "Troca de sobreaviso aprovada." })} disabled={statusMut.isPending}>
@@ -301,6 +326,67 @@ export default function OnCall() {
               })}
             >
               {swapMut.isPending ? "Enviando..." : "Enviar solicitação"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Pending Swap Request Dialog (Technician) */}
+      <Dialog open={editRequest !== null} onOpenChange={() => setEditRequest(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Editar solicitação de sobreaviso</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+              Você pode editar esta solicitação enquanto ela estiver pendente. Depois da decisão do gestor, o histórico fica bloqueado.
+            </div>
+            <div className="space-y-2">
+              <Label>O que você precisa solicitar?</Label>
+              <Select value={swapForm.mode} onValueChange={(value: "cancel" | "swap") => setSwapForm(f => ({ ...f, mode: value, targetDate: "", swapWithTechnicianId: "" }))}>
+                <SelectTrigger><SelectValue placeholder="Selecione a modalidade" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cancel">Cancelar o sobreaviso deste dia</SelectItem>
+                  <SelectItem value="swap">Inverter com outro técnico</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Motivo da solicitação</Label>
+              <Textarea value={swapForm.reason} onChange={e => setSwapForm(f => ({ ...f, reason: e.target.value }))} placeholder="Explique o motivo..." rows={3} />
+            </div>
+            {swapForm.mode === "swap" && (
+              <>
+                <div className="space-y-2">
+                  <Label>Data do sobreaviso do outro técnico</Label>
+                  <Input type="date" value={swapForm.targetDate} onChange={e => setSwapForm(f => ({ ...f, targetDate: e.target.value }))} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Inverter com qual técnico?</Label>
+                  <Select value={swapForm.swapWithTechnicianId} onValueChange={v => setSwapForm(f => ({ ...f, swapWithTechnicianId: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecione o colega" /></SelectTrigger>
+                    <SelectContent>
+                      {allUsers.filter((u: any) => u.id !== user?.id && u.role === "user").map((t: any) => <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditRequest(null)}>Cancelar</Button>
+            <Button
+              className="bg-[#1456d9] hover:bg-[#0f3fa8] text-white"
+              disabled={!editRequest || !swapForm.reason.trim() || (swapForm.mode === "swap" && (!swapForm.targetDate || !swapForm.swapWithTechnicianId)) || editSwapMut.isPending}
+              onClick={() => editSwapMut.mutate({
+                requestId: editRequest!.id,
+                mode: swapForm.mode,
+                reason: swapForm.reason.trim(),
+                targetDate: swapForm.mode === "swap" ? swapForm.targetDate : undefined,
+                swapWithTechnicianId: swapForm.mode === "swap" ? Number(swapForm.swapWithTechnicianId) : undefined,
+              })}
+            >
+              {editSwapMut.isPending ? "Salvando..." : "Salvar alterações"}
             </Button>
           </DialogFooter>
         </DialogContent>

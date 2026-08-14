@@ -539,3 +539,11 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Permitir ao técnico solicitar inversão com outro técnico, exigindo a seleção do técnico de destino.
 - [x] Persistir a modalidade da solicitação, manter validação de conflito e atualizar a escala somente após aprovação.
 - [x] Atualizar o formulário, o painel do gestor, testes, build e publicação sem criar dados persistentes de teste.
+
+## Edição de solicitações de sobreaviso pendentes
+- [x] Criar procedure protegida para o técnico editar apenas sua solicitação de sobreaviso pendente.
+- [x] Permitir editar modalidade, data, técnico da inversão e motivo, com validações equivalentes à criação.
+- [x] Adicionar botão e modal de edição na lista de solicitações do técnico.
+- [x] Invalidar a lista e exibir feedback imediato após salvar a edição.
+- [x] Cobrir autorização, validações e atualização com testes Vitest, sem criar dados persistentes de teste.
+- [x] Validar a edição no navegador em desktop e mobile, executar TypeScript/build e salvar checkpoint.

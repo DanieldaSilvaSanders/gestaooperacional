@@ -252,6 +252,65 @@ describe("on-call swap workflow", () => {
     });
   });
 
+  it("edits an owned pending on-call request and changes it to an inversion", async () => {
+    const request = { id: 81, type: "oncall", itemId: 66, technicianId: user.id, status: "pending" };
+    const sourceSchedule = { id: 66, technicianId: user.id, day: new Date("2026-08-12T00:00:00.000Z") };
+    const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) });
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })) });
+
+    const caller = appRouter.createCaller(ctx(user));
+    await caller.onCall.updateSwapRequest({
+      requestId: request.id,
+      mode: "swap",
+      reason: "  Preciso trocar a escala  ",
+      targetDate: "2026-08-14",
+      swapWithTechnicianId: 9,
+    });
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({
+      reason: "Preciso trocar a escala",
+      targetDate: expect.any(Date),
+      swapWithTechnicianId: 9,
+      updatedAt: expect.any(Date),
+    }));
+  });
+
+  it("blocks editing an on-call request after it is no longer pending", async () => {
+    const request = { id: 82, type: "oncall", itemId: 66, technicianId: user.id, status: "approved" };
+    const select = vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) }));
+    const update = vi.fn();
+    mocks.getDb.mockResolvedValue({ select, update });
+
+    const caller = appRouter.createCaller(ctx(user));
+    await expect(caller.onCall.updateSwapRequest({ requestId: request.id, mode: "cancel", reason: "Preciso corrigir" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Somente solicitações pendentes podem ser editadas.",
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("edits a pending on-call request to cancel and clears inversion fields", async () => {
+    const request = { id: 83, type: "oncall", itemId: 66, technicianId: user.id, status: "pending" };
+    const sourceSchedule = { id: 66, technicianId: user.id, day: new Date("2026-08-12T00:00:00.000Z") };
+    const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [sourceSchedule]) })) })) });
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })) });
+
+    const caller = appRouter.createCaller(ctx(user));
+    await caller.onCall.updateSwapRequest({ requestId: request.id, mode: "cancel", reason: "Não poderei comparecer" });
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({
+      reason: "Não poderei comparecer",
+      targetDate: null,
+      swapWithTechnicianId: null,
+    }));
+  });
+
   it("approves an on-call swap and moves the source schedule to the requested day", async () => {
     const request = {
       id: 77,
