@@ -25,13 +25,11 @@ export function TopNav() {
 
   return (
     <header className="bg-[#10213f] text-white border-b border-[#1c325b] sticky top-0 z-50 shadow-md">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-[68px] flex items-center justify-between">
         {/* Brand / Logo */}
-        <div className="flex items-center gap-3 cursor-pointer" onClick={() => setLocation("/")}>
-          <AppLogo className="h-9 w-9" />
-          <div>
-            <span className="font-bold tracking-wide text-sm sm:text-base block leading-none">Gestão Operacional</span>
-          </div>
+<div className="flex min-w-0 items-center gap-3 cursor-pointer" onClick={() => setLocation("/")}> 
+          <AppLogo className="h-10 w-10 shrink-0" />
+          <span className="truncate font-bold tracking-wide text-base leading-none">Gestão Operacional</span>
         </div>
 
         {/* Desktop Navigation Tabs */}
@@ -81,7 +79,7 @@ export function TopNav() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="xl:hidden p-2 rounded-xl bg-[#1c325b] text-white hover:bg-[#2a457a] transition"
+            className="xl:hidden grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#1c325b] text-white hover:bg-[#2a457a] transition"
             title="Menu de navegação"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}

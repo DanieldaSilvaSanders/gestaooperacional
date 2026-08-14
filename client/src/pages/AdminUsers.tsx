@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
-import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, Clock3, Edit2, Eye, EyeOff, Loader2, Plus, RotateCcw, Trash2, UserRound, UserRoundX } from "lucide-react";
@@ -228,7 +227,6 @@ function AdminUsersContent() {
     <div className="min-h-screen bg-[#f7f5ef] text-[#25352f]">
       <TopNav />
       <div className="px-4 py-6 md:px-8 md:py-10 mx-auto max-w-[1440px] space-y-8">
-        <MobileAppNav />
         <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="flex items-start gap-4">
             <Button variant="outline" size="icon" className="mt-1 rounded-xl border-[#d6ddd6] bg-white" onClick={() => setLocation("/")} aria-label="Voltar para o painel">

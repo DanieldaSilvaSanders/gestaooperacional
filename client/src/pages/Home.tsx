@@ -2,6 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { MobileAppNav } from "@/components/MobileAppNav";
+import { AppLogo } from "@/components/AppLogo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,19 +69,10 @@ export default function Home() {
       <div className="min-h-screen bg-[#f5f7fb] text-[#17243c] flex">
       <MobileAppNav />
     <aside className="hidden lg:flex w-[250px] bg-[#10213f] text-white flex-col px-5 py-7 shrink-0">
-      {(() => {
-        const customLogo = typeof window !== "undefined" ? localStorage.getItem("app_custom_logo") : null;
-        return (
-          <div className="flex items-center gap-3 px-2 mb-12">
-            {customLogo ? (
-              <img src={customLogo} alt="Logo" className="h-10 w-10 rounded-xl object-cover" />
-            ) : (
-              <div className="h-10 w-10 rounded-xl bg-[#d9f36a] text-[#10213f] grid place-items-center font-black text-lg">GO</div>
-            )}
-            <div><p className="font-bold tracking-tight text-sm">Gestão Operacional</p></div>
-          </div>
-        );
-      })()}
+      <div className="mb-12 flex items-center gap-3 px-2">
+        <AppLogo className="h-10 w-10 shrink-0" />
+        <span className="font-bold tracking-tight text-sm">Gestão Operacional</span>
+      </div>
       <p className="px-3 text-[10px] font-bold tracking-[.2em] text-white/40 uppercase mb-3">Espaço de trabalho</p>
       <nav className="space-y-1">{modules.map(item => <button key={item.key} onClick={() => { if(item.href && item.href !== "#") { window.location.href = item.href; } else { setActive(item.key); } }} className={`w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${active===item.key ? "bg-white/12 text-white" : "text-white/60 hover:bg-white/7 hover:text-white"}`}><item.icon className="h-[18px] w-[18px]"/><span className="min-w-0 whitespace-nowrap">{item.label}</span>{active===item.key && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#d9f36a]"/>}</button>)}</nav>
       {isAdmin && <><p className="px-3 text-[10px] font-bold tracking-[.2em] text-white/40 uppercase mt-9 mb-3">Gestão</p><button onClick={() => window.location.href = '/admin/usuarios'} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/7 hover:text-white"><Users className="h-[18px] w-[18px]"/>Usuários e acessos</button><button onClick={() => window.location.href = '/admin/solicitacoes'} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/7 hover:text-white"><BarChart3 className="h-[18px] w-[18px]"/>Revisar solicitações</button><button onClick={() => window.location.href = '/admin/configuracoes'} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/7 hover:text-white"><Settings className="h-[18px] w-[18px]"/>Configurações</button></>}

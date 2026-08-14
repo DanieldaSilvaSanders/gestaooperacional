@@ -571,3 +571,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Corrigir o rótulo incorreto exibido para veículos no menu lateral.
 - [x] Garantir que o menu use o texto Veículos e permaneça legível em desktop e mobile.
 - [x] Validar a navegação, testes, build e publicação da correção.
+
+## Padronização visual global do cabeçalho
+- [x] Revisar os cabeçalhos e logos usados nas páginas autenticadas e no menu mobile.
+- [x] Aplicar o mesmo modelo visual do primeiro exemplo a todas as páginas.
+- [x] Garantir logo, proporção, espaçamento, cor e título consistentes em desktop e mobile.
+- [x] Validar todas as rotas, testes, build e publicação sem criar dados de teste.

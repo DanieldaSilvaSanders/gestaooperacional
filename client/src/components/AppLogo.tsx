@@ -48,7 +48,7 @@ export function AppLogo({ className, alt = "Logo Gestão Operacional" }: AppLogo
         src={logoUrl}
         alt={alt}
         onError={() => setHasError(true)}
-        className={cn("rounded-xl bg-white object-contain shadow", className)}
+        className={cn("h-auto w-auto rounded-xl object-contain", className)}
       />
     );
   }

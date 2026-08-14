@@ -1,7 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { formatDateOnly, toDateInputValue } from "@/lib/dateUtils";
-import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,7 +80,6 @@ export default function OnCall() {
     <div className="min-h-screen bg-[#f5f7fb]">
       <TopNav />
       <div className="p-6 md:p-10 max-w-[1500px] mx-auto">
-        <MobileAppNav />
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">

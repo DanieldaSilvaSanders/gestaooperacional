@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { ArrowLeft, BarChart3, Camera, LayoutDashboard, Settings, ShieldCheck, Users, Wrench } from "lucide-react";
+import { ArrowLeft, Camera } from "lucide-react";
+import { TopNav } from "@/components/TopNav";
 import { LOGO_STORAGE_KEY, notifyAppLogoUpdated } from "@/components/AppLogo";
 import { useState, useEffect } from "react";
 
@@ -44,44 +45,10 @@ export default function SettingsPage() {
   };
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-[#f5f7fb]">Carregando...</div>;
-  const isAdmin = user?.role === "admin";
-
   return (
-    <div className="min-h-screen bg-[#f5f7fb] text-[#17243c] flex">
-      <aside className="hidden lg:flex w-[250px] bg-[#10213f] text-white flex-col px-5 py-7 shrink-0">
-        <div className="flex items-center gap-3 px-2 mb-12">
-          {logoUrl ? (
-            <img src={logoUrl} alt="Logo" className="h-10 w-10 rounded-xl object-cover" />
-          ) : (
-            <div className="h-10 w-10 rounded-xl bg-[#d9f36a] text-[#10213f] grid place-items-center font-black text-lg">GO</div>
-          )}
-          <div>
-            <p className="font-bold tracking-tight text-sm">Gestão Operacional</p>
-          </div>
-        </div>
-        <p className="px-3 text-[10px] font-bold tracking-[.2em] text-white/40 uppercase mb-3">Workspace</p>
-        <nav className="space-y-1">
-          <button onClick={() => window.location.href = '/'} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/7 hover:text-white">
-            <LayoutDashboard className="h-[18px] w-[18px]"/><span>Visão geral</span>
-          </button>
-        </nav>
-        {isAdmin && (
-          <>
-            <p className="px-3 text-[10px] font-bold tracking-[.2em] text-white/40 uppercase mt-9 mb-3">Gestão</p>
-            <button onClick={() => window.location.href = '/admin/usuarios'} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/7 hover:text-white">
-              <Users className="h-[18px] w-[18px]"/>Usuários e acessos
-            </button>
-            <button onClick={() => window.location.href = '/admin/solicitacoes'} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/60 hover:bg-white/7 hover:text-white">
-              <BarChart3 className="h-[18px] w-[18px]"/>Revisar solicitações
-            </button>
-            <button className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm bg-white/12 text-white font-semibold">
-              <Settings className="h-[18px] w-[18px]"/>Configurações
-            </button>
-          </>
-        )}
-      </aside>
-
-      <main className="flex-1 min-w-0 p-6 md:p-10 max-w-[1200px] mx-auto">
+    <div className="min-h-screen bg-[#f5f7fb] text-[#17243c]">
+      <TopNav />
+      <main className="mx-auto min-w-0 max-w-[1200px] p-6 md:p-10">
         <div className="flex items-center gap-4 mb-6">
           <Button onClick={() => window.location.href = '/'} variant="outline" className="rounded-xl gap-2">
             <ArrowLeft className="h-4 w-4"/> Voltar

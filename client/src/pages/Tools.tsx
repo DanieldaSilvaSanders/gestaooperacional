@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
-import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
 import { ChevronLeft, Eye, EyeOff, MessageSquarePlus, Pencil, Plus, Trash2, Wrench, History } from "lucide-react";
 import { ItemLogsModal } from "@/components/ItemLogsModal";
@@ -85,7 +84,6 @@ export default function Tools() {
     <div className="min-h-screen bg-[#f5f7fb]">
       <TopNav />
       <div className="p-6 md:p-10 max-w-[1400px] mx-auto">
-        <MobileAppNav />
         <div className="flex items-center gap-3 mb-2">
           <div className="h-10 w-10 rounded-xl bg-[#1456d9]/10 text-[#1456d9] grid place-items-center"><Wrench className="h-5 w-5" /></div>
           <div>

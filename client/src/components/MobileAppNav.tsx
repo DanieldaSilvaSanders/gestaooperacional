@@ -22,11 +22,48 @@ export function MobileAppNav() {
   };
 
   return (
-    <div className="lg:hidden">
-      <button onClick={() => setOpen(true)} aria-label="Abrir menu de navegação" aria-expanded={open} className="fixed right-4 top-4 z-40 grid h-10 w-10 place-items-center rounded-xl border border-[#e2e8f0] bg-white text-[#17243c] shadow-sm">
-        <Menu className="h-5 w-5" />
-      </button>
-      {open && <div className="fixed inset-0 z-50 bg-[#10213f] p-6 text-white"><div className="flex items-center justify-between"><div className="flex items-center gap-3"><AppLogo className="h-10 w-10" /><span className="font-bold">Gestão Operacional</span></div><button onClick={() => setOpen(false)} aria-label="Fechar menu" className="grid h-10 w-10 place-items-center rounded-xl border border-white/20"><X className="h-5 w-5" /></button></div><nav className="mt-10 space-y-2">{modules.map(({ label, href, icon: Icon }) => <button key={href} onClick={() => navigate(href)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-white/80 hover:bg-white/10"><Icon className="h-5 w-5" />{label}</button>)}{user?.role === "admin" && <><button onClick={() => navigate("/admin/usuarios")} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-white/80 hover:bg-white/10"><Users className="h-5 w-5" />Usuários e acessos</button><button onClick={() => navigate("/admin/solicitacoes")} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-white/80 hover:bg-white/10"><BarChart3 className="h-5 w-5" />Revisar solicitações</button></>}</nav></div>}
+    <div className="sticky top-0 z-50 lg:hidden">
+      <header className="h-[68px] border-b border-[#1c325b] bg-[#10213f] text-white shadow-md">
+        <div className="flex h-full items-center justify-between px-4">
+          <button onClick={() => navigate("/")} className="flex min-w-0 items-center gap-3 text-left" aria-label="Ir para a visão geral">
+            <AppLogo className="h-10 w-10 shrink-0" />
+            <span className="truncate font-bold tracking-wide text-base leading-none">Gestão Operacional</span>
+          </button>
+          <button
+            onClick={() => setOpen((value) => !value)}
+            aria-label={open ? "Fechar menu de navegação" : "Abrir menu de navegação"}
+            aria-expanded={open}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#1c325b] text-white transition hover:bg-[#2a457a]"
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </header>
+
+      {open && (
+        <div className="absolute left-0 right-0 top-[68px] max-h-[calc(100vh-68px)] overflow-y-auto border-b border-[#1c325b] bg-[#10213f] p-4 text-white shadow-xl">
+          <nav className="space-y-2" aria-label="Navegação principal">
+            {modules.map(({ label, href, icon: Icon }) => (
+              <button key={href} onClick={() => navigate(href)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-white/80 transition hover:bg-white/10">
+                <Icon className="h-5 w-5 shrink-0" />
+                <span className="whitespace-nowrap">{label}</span>
+              </button>
+            ))}
+            {user?.role === "admin" && (
+              <>
+                <button onClick={() => navigate("/admin/usuarios")} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-white/80 transition hover:bg-white/10">
+                  <Users className="h-5 w-5 shrink-0" />
+                  <span className="whitespace-nowrap">Usuários e acessos</span>
+                </button>
+                <button onClick={() => navigate("/admin/solicitacoes")} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-white/80 transition hover:bg-white/10">
+                  <BarChart3 className="h-5 w-5 shrink-0" />
+                  <span className="whitespace-nowrap">Revisar solicitações</span>
+                </button>
+              </>
+            )}
+          </nav>
+        </div>
+      )}
     </div>
   );
 }

@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
-import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -185,7 +184,6 @@ export default function EPIs() {
     <div className="min-h-screen bg-[#f5f7fb]">
       <TopNav />
       <div className="p-6 md:p-10 max-w-[1500px] mx-auto pb-20">
-        <MobileAppNav />
         <div className="flex items-center gap-3 mb-2">
           <div className="h-10 w-10 rounded-xl bg-[#159a78]/10 text-[#159a78] grid place-items-center"><ShieldCheck className="h-5 w-5" /></div>
           <div>

@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { formatDateOnly } from "@/lib/dateUtils";
-import { MobileAppNav } from "@/components/MobileAppNav";
 import { TopNav } from "@/components/TopNav";
 import { toast } from "sonner";
 import { ChevronLeft, CheckCircle2, XCircle, Clock, Eye } from "lucide-react";
@@ -315,7 +314,6 @@ function AdminRequestsContent() {
     <div className="min-h-screen bg-[#f5f7fb]">
       <TopNav />
       <div className="p-6 md:p-10 max-w-[1500px] mx-auto">
-        <MobileAppNav />
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
           <Button
