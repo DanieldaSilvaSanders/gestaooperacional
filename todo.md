@@ -601,3 +601,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Criar grade mensal no formato da referência, com título, mês, dias da semana e células de dias sem nomes.
 - [x] Preservar navegação de mês, seleção de dia e ações administrativas sem exibir nomes dos técnicos.
 - [x] Validar desktop/mobile, testes, build e salvar checkpoint.
+
+## Administração da tabela de plantão e contatos
+- [x] Auditar as tabelas de usuários e escalas, incluindo o campo de celular e as permissões administrativas.
+- [x] Criar edição administrativa de cada dia para adicionar, retirar e alterar técnicos da escala.
+- [x] Permitir editar o nome exibido do técnico e manter o celular somente no cadastro abaixo da tabela.
+- [x] Integrar a área de edição abaixo da tabela sem exibir celulares na tabela principal.
+- [x] Adicionar testes de autorização e mutações, validar desktop/mobile, build e salvar checkpoint.

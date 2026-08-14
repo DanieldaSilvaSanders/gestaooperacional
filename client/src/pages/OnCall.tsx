@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil, Phone, Save, UserPlus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 
@@ -31,6 +31,8 @@ export default function OnCall() {
   const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação de troca enviada"); setSwapDialog(null); } });
   const editSwapMut = trpc.onCall.updateSwapRequest.useMutation({ onSuccess: async () => { await Promise.all([utils.onCall.swapRequests.invalidate(), utils.onCall.list.invalidate(), utils.requests.list.invalidate()]); toast.success("Solicitação atualizada"); setEditDialogOpen(false); }, onError: (error) => toast.error(error.message) });
   const statusMut = trpc.requests.updateStatus.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); utils.onCall.swapRequests.invalidate(); utils.requests.list.invalidate(); toast.success("Status atualizado"); }, onError: (error) => toast.error(error.message) });
+  const createDayMut = trpc.onCall.create.useMutation({ onSuccess: async () => { await utils.onCall.list.invalidate(); toast.success("Técnico adicionado ao dia"); }, onError: (error) => toast.error(error.message) });
+  const updateTechnicianMut = trpc.users.update.useMutation({ onSuccess: async () => { await utils.users.list.invalidate(); setTechnicianEdits({}); toast.success("Cadastro do técnico atualizado"); }, onError: (error) => toast.error(error.message) });
 
   const [showCreate, setShowCreate] = useState(false);
   const [noteDialog, setNoteDialog] = useState<number | null>(null);
@@ -41,9 +43,13 @@ export default function OnCall() {
   const [form, setForm] = useState({ technicianId: "", day: "", shift: "Sobreaviso", notes: "" });
   const [swapForm, setSwapForm] = useState({ mode: "cancel" as "cancel" | "swap", reason: "", targetDate: "", swapWithTechnicianId: "" });
   const [calendarDate, setCalendarDate] = useState(() => new Date());
+  const [selectedTechnicianByDate, setSelectedTechnicianByDate] = useState<Record<string, string>>({});
+  const [technicianEdits, setTechnicianEdits] = useState<Record<number, { name: string; phone: string }>>({});
 
   const technicians = allUsers.filter((u: any) => u.role === "user");
   const techMap = Object.fromEntries(allUsers.map((u: any) => [u.id, u.name || `Técnico #${u.id}`]));
+  const calendarInputValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const getTechnicianEdit = (technician: any) => technicianEdits[technician.id] ?? { name: technician.name ?? "", phone: technician.phone ?? "" };
 
   useEffect(() => {
     if (editDialogOpen || !editRequest) return;
@@ -67,6 +73,7 @@ export default function OnCall() {
   const leadingDays = monthStart.getDay();
   const totalCalendarCells = Math.ceil((leadingDays + monthDays) / 7) * 7;
   const monthCells = Array.from({ length: totalCalendarCells }, (_, index) => index < leadingDays || index >= leadingDays + monthDays ? null : new Date(calendarDate.getFullYear(), calendarDate.getMonth(), index - leadingDays + 1));
+  const monthScheduleDates = Array.from({ length: monthDays }, (_, index) => new Date(calendarDate.getFullYear(), calendarDate.getMonth(), index + 1));
   const monthLabel = calendarDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const schedulesForDay = (day: Date | null) => day ? schedules.filter((schedule: any) => new Date(schedule.day).toDateString() === day.toDateString()) : [];
 
@@ -136,6 +143,69 @@ export default function OnCall() {
           </div>
         </CardContent>
       </Card>
+
+      {isAdmin && (
+        <Card className="mb-8 border-0 shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#17243c]"><Pencil className="h-4 w-4 text-[#1456d9]" />Editar dias e técnicos</CardTitle>
+            <p className="text-sm text-[#64748b]">Adicione ou retire técnicos de cada dia. Os nomes ficam disponíveis somente nesta área de edição; a tabela acima permanece sem nomes.</p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {monthScheduleDates.map((day) => {
+              const dateKey = calendarInputValue(day);
+              const daySchedules = schedulesForDay(day);
+              const assignedTechnicianIds = new Set(daySchedules.map((schedule: any) => schedule.technicianId));
+              const selectedTechnician = selectedTechnicianByDate[dateKey] ?? "none";
+              const selectedAlreadyAssigned = selectedTechnician !== "none" && assignedTechnicianIds.has(Number(selectedTechnician));
+              return (
+                <div key={dateKey} className="grid gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3 md:grid-cols-[150px_1fr_260px] md:items-center">
+                  <div>
+                    <p className="text-sm font-bold text-[#17243c]">{formatDateOnly(day)}</p>
+                    <p className="text-xs text-[#64748b]">{daySchedules.length} técnico(s) cadastrado(s)</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {daySchedules.length === 0 ? <span className="text-xs text-[#94a3b8]">Nenhum técnico neste dia.</span> : daySchedules.map((schedule: any) => (
+                      <span key={schedule.id} className="inline-flex items-center gap-2 rounded-full border border-[#cbdaf8] bg-white px-3 py-1.5 text-xs font-semibold text-[#1456d9]">
+                        {techMap[schedule.technicianId] || `Técnico #${schedule.technicianId}`}
+                        <button type="button" aria-label={`Retirar ${techMap[schedule.technicianId] || "técnico"} do dia`} className="text-red-500 hover:text-red-700" onClick={() => deleteMut.mutate({ id: schedule.id })}><Trash2 className="h-3.5 w-3.5" /></button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <Select value={selectedTechnician} onValueChange={(value) => setSelectedTechnicianByDate((current) => ({ ...current, [dateKey]: value }))}>
+                      <SelectTrigger className="min-w-0 flex-1 bg-white"><SelectValue placeholder="Selecionar técnico" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Selecionar técnico</SelectItem>
+                        {technicians.filter((technician: any) => !assignedTechnicianIds.has(technician.id)).map((technician: any) => <SelectItem key={technician.id} value={String(technician.id)}>{technician.name || `Técnico #${technician.id}`}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <Button type="button" size="sm" className="shrink-0 bg-[#1456d9] text-white hover:bg-[#0f3fa8]" disabled={selectedTechnician === "none" || selectedAlreadyAssigned || createDayMut.isPending} onClick={() => createDayMut.mutate({ technicianId: Number(selectedTechnician), day: dateKey, shift: "Sobreaviso" })}><UserPlus className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+              );
+            })}
+          </CardContent>
+          <div className="border-t border-[#e2e8f0] px-6 py-5">
+            <div className="mb-4 flex items-center gap-2"><Phone className="h-4 w-4 text-[#1456d9]" /><h3 className="text-sm font-bold text-[#17243c]">Cadastro dos técnicos e celulares</h3></div>
+            <p className="mb-4 text-xs text-[#64748b]">Atualize o nome exibido e o número de celular. O celular fica somente neste cadastro e não aparece na tabela de plantão.</p>
+            <div className="grid gap-3 md:grid-cols-2">
+              {technicians.map((technician: any) => {
+                const edit = getTechnicianEdit(technician);
+                return (
+                  <div key={technician.id} className="rounded-xl border border-[#e2e8f0] bg-white p-3">
+                    <p className="mb-3 text-xs font-bold uppercase tracking-wide text-[#64748b]">Técnico #{technician.id}</p>
+                    <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                      <div className="space-y-1"><Label className="text-xs">Nome</Label><Input value={edit.name} onChange={(event) => setTechnicianEdits((current) => ({ ...current, [technician.id]: { ...edit, name: event.target.value } }))} /></div>
+                      <div className="space-y-1"><Label className="text-xs">Celular</Label><Input value={edit.phone} onChange={(event) => setTechnicianEdits((current) => ({ ...current, [technician.id]: { ...edit, phone: event.target.value } }))} placeholder="(00) 00000-0000" /></div>
+                      <Button type="button" size="sm" variant="outline" className="gap-1" disabled={edit.name.trim().length < 2 || updateTechnicianMut.isPending} onClick={() => updateTechnicianMut.mutate({ id: technician.id, name: edit.name.trim(), phone: edit.phone.trim() })}><Save className="h-3.5 w-3.5" />Salvar</Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* Schedules Table */}
       <Card className="border-0 shadow-sm mb-8">
