@@ -627,3 +627,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Adicionar botão "Copiar para WhatsApp" próximo aos controles de mês e nova escala na página `/sobreaviso`.
 - [x] Integrar cópia automática para a área de transferência com feedback toast de sucesso.
 - [x] Testar a exportação, build, validação mobile/desktop e salvar checkpoint final.
+
+## Exportação da Tabela de Sobreaviso como Imagem para o WhatsApp
+- [x] Instalar html2canvas (ou usar canvas nativo / HTML renderizado) para gerar PNG da tabela de sobreaviso.
+- [x] Atualizar o botão na página `/sobreaviso` para gerar e copiar a imagem da tabela para a área de transferência.
+- [x] Incluir fallback automático para download da imagem caso a cópia direta não seja suportada pelo navegador.
+- [x] Testar a exportação visual, build, validação mobile/desktop e salvar checkpoint final.

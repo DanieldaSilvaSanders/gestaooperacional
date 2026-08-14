@@ -1,7 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { formatDateOnly, toDateInputValue } from "@/lib/dateUtils";
-import { buildMonthExportText } from "@/lib/onCallExport";
+import { renderOnCallScheduleToPng } from "@/lib/onCallImageExport";
 import { TopNav } from "@/components/TopNav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil, Phone, Save, UserPlus, Trash2, Copy } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil, Phone, Save, UserPlus, Trash2, ImageIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 
@@ -82,26 +82,31 @@ export default function OnCall() {
     : [];
 
   const handleCopyMonthExport = async () => {
-    const text = buildMonthExportText(calendarDate, monthScheduleDates, schedules, techMap);
+    let image: Blob;
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const textarea = document.createElement("textarea");
-        textarea.value = text;
-        textarea.style.position = "fixed";
-        textarea.style.opacity = "0";
-        document.body.appendChild(textarea);
-        textarea.focus();
-        textarea.select();
-        document.execCommand("copy");
-        textarea.remove();
-      }
+      image = await renderOnCallScheduleToPng(calendarDate, schedules, techMap);
+    } catch {
+      toast.error("Não foi possível gerar a imagem da escala. Tente novamente.");
+      return;
+    }
+
+    try {
+      const ClipboardItemConstructor = globalThis.ClipboardItem;
+      if (!navigator.clipboard?.write || !ClipboardItemConstructor) throw new Error("clipboard-image-not-supported");
+      await navigator.clipboard.write([new ClipboardItemConstructor({ "image/png": image })]);
       setIsExportCopied(true);
-      toast.success("Escala do mês copiada. Agora é só colar no WhatsApp.");
+      toast.success("Imagem da escala copiada. Agora é só colar no WhatsApp.");
       window.setTimeout(() => setIsExportCopied(false), 2200);
     } catch {
-      toast.error("Não foi possível copiar a escala. Tente novamente.");
+      const url = URL.createObjectURL(image);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `escala-sobreaviso-${calendarDate.getFullYear()}-${String(calendarDate.getMonth() + 1).padStart(2, "0")}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success("Seu navegador não permitiu copiar a imagem diretamente. O PNG foi baixado para você anexar no WhatsApp.");
     }
   };
 
@@ -130,7 +135,7 @@ export default function OnCall() {
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button type="button" variant="outline" onClick={handleCopyMonthExport} className="border-[#cbd5e1] bg-white text-[#1456d9] hover:bg-[#eff6ff]">
-            <Copy className="mr-2 h-4 w-4" />{isExportCopied ? "Copiado" : "Copiar para WhatsApp"}
+            <ImageIcon className="mr-2 h-4 w-4" />{isExportCopied ? "Imagem copiada" : "Copiar tabela como imagem"}
           </Button>
           {isAdmin && (
             <Button onClick={() => setShowCreate(true)} className="bg-[#d9f36a] text-[#10213f] hover:bg-[#c8e254] font-semibold shadow-none">
@@ -191,7 +196,7 @@ export default function OnCall() {
         <Card className="mb-8 border-0 shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#17243c]"><Pencil className="h-4 w-4 text-[#1456d9]" />Editar dias e técnicos</CardTitle>
-            <p className="text-sm text-[#64748b]">Adicione ou retire técnicos de cada dia. Os nomes ficam disponíveis somente nesta área de edição; a tabela acima permanece sem nomes.</p>
+            <p className="text-sm text-[#64748b]">Adicione ou retire técnicos de cada dia. Os nomes e contatos permanecem editáveis nesta área administrativa.</p>
           </CardHeader>
           <CardContent className="space-y-3">
             {monthScheduleDates.map((day) => {
