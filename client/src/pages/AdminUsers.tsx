@@ -165,6 +165,9 @@ function AdminUsersContent() {
     });
   };
 
+  const isTargetingAdmin = formData.role === "admin";
+  const canManageCredentials = currentUser?.isPrimary || !isTargetingAdmin;
+
   const renderForm = (mode: "create" | "edit") => (
     <form onSubmit={mode === "create" ? handleCreate : handleUpdate} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -172,26 +175,35 @@ function AdminUsersContent() {
           <Label htmlFor={`${mode}-name`}>Nome completo</Label>
           <Input id={`${mode}-name`} autoComplete="name" placeholder="João Silva" value={formData.name} onChange={(event) => setFormData({ ...formData, name: event.target.value })} required minLength={2} />
         </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${mode}-login`}>Login de acesso</Label>
-          <Input id={`${mode}-login`} autoComplete="username" placeholder="joao.silva" value={formData.login} onChange={(event) => setFormData({ ...formData, login: event.target.value })} required minLength={2} />
-        </div>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor={`${mode}-password`}>Senha {mode === "edit" ? "(deixe em branco para manter)" : ""}</Label>
-            {mode === "edit" && editingUser && (
-              <button type="button" onClick={() => { setRevealingUser(editingUser); setManagerPasswordInput(""); setRevealedPasswordValue(null); }} className="text-xs font-bold text-[#3f5b4b] hover:underline flex items-center gap-1 bg-[#e9eee8] px-2 py-0.5 rounded">
-                🔑 Ver senha antiga
+        {canManageCredentials && (
+          <div className="space-y-2">
+            <Label htmlFor={`${mode}-login`}>Login de acesso</Label>
+            <Input id={`${mode}-login`} autoComplete="username" placeholder="joao.silva" value={formData.login} onChange={(event) => setFormData({ ...formData, login: event.target.value })} required={canManageCredentials} minLength={2} />
+          </div>
+        )}
+        {canManageCredentials && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor={`${mode}-password`}>Senha {mode === "edit" ? "(deixe em branco para manter)" : ""}</Label>
+              {mode === "edit" && editingUser && (currentUser?.isPrimary || editingUser.role !== "admin") && (
+                <button type="button" onClick={() => { setRevealingUser(editingUser); setManagerPasswordInput(""); setRevealedPasswordValue(null); }} className="text-xs font-bold text-[#3f5b4b] hover:underline flex items-center gap-1 bg-[#e9eee8] px-2 py-0.5 rounded">
+                  🔑 Ver senha antiga
+                </button>
+              )}
+            </div>
+            <div className="relative">
+              <Input id={`${mode}-password`} type={showPassword ? "text" : "password"} autoComplete={mode === "create" ? "new-password" : "current-password"} placeholder="••••••••" value={formData.password} onChange={(event) => setFormData({ ...formData, password: event.target.value })} required={mode === "create" && canManageCredentials} minLength={4} className="pr-10" />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700" title={showPassword ? "Ocultar senha" : "Ver senha"}>
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
-            )}
+            </div>
           </div>
-          <div className="relative">
-            <Input id={`${mode}-password`} type={showPassword ? "text" : "password"} autoComplete={mode === "create" ? "new-password" : "current-password"} placeholder="••••••••" value={formData.password} onChange={(event) => setFormData({ ...formData, password: event.target.value })} required={mode === "create"} minLength={4} className="pr-10" />
-            <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700" title={showPassword ? "Ocultar senha" : "Ver senha"}>
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
+        )}
+        {!canManageCredentials && (
+          <div className="sm:col-span-2 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 leading-relaxed">
+            🔒 Apenas o gestor principal pode definir ou visualizar login e senha de outros gestores. Caso precise atualizar as credenciais deste gestor, solicite diretamente ao gestor principal.
           </div>
-        </div>
+        )}
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor={`${mode}-email`}>Email de contato (opcional)</Label>
           <Input id={`${mode}-email`} type="email" autoComplete="email" placeholder="joao@empresa.com" value={formData.email} onChange={(event) => setFormData({ ...formData, email: event.target.value })} />
@@ -202,13 +214,17 @@ function AdminUsersContent() {
         </div>
         <div className="space-y-2">
           <Label>Perfil de acesso</Label>
-          <Select value={formData.role} onValueChange={(value: "user" | "admin") => setFormData({ ...formData, role: value })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="user">Técnico</SelectItem>
-              <SelectItem value="admin">Gestor</SelectItem>
-            </SelectContent>
-          </Select>
+          {currentUser?.isPrimary ? (
+            <Select value={formData.role} onValueChange={(value: "user" | "admin") => setFormData({ ...formData, role: value })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="user">Técnico</SelectItem>
+                <SelectItem value="admin">Gestor</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : (
+            <Input value="Técnico" disabled className="bg-slate-100 text-slate-700 font-medium" />
+          )}
         </div>
         {mode === "edit" && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2">

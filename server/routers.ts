@@ -191,7 +191,7 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return { success: false as const, message: "Banco de dados indisponível." };
       if (input.role === "admin" && !isPrimaryManager(ctx.user)) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor principal pode criar outros gestores." });
+        throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor principal (admin) pode criar novos gestores." });
       }
       const loginClean = input.login.toLowerCase().trim();
       const existingLogin = await db.select({ id: adminCredentials.id }).from(adminCredentials).where(or(eq(adminCredentials.login, loginClean), eq(adminCredentials.email, loginClean))).limit(1);
@@ -241,8 +241,10 @@ export const appRouter = router({
       const targetScope = teamScope(ctx.user, users.managerId);
       const current = (await db.select().from(users).where(targetScope ? and(eq(users.id, input.id), targetScope) : eq(users.id, input.id)).limit(1))[0];
       if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado nesta equipe." });
-      if (input.role === "admin" && !isPrimaryManager(ctx.user)) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor principal pode criar ou promover gestores." });
+      if ((input.role === "admin" || current.role === "admin") && !isPrimaryManager(ctx.user)) {
+        if (input.id !== ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor principal pode gerenciar gestores." });
+        }
       }
       if (input.id === ctx.user.id && input.active === false) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "O gestor atual não pode desativar a própria conta." });
@@ -357,6 +359,12 @@ export const appRouter = router({
 
       const isValid = await verifyAdminPassword(input.managerPassword, managerCred.passwordHash);
       if (!isValid) throw new TRPCError({ code: "UNAUTHORIZED", message: "Senha de acesso do gestor incorreta." });
+
+      // Se o usuário alvo for gestor e o solicitante não for o gestor principal, proibir
+      const targetUserCheck = (await db.select({ role: users.role, isPrimary: users.isPrimary }).from(users).where(eq(users.id, input.userId)).limit(1))[0];
+      if (targetUserCheck?.role === "admin" && !isPrimaryManager(ctx.user)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Apenas o gestor principal pode visualizar senhas de outros gestores. Solicite ao gestor principal." });
+      }
 
       // Buscar credencial do usuário alvo
       const targetScope = teamScope(ctx.user, users.managerId);

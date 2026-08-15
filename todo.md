@@ -671,3 +671,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Atualizar a procedure `getOverview` em `server/db.ts` para respeitar o escopo do gestor logado (`managerScope`), exibindo apenas as ferramentas, veículos, manutenções e solicitações da própria equipe.
 - [x] Garantir que o gestor principal mantenha a visão consolidada global.
 - [x] Executar testes automatizados, TypeScript, build de produção e salvar checkpoint final.
+
+## Restrição de Gestores e Credenciais ao Gestor Principal
+- [x] Impedir que gestores secundários criem novos gestores (apenas o gestor principal com `isPrimary` pode criar gestores).
+- [x] Ocultar e bloquear campos de login e senha para gestores secundários na edição de usuários.
+- [x] Criar fluxo para que gestores secundários solicitem alterações de credenciais ou suporte ao gestor principal.
+- [x] Atualizar testes automatizados, verificar TypeScript, build e checkpoint final.
