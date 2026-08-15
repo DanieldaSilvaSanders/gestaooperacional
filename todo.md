@@ -652,3 +652,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Manter o botão de download/cópia da imagem da tabela exclusivo para o perfil de gestor (`admin`).
 - [x] Atualizar o texto de apoio para orientar os técnicos a consultarem a escala antes de solicitar ou inverter plantões.
 - [x] Executar testes automatizados, TypeScript, build de produção e salvar checkpoint final.
+
+## Ajuste de texto da página de sobreaviso
+- [x] Remover da descrição dos técnicos a frase sobre o download da imagem ser exclusivo do gestor.
+- [x] Validar a página, executar testes e salvar checkpoint final.

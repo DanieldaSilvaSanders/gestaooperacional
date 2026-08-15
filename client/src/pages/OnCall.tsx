@@ -146,7 +146,7 @@ export default function OnCall() {
           )}
         </div>
       </div>
-      <p className="mb-6 text-sm text-[#64748b]">{isAdmin ? "Gerencie as escalas de sobreaviso da equipe e baixe a tabela mensal como imagem para compartilhar no WhatsApp." : "Consulte quem está de sobreaviso em cada dia antes de solicitar ou combinar uma troca. O download da imagem permanece exclusivo do gestor."}</p>
+      <p className="mb-6 text-sm text-[#64748b]">{isAdmin ? "Gerencie as escalas de sobreaviso da equipe e baixe a tabela mensal como imagem para compartilhar no WhatsApp." : "Consulte quem está de sobreaviso em cada dia antes de solicitar ou combinar uma troca."}</p>
 
       <Card className="mb-8 overflow-hidden rounded-none border border-[#aeb7c2] bg-white shadow-sm">
         <CardHeader className="border-b-0 p-0">
