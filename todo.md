@@ -666,3 +666,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Investigar a procedure `onCall.requestSwap` e a renderização do modal em `OnCall.tsx`.
 - [x] Corrigir eventuais falhas de validação, tratamento de datas ou escopo que bloqueiem o salvamento da solicitação pelo técnico.
 - [x] Validar o envio com testes automatizados, verificação TypeScript, build e checkpoint final.
+
+## Correção de Contagens do Dashboard por Gestor
+- [x] Atualizar a procedure `getOverview` em `server/db.ts` para respeitar o escopo do gestor logado (`managerScope`), exibindo apenas as ferramentas, veículos, manutenções e solicitações da própria equipe.
+- [x] Garantir que o gestor principal mantenha a visão consolidada global.
+- [x] Executar testes automatizados, TypeScript, build de produção e salvar checkpoint final.

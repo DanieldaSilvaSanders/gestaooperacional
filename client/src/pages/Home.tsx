@@ -59,9 +59,9 @@ export default function Home() {
   if (!user) return <LoginScreen />;
   const isAdmin = user.role === "admin";
   const stats = [
-    { label: "Ferramentas em uso", value: overview?.tools || 12, icon: Wrench, color: "#1456d9", trend: "+2 este mês" },
-    { label: "Veículos vinculados", value: overview?.vehicles || 4, icon: CarFront, color: "#159a78", trend: "100% ativos" },
-    { label: "Manutenções abertas", value: overview?.maintenance || 3, icon: Settings2, color: "#d38b13", trend: "1 agendada" },
+    { label: "Ferramentas em uso", value: overview?.tools ?? 0, icon: Wrench, color: "#1456d9", trend: "+2 este mês" },
+    { label: "Veículos vinculados", value: overview?.vehicles ?? 0, icon: CarFront, color: "#159a78", trend: "100% ativos" },
+    { label: "Manutenções abertas", value: overview?.maintenance ?? 0, icon: Settings2, color: "#d38b13", trend: "1 agendada" },
     { label: "Solicitações pendentes", value: (reqs ?? []).filter((r: any) => r.status === "pending" || r.status === "review").length, icon: Bell, color: "#c64b68", trend: isAdmin ? "Requer atenção" : "Em análise" },
   ];
   return (
