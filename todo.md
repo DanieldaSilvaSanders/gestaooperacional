@@ -661,3 +661,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Ajustar o helper `onCallImageExport.ts` para renderizar a tabela com dimensões proporcionais, largura adequada para os nomes dos técnicos e sem cortes verticais/horizontais.
 - [x] Garantir que o texto dos técnicos quebre em linhas quando necessário, mantendo legibilidade e alinhamento idênticos ao sistema.
 - [x] Executar testes automatizados, TypeScript, build e checkpoint final.
+
+## Correção de Envio de Solicitação de Sobreaviso
+- [x] Investigar a procedure `onCall.requestSwap` e a renderização do modal em `OnCall.tsx`.
+- [x] Corrigir eventuais falhas de validação, tratamento de datas ou escopo que bloqueiem o salvamento da solicitação pelo técnico.
+- [x] Validar o envio com testes automatizados, verificação TypeScript, build e checkpoint final.

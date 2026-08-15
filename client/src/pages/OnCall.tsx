@@ -29,7 +29,7 @@ export default function OnCall() {
   const createMut = trpc.onCall.create.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala cadastrada"); setShowCreate(false); }, onError: (error) => toast.error(error.message) });
   const deleteMut = trpc.onCall.delete.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala removida"); } });
   const addNoteMut = trpc.onCall.addNote.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Observação adicionada"); setNoteDialog(null); } });
-  const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação de troca enviada"); setSwapDialog(null); } });
+  const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação enviada ao gestor com sucesso"); setSwapDialog(null); }, onError: (error) => toast.error(error.message || "Erro ao enviar solicitação") });
   const editSwapMut = trpc.onCall.updateSwapRequest.useMutation({ onSuccess: async () => { await Promise.all([utils.onCall.swapRequests.invalidate(), utils.onCall.list.invalidate(), utils.requests.list.invalidate()]); toast.success("Solicitação atualizada"); setEditDialogOpen(false); }, onError: (error) => toast.error(error.message) });
   const statusMut = trpc.requests.updateStatus.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); utils.onCall.swapRequests.invalidate(); utils.requests.list.invalidate(); toast.success("Status atualizado"); }, onError: (error) => toast.error(error.message) });
   const createDayMut = trpc.onCall.create.useMutation({ onSuccess: async () => { await utils.onCall.list.invalidate(); toast.success("Técnico adicionado ao dia"); }, onError: (error) => toast.error(error.message) });
@@ -292,7 +292,7 @@ export default function OnCall() {
                         <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setNoteDialog(s.id); setNoteText(""); }}>
                           <MessageSquarePlus className="h-3.5 w-3.5 mr-1" />Obs.
                         </Button>
-                        {!isAdmin && (
+                        {!isAdmin && s.technicianId === user?.id && (
                           <Button size="sm" variant="ghost" className="h-8 text-xs text-amber-600 hover:text-amber-700" onClick={() => { setSwapDialog(s.id); setSwapForm({ mode: "cancel", reason: "", targetDate: "", swapWithTechnicianId: "" }); }}>
                             <ArrowLeftRight className="h-3.5 w-3.5 mr-1" />Trocar
                           </Button>
