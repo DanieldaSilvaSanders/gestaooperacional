@@ -45,6 +45,25 @@ function drawCenteredText(ctx: CanvasRenderingContext2D, text: string, x: number
   ctx.fillText(text, x, y);
 }
 
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let currentLine = "";
+
+  for (const word of words) {
+    const testLine = currentLine ? `${currentLine} ${word}` : word;
+    const metrics = ctx.measureText(testLine);
+    if (metrics.width > maxWidth && currentLine) {
+      lines.push(currentLine);
+      currentLine = word;
+    } else {
+      currentLine = testLine;
+    }
+  }
+  if (currentLine) lines.push(currentLine);
+  return lines;
+}
+
 export async function renderOnCallScheduleToPng(
   calendarDate: Date,
   schedules: ExportableOnCallSchedule[],
@@ -53,10 +72,10 @@ export async function renderOnCallScheduleToPng(
   if (typeof document === "undefined") throw new Error("A exportação de imagem precisa ser executada no navegador.");
 
   const cellWidth = 220;
-  const titleHeight = 88;
-  const monthHeight = 82;
-  const weekdayHeight = 54;
-  const rowHeight = 148;
+  const titleHeight = 90;
+  const monthHeight = 90;
+  const weekdayHeight = 60;
+  const rowHeight = 160;
   const grid = buildMonthImageGrid(calendarDate, schedules, technicianNames);
   const rowCount = Math.ceil(grid.length / 7);
   const canvas = document.createElement("canvas");
@@ -70,13 +89,13 @@ export async function renderOnCallScheduleToPng(
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.fillStyle = "#111827";
-  ctx.font = "900 32px Arial, sans-serif";
+  ctx.font = "900 34px Arial, sans-serif";
   drawCenteredText(ctx, `TABELA DE PLANTÃO ${calendarDate.getFullYear()}`, canvas.width / 2, titleHeight / 2);
 
   ctx.fillStyle = "#12d400";
   ctx.fillRect(0, titleHeight, canvas.width, monthHeight);
   ctx.fillStyle = "#ffffff";
-  ctx.font = "900 40px Arial, sans-serif";
+  ctx.font = "900 42px Arial, sans-serif";
   drawCenteredText(ctx, calendarDate.toLocaleDateString("pt-BR", { month: "long" }).toLocaleUpperCase("pt-BR"), canvas.width / 2, titleHeight + monthHeight / 2);
 
   const weekdays = ["DOMINGO", "SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO"];
@@ -84,7 +103,7 @@ export async function renderOnCallScheduleToPng(
   ctx.fillStyle = "#f1f3f5";
   ctx.fillRect(0, weekdayTop, canvas.width, weekdayHeight);
   ctx.fillStyle = "#1f2937";
-  ctx.font = "900 18px Arial, sans-serif";
+  ctx.font = "900 20px Arial, sans-serif";
   weekdays.forEach((weekday, index) => drawCenteredText(ctx, weekday, index * cellWidth + cellWidth / 2, weekdayTop + weekdayHeight / 2));
 
   const gridTop = weekdayTop + weekdayHeight;
@@ -103,31 +122,41 @@ export async function renderOnCallScheduleToPng(
     if (!cell.date) return;
 
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(x, y, cellWidth, 36);
+    ctx.fillRect(x, y, cellWidth, 40);
     ctx.strokeStyle = "#d2dbe4";
     ctx.beginPath();
-    ctx.moveTo(x, y + 36.5);
-    ctx.lineTo(x + cellWidth, y + 36.5);
+    ctx.moveTo(x, y + 40.5);
+    ctx.lineTo(x + cellWidth, y + 40.5);
     ctx.stroke();
 
     ctx.fillStyle = "#374151";
-    ctx.font = "italic 700 16px Arial, sans-serif";
+    ctx.font = "italic 700 18px Arial, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Dia ${cell.date.getDate()}`, x + 12, y + 18);
+    ctx.fillText(`Dia ${cell.date.getDate()}`, x + 16, y + 20);
 
     if (cell.names.length === 0) {
       ctx.fillStyle = "#94a3b8";
-      ctx.font = "600 16px Arial, sans-serif";
-      drawCenteredText(ctx, "Sem plantão", x + cellWidth / 2, y + 92);
+      ctx.font = "600 18px Arial, sans-serif";
+      drawCenteredText(ctx, "Sem plantão", x + cellWidth / 2, y + 40 + (rowHeight - 40) / 2);
       return;
     }
 
     ctx.fillStyle = "#1456d9";
-    ctx.font = "900 17px Arial, sans-serif";
-    cell.names.forEach((name, nameIndex) => {
-      const visibleName = name.length > 22 ? `${name.slice(0, 21)}…` : name;
-      drawCenteredText(ctx, visibleName, x + cellWidth / 2, y + 70 + nameIndex * 26);
+    ctx.font = "900 18px Arial, sans-serif";
+    const availableWidth = cellWidth - 24;
+    const allLines: string[] = [];
+    for (const name of cell.names) {
+      const lines = wrapText(ctx, name, availableWidth);
+      allLines.push(...lines);
+    }
+
+    const lineHeight = 24;
+    const totalBlockHeight = allLines.length * lineHeight;
+    const startY = y + 40 + (rowHeight - 40 - totalBlockHeight) / 2 + lineHeight / 2;
+
+    allLines.forEach((line, lineIndex) => {
+      drawCenteredText(ctx, line, x + cellWidth / 2, startY + lineIndex * lineHeight);
     });
   });
 

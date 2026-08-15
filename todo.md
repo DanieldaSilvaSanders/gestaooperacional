@@ -656,3 +656,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Ajuste de texto da página de sobreaviso
 - [x] Remover da descrição dos técnicos a frase sobre o download da imagem ser exclusivo do gestor.
 - [x] Validar a página, executar testes e salvar checkpoint final.
+
+## Correção da Exportação de Imagem do Sobreaviso
+- [x] Ajustar o helper `onCallImageExport.ts` para renderizar a tabela com dimensões proporcionais, largura adequada para os nomes dos técnicos e sem cortes verticais/horizontais.
+- [x] Garantir que o texto dos técnicos quebre em linhas quando necessário, mantendo legibilidade e alinhamento idênticos ao sistema.
+- [x] Executar testes automatizados, TypeScript, build e checkpoint final.
