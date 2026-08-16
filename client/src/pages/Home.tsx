@@ -81,7 +81,8 @@ export default function Home() {
     <main className="min-w-0 w-full flex-1 pt-[68px] lg:pt-0"><header className="h-[78px] bg-white border-b border-[#e7ebf2] flex items-center justify-between px-6 md:px-10"><div className="flex items-center gap-4"><div>
       {(() => {
         const hours = currentTime.getHours();
-        const greeting = hours >= 18 ? "Boa noite" : hours >= 12 ? "Boa tarde" : "Bom dia";
+        // Das 19h (19) até as 05h (5), exibe "Boa noite". Das 05h às 12h, "Bom dia". Das 12h às 19h, "Boa tarde".
+        const greeting = (hours >= 19 || hours < 5) ? "Boa noite" : hours >= 12 ? "Boa tarde" : "Bom dia";
         const dateStr = currentTime.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
         const timeStr = currentTime.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         const formattedDate = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
