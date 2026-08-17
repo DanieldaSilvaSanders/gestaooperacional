@@ -19,6 +19,56 @@ function labelForType(value: string) {
   return value === "tool" ? "Ferramenta" : value === "epi" ? "EPI" : value === "vehicle" ? "Veículo" : value === "oncall" ? "Sobreaviso" : value === "user" ? "Usuário" : value;
 }
 
+function ManagerTeamPanelView({ managerId, managerName }: { managerId: number; managerName: string }) {
+  const usersQuery = trpc.users.list.useQuery({ managerId }, { retry: false });
+  const teamUsers = usersQuery.data ?? [];
+  return (
+    <Card className="overflow-hidden border-[#e2e5dc] bg-white shadow-sm mt-8">
+      <CardHeader className="border-b border-[#edf0e9] px-6 py-5 bg-[#fbfcf9]">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#b26a32]">Painel operacional da equipe</p>
+            <CardTitle className="text-xl font-bold text-[#25352f] mt-1">Gestor: {managerName}</CardTitle>
+          </div>
+          <Badge className="bg-[#e9eee8] text-[#3f5b4b] px-3 py-1 font-semibold">{teamUsers.length} membro(s) na equipe</Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="p-6">
+        {usersQuery.isLoading ? (
+          <div className="flex items-center justify-center py-10 text-sm text-[#6c7c73]"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Carregando painel do gestor...</div>
+        ) : teamUsers.length === 0 ? (
+          <div className="py-10 text-center text-sm text-[#6c7c73]">Nenhum usuário cadastrado sob a gestão de {managerName}.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px]">
+              <thead>
+                <tr className="border-b border-[#edf0e9] text-left text-xs uppercase font-semibold text-[#8b9a91]">
+                  <th className="pb-3">Nome / ID</th>
+                  <th className="pb-3">Contato / Login</th>
+                  <th className="pb-3">Perfil</th>
+                  <th className="pb-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#f0f2ed]">
+                {teamUsers.map((item: any) => (
+                  <tr key={item.id} className="hover:bg-[#fcfdfb]">
+                    <td className="py-4 font-semibold text-[#25352f]">{item.name} <span className="text-xs text-[#8b9a91] font-normal">#{item.id}</span></td>
+                    <td className="py-4 text-sm text-[#53665b]">
+                      Login: <span className="font-mono bg-[#e9eee8] px-1 py-0.5 rounded text-[#3f5b4b]">{item.credentialLogin || item.email || "—"}</span>
+                    </td>
+                    <td className="py-4"><Badge className={item.role === "admin" ? "bg-[#f7eadf] text-[#925528]" : "bg-[#e8f0e8] text-[#3f5b4b]"}>{item.role === "admin" ? "Gestor" : "Técnico"}</Badge></td>
+                    <td className="py-4 font-semibold text-xs text-[#3f7255]">{item.active !== false ? "Ativo" : "Inativo"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function AdminActivity() {
   return <ProtectedAdminRoute><AdminActivityContent /></ProtectedAdminRoute>;
 }
@@ -40,5 +90,9 @@ function AdminActivityContent() {
     <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between"><div className="flex items-start gap-4"><Button variant="outline" size="icon" className="mt-1 rounded-xl border-[#d6ddd6] bg-white" onClick={() => setLocation("/")} aria-label="Voltar"><ArrowLeft className="h-4 w-4" /></Button><div><p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#b26a32]">Gestão principal / auditoria</p><h1 className="text-3xl font-semibold tracking-[-0.04em] md:text-5xl">Atividade das equipes</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-[#6c7c73]">Acompanhe em uma área separada os movimentos registrados pelos gestores e suas equipes.</p></div></div><div className="flex items-center gap-3"><Select value={managerFilter} onValueChange={setManagerFilter}><SelectTrigger className="w-[220px] bg-white"><SelectValue placeholder="Filtrar gestor" /></SelectTrigger><SelectContent><SelectItem value="all">Todos os gestores</SelectItem>{managers.map((manager: any) => <SelectItem key={manager.id} value={String(manager.id)}>{manager.name || `Gestor #${manager.id}`}</SelectItem>)}</SelectContent></Select><Button variant="outline" className="bg-white" onClick={() => activityQuery.refetch()}>Atualizar</Button></div></header>
     <section className="grid gap-4 sm:grid-cols-3"><Card className="border-[#e2e5dc] bg-white"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Registros encontrados</p><p className="mt-2 text-3xl font-semibold">{activityQuery.data?.total ?? 0}</p></CardContent></Card><Card className="border-[#e2e5dc] bg-white"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Gestores cadastrados</p><p className="mt-2 text-3xl font-semibold">{managers.length}</p></CardContent></Card><Card className="border-[#e2e5dc] bg-white"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8b9a91]">Escopo</p><p className="mt-2 text-lg font-semibold">Visão global</p></CardContent></Card></section>
     <Card className="overflow-hidden border-[#e2e5dc] bg-white"><CardHeader className="border-b border-[#edf0e9]"><CardTitle className="flex items-center gap-2 text-lg"><Activity className="h-5 w-5 text-[#3f5b4b]" /> Linha do tempo operacional</CardTitle></CardHeader><CardContent className="p-0">{activityQuery.isLoading ? <div className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-[#6c7c73]"><Loader2 className="h-4 w-4 animate-spin" /> Carregando atividade...</div> : activityQuery.error ? <div className="px-6 py-16 text-center text-sm text-[#9a4d3b]">{activityQuery.error.message}</div> : rows.length === 0 ? <div className="px-6 py-16 text-center text-sm text-[#6c7c73]">Ainda não há movimentações registradas.</div> : <div className="divide-y divide-[#edf0e9]">{rows.map((row: any) => <div key={row.id} className="flex flex-col gap-3 px-5 py-5 md:flex-row md:items-center md:justify-between"><div className="flex min-w-0 items-start gap-3"><div className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#e9eee8] text-[#3f5b4b]"><CalendarClock className="h-4 w-4" /></div><div className="min-w-0"><p className="font-semibold text-[#25352f]">{row.action}</p><p className="mt-1 text-sm text-[#6c7c73]">{labelForType(row.itemType)} #{row.itemId} · {row.technicianName || "Estoque / operação"}</p><p className="mt-1 truncate text-xs text-[#8b9a91]">{row.note || "Sem observação adicional"}</p></div></div><div className="flex items-center gap-3 md:shrink-0"><Badge className="bg-[#f7eadf] text-[#925528]">{row.managerName}</Badge><span className="text-xs text-[#8b9a91]">{formatDate(row.createdAt)}</span></div></div>)}</div>}</CardContent></Card>
+
+    {managerFilter !== "all" && (
+      <ManagerTeamPanelView managerId={Number(managerFilter)} managerName={managers.find((m: any) => m.id === Number(managerFilter))?.name || "Gestor"} />
+    )}
   </main></div>;
 }
