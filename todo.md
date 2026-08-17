@@ -704,3 +704,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Reintroduzir a seção e opção unificada de "Solicitação de troca de sobreaviso" na página de sobreaviso, com seleção de dia, técnico substituto ou opção de cancelamento.
 - [x] Ajustar a página de "Relação por Técnico" para que gestores visualizem todos os técnicos da equipe e cada técnico individual visualize exclusivamente o seu próprio perfil.
 - [x] Validar testes automatizados Vitest, build de produção e salvar checkpoint final.
+
+## Correção da Exibição de Gestores na Aba Usuários (17/08/2026)
+- [x] Ajustada a procedure `users.list` no backend para que o gestor principal (Daniel) visualize todos os gestores e técnicos cadastrados no sistema.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.

@@ -167,9 +167,9 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return [];
       const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
-      const teamFilter = targetManagerId ? eq(users.managerId, targetManagerId) : teamScope(ctx.user, users.managerId);
+      const teamFilter = targetManagerId ? eq(users.managerId, targetManagerId) : (isPrimaryManager(ctx.user) ? undefined : teamScope(ctx.user, users.managerId));
       if (ctx.user.role === "admin") {
-        const list = await db.select({
+        const query = db.select({
           id: users.id,
           name: users.name,
           email: users.email,
@@ -180,7 +180,8 @@ export const appRouter = router({
           active: users.active,
           createdAt: users.createdAt,
           lastSignedIn: users.lastSignedIn,
-        }).from(users).where(teamFilter ? (targetManagerId ? teamFilter : teamFilter) : undefined).orderBy(users.name);
+        }).from(users);
+        const list = await (teamFilter ? query.where(teamFilter) : query).orderBy(users.name);
         const creds = await db.select({ userId: adminCredentials.userId, login: adminCredentials.login, email: adminCredentials.email }).from(adminCredentials);
         const credMap = new Map(creds.map(c => [c.userId, c.login || c.email]));
         return list.map(u => ({ ...u, hasCredential: credMap.has(u.id), credentialLogin: credMap.get(u.id) || u.email || "—" }));
