@@ -716,3 +716,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Seleção Automática de Substituto após Aprovação de Cancelamento (17/08/2026)
 - [x] Quando o gestor aprova uma solicitação de cancelamento de sobreaviso, o sistema abre automaticamente um modal para selecionar e escalar um novo técnico substituto para o mesmo dia.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Opção de Cancelar Requisição Pendente (17/08/2026)
+- [x] Adicionada a mutação `cancelRequest` no backend e o botão "Cancelar solicitação" nas requisições pendentes de sobreaviso, permitindo ao solicitante retirar sua requisição a qualquer momento antes da análise do gestor.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.

@@ -1047,6 +1047,25 @@ export const appRouter = router({
       const typeFilter = eq(requests.type, "oncall");
       return db.select().from(requests).where(scope ? and(typeFilter, scope) : typeFilter).orderBy(desc(requests.createdAt));
     }),
+    cancelRequest: protectedProcedure.input(z.object({
+      requestId: z.number().int().positive(),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) return { success: false };
+      const requestScope = resourceScope(ctx.user, requests.managerId, requests.technicianId);
+      const request = (await db.select().from(requests).where(requestScope ? and(eq(requests.id, input.requestId), requestScope) : eq(requests.id, input.requestId)).limit(1))[0];
+      if (!request || request.type !== "oncall") {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Solicitação não encontrada." });
+      }
+      if (ctx.user.role !== "admin" && request.technicianId !== ctx.user.id) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Você não tem permissão para cancelar esta solicitação." });
+      }
+      if (request.status !== "pending") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Apenas solicitações pendentes podem ser canceladas." });
+      }
+      await db.update(requests).set({ status: "rejected", responseNote: "Cancelada pelo solicitante.", updatedAt: new Date() }).where(requestScope ? and(eq(requests.id, input.requestId), requestScope) : eq(requests.id, input.requestId));
+      return { success: true };
+    }),
   }),
 
   epis: router({

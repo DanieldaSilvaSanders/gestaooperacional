@@ -37,6 +37,7 @@ export default function OnCall() {
   const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação enviada ao gestor com sucesso"); setSwapDialog(null); }, onError: (error) => toast.error(error.message || "Erro ao enviar solicitação") });
   const editSwapMut = trpc.onCall.updateSwapRequest.useMutation({ onSuccess: async () => { await Promise.all([utils.onCall.swapRequests.invalidate(), utils.onCall.list.invalidate(), utils.requests.list.invalidate()]); toast.success("Solicitação atualizada"); setEditDialogOpen(false); }, onError: (error) => toast.error(error.message) });
   const statusMut = trpc.requests.updateStatus.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); utils.onCall.swapRequests.invalidate(); utils.requests.list.invalidate(); toast.success("Status atualizado"); }, onError: (error) => toast.error(error.message) });
+  const cancelReqMut = trpc.onCall.cancelRequest.useMutation({ onSuccess: async () => { await Promise.all([utils.onCall.swapRequests.invalidate(), utils.requests.list.invalidate()]); toast.success("Solicitação cancelada com sucesso."); }, onError: (error) => toast.error(error.message) });
   const createDayMut = trpc.onCall.create.useMutation({ onSuccess: async () => { await utils.onCall.list.invalidate(); toast.success("Técnico adicionado ao dia"); }, onError: (error) => toast.error(error.message) });
   const updateTechnicianMut = trpc.users.update.useMutation({ onSuccess: async () => { await utils.users.list.invalidate(); setTechnicianEdits({}); toast.success("Cadastro do técnico atualizado"); }, onError: (error) => toast.error(error.message) });
 
@@ -280,9 +281,14 @@ export default function OnCall() {
                     {r.responseNote && <p className="text-xs text-[#475569] mt-1 italic">Resposta: {r.responseNote}</p>}
                   </div>
                   {!isAdmin && r.status === "pending" && (
-                    <Button size="sm" variant="outline" className="h-8 shrink-0 text-xs text-[#1456d9] border-[#cbdaf8] hover:bg-[#eef4ff]" onClick={() => openEditRequest(r)}>
-                      <Pencil className="h-3.5 w-3.5 mr-1" />Editar
-                    </Button>
+                    <div className="flex gap-2 shrink-0">
+                      <Button size="sm" variant="outline" className="h-8 text-xs text-[#1456d9] border-[#cbdaf8] hover:bg-[#eef4ff]" onClick={() => openEditRequest(r)}>
+                        <Pencil className="h-3.5 w-3.5 mr-1" />Editar
+                      </Button>
+                      <Button size="sm" variant="outline" className="h-8 text-xs text-red-600 border-red-200 hover:bg-red-50" onClick={() => cancelReqMut.mutate({ requestId: r.id })} disabled={cancelReqMut.isPending}>
+                        <XCircle className="h-3.5 w-3.5 mr-1" />Cancelar solicitação
+                      </Button>
+                    </div>
                   )}
                   {isAdmin && (r.status === "pending" || r.status === "review") && (
                     <div className="flex gap-2 shrink-0">
