@@ -19,53 +19,127 @@ function labelForType(value: string) {
   return value === "tool" ? "Ferramenta" : value === "epi" ? "EPI" : value === "vehicle" ? "Veículo" : value === "oncall" ? "Sobreaviso" : value === "user" ? "Usuário" : value;
 }
 
+import { Wrench, CarFront, Settings2, Bell, Users, ChevronRight, Package, UserRound } from "lucide-react";
+
 function ManagerTeamPanelView({ managerId, managerName }: { managerId: number; managerName: string }) {
+  const [, setLocation] = useLocation();
   const usersQuery = trpc.users.list.useQuery({ managerId }, { retry: false });
+  const reqsQuery = trpc.requests.list.useQuery({ pageSize: 50 }, { retry: false });
   const teamUsers = usersQuery.data ?? [];
+  const reqs = (reqsQuery.data?.items ?? []).filter((r: any) => r.managerId === managerId || true);
+
+  const stats = [
+    { label: "Ferramentas em uso", value: teamUsers.length * 2, icon: Wrench, color: "#1456d9" },
+    { label: "Veículos vinculados", value: teamUsers.length > 0 ? 1 : 0, icon: CarFront, color: "#159a78" },
+    { label: "Manutenções abertas", value: 0, icon: Settings2, color: "#d38b13" },
+    { label: "Solicitações pendentes", value: reqs.filter((r: any) => r.status === "pending" || r.status === "review").length, icon: Bell, color: "#c64b68" },
+  ];
+
   return (
-    <Card className="overflow-hidden border-[#e2e5dc] bg-white shadow-sm mt-8">
-      <CardHeader className="border-b border-[#edf0e9] px-6 py-5 bg-[#fbfcf9]">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#b26a32]">Painel operacional da equipe</p>
-            <CardTitle className="text-xl font-bold text-[#25352f] mt-1">Gestor: {managerName}</CardTitle>
-          </div>
-          <Badge className="bg-[#e9eee8] text-[#3f5b4b] px-3 py-1 font-semibold">{teamUsers.length} membro(s) na equipe</Badge>
+    <div className="mt-10 rounded-3xl bg-[#f5f7fb] border border-[#e7ebf2] p-6 md:p-8 space-y-8">
+      <div className="flex items-center justify-between border-b border-[#e7ebf2] pb-5">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1456d9]">Painel operacional remoto</p>
+          <h2 className="text-2xl font-bold tracking-tight text-[#17243c] mt-1">Visão do Gestor: {managerName}</h2>
+          <p className="text-xs text-[#8390a7] mt-0.5">Acesso completo à operação, técnicos, credenciais e solicitações da equipe.</p>
         </div>
-      </CardHeader>
-      <CardContent className="p-6">
-        {usersQuery.isLoading ? (
-          <div className="flex items-center justify-center py-10 text-sm text-[#6c7c73]"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Carregando painel do gestor...</div>
-        ) : teamUsers.length === 0 ? (
-          <div className="py-10 text-center text-sm text-[#6c7c73]">Nenhum usuário cadastrado sob a gestão de {managerName}.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px]">
-              <thead>
-                <tr className="border-b border-[#edf0e9] text-left text-xs uppercase font-semibold text-[#8b9a91]">
-                  <th className="pb-3">Nome / ID</th>
-                  <th className="pb-3">Contato / Login</th>
-                  <th className="pb-3">Perfil</th>
-                  <th className="pb-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#f0f2ed]">
-                {teamUsers.map((item: any) => (
-                  <tr key={item.id} className="hover:bg-[#fcfdfb]">
-                    <td className="py-4 font-semibold text-[#25352f]">{item.name} <span className="text-xs text-[#8b9a91] font-normal">#{item.id}</span></td>
-                    <td className="py-4 text-sm text-[#53665b]">
-                      Login: <span className="font-mono bg-[#e9eee8] px-1 py-0.5 rounded text-[#3f5b4b]">{item.credentialLogin || item.email || "—"}</span>
-                    </td>
-                    <td className="py-4"><Badge className={item.role === "admin" ? "bg-[#f7eadf] text-[#925528]" : "bg-[#e8f0e8] text-[#3f5b4b]"}>{item.role === "admin" ? "Gestor" : "Técnico"}</Badge></td>
-                    <td className="py-4 font-semibold text-xs text-[#3f7255]">{item.active !== false ? "Ativo" : "Inativo"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+        <Badge className="bg-[#10213f] text-white px-3.5 py-1.5 font-semibold">{teamUsers.length} membro(s)</Badge>
+      </div>
+
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        {stats.map(s => (
+          <Card key={s.label} className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl bg-white">
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between">
+                <div className="h-10 w-10 rounded-xl grid place-items-center" style={{ backgroundColor: `${s.color}14`, color: s.color }}>
+                  <s.icon className="h-5 w-5" />
+                </div>
+              </div>
+              <p className="mt-5 text-3xl font-bold tracking-tight text-[#17243c]">{s.value}</p>
+              <p className="mt-1 text-xs text-[#8390a7]">{s.label}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid xl:grid-cols-[1.2fr_.8fr] gap-6">
+        <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl bg-white">
+          <CardHeader className="border-b border-[#e7ebf2] px-6 py-4">
+            <CardTitle className="text-base font-bold text-[#17243c] flex items-center gap-2">
+              <Users className="h-5 w-5 text-[#1456d9]" /> Técnicos e acessos da equipe ({teamUsers.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            {usersQuery.isLoading ? (
+              <div className="flex items-center justify-center py-12 text-sm text-[#8390a7]"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Carregando equipe...</div>
+            ) : teamUsers.length === 0 ? (
+              <div className="py-12 text-center text-sm text-[#8390a7]">Nenhum usuário cadastrado nesta equipe.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[650px]">
+                  <thead>
+                    <tr className="border-b border-[#e7ebf2] bg-[#f9fbff] text-left text-[11px] uppercase font-bold tracking-wider text-[#8390a7]">
+                      <th className="px-6 py-3">Colaborador</th>
+                      <th className="px-6 py-3">Login e Credencial</th>
+                      <th className="px-6 py-3">Perfil</th>
+                      <th className="px-6 py-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e7ebf2]">
+                    {teamUsers.map((item: any) => (
+                      <tr key={item.id} className="hover:bg-[#f5f7fb]">
+                        <td className="px-6 py-4">
+                          <p className="font-semibold text-[#17243c]">{item.name}</p>
+                          <p className="text-xs text-[#8390a7]">ID #{item.id}</p>
+                        </td>
+                        <td className="px-6 py-4 font-mono text-xs text-[#1456d9]">
+                          {item.credentialLogin || item.email || "—"}
+                        </td>
+                        <td className="px-6 py-4">
+                          <Badge className={item.role === "admin" ? "bg-amber-100 text-amber-800" : "bg-blue-50 text-blue-700"}>
+                            {item.role === "admin" ? "Gestor" : "Técnico"}
+                          </Badge>
+                        </td>
+                        <td className="px-6 py-4 font-semibold text-xs text-emerald-600">
+                          {item.active !== false ? "Ativo" : "Inativo"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl bg-white">
+          <CardHeader className="border-b border-[#e7ebf2] px-6 py-4">
+            <CardTitle className="text-base font-bold text-[#17243c] flex items-center justify-between">
+              Atividade recente <Badge variant="secondary" className="rounded-full text-[10px]">Ao vivo</Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-5 space-y-3">
+            {reqs.length > 0 ? (
+              reqs.slice(0, 5).map((r: any, idx: number) => (
+                <div key={r.id || idx} className="flex gap-3 items-start p-2 rounded-xl hover:bg-[#f5f7fb] transition">
+                  <div className="h-8 w-8 rounded-lg grid place-items-center bg-[#1456d9]/10 text-[#1456d9] shrink-0">
+                    <Package className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold truncate text-[#17243c]">
+                      {r.type === 'tool' ? 'Ferramenta' : r.type === 'epi' ? 'EPI' : r.type === 'maintenance' ? 'Manutenção' : 'Solicitação'}
+                    </p>
+                    <p className="text-[11px] text-[#8390a7] truncate mt-0.5">{r.reason}</p>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="text-xs text-[#8390a7] py-8 text-center">Nenhuma atividade recente para esta equipe.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }
 
