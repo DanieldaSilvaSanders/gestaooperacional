@@ -158,7 +158,7 @@ export default function OnCall() {
           <div className="bg-[#12d400] px-4 py-3 text-center text-2xl font-black uppercase tracking-wide text-white sm:py-4 sm:text-4xl">{calendarDate.toLocaleDateString("pt-BR", { month: "long" })}</div>
         </CardHeader>
         <CardContent className="overflow-x-auto p-0">
-          <div className="min-w-[700px]">
+          <div className="min-w-[850px]">
             <div className="grid grid-cols-7 border-b border-[#aeb7c2] bg-[#f1f3f5] text-center text-[10px] font-black uppercase text-[#1f2937] sm:text-sm">
               {["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"].map((day) => <div key={day} className="border-r border-[#aeb7c2] px-1 py-2 last:border-r-0">{day}</div>)}
             </div>
