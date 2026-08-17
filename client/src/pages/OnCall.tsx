@@ -281,11 +281,11 @@ export default function OnCall() {
                     {r.responseNote && <p className="text-xs text-[#475569] mt-1 italic">Resposta: {r.responseNote}</p>}
                   </div>
                   {!isAdmin && r.status === "pending" && (
-                    <div className="flex gap-2 shrink-0">
-                      <Button size="sm" variant="outline" className="h-8 text-xs text-[#1456d9] border-[#cbdaf8] hover:bg-[#eef4ff]" onClick={() => openEditRequest(r)}>
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <Button size="sm" variant="outline" className="h-8 w-full sm:w-auto text-xs text-[#1456d9] border-[#cbdaf8] hover:bg-[#eef4ff]" onClick={() => openEditRequest(r)}>
                         <Pencil className="h-3.5 w-3.5 mr-1" />Editar
                       </Button>
-                      <Button size="sm" variant="outline" className="h-8 text-xs text-red-600 border-red-200 hover:bg-red-50" onClick={() => cancelReqMut.mutate({ requestId: r.id })} disabled={cancelReqMut.isPending}>
+                      <Button size="sm" variant="outline" className="h-8 w-full sm:w-auto text-xs text-red-600 border-red-200 hover:bg-red-50" onClick={() => cancelReqMut.mutate({ requestId: r.id })} disabled={cancelReqMut.isPending}>
                         <XCircle className="h-3.5 w-3.5 mr-1" />Cancelar solicitação
                       </Button>
                     </div>

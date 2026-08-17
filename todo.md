@@ -731,3 +731,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] O gestor clica em "Aprovado", abrindo obrigatoriamente a guia flutuante para selecionar o substituto.
 - [x] Somente após a confirmação do substituto o sistema aprova a requisição, remove o técnico original da agenda do dia e insere o novo substituto, exibindo toast com o contato (WhatsApp/Telefone/E-mail) do novo técnico.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Ajustes Finais de Layout (17/08/2026)
+- [x] O gerador de imagem da tabela de sobreaviso (`onCallImageExport.ts`) foi otimizado para ajustar margens, espaçamentos e evitar sobreposição ou corte de textos em dispositivos móveis e desktop.
+- [x] Os botões de ação nas solicitações pendentes foram organizados em coluna vertical, colocando "Cancelar solicitação" logo abaixo de "Editar", conforme a referência visual.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
