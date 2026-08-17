@@ -165,25 +165,50 @@ export default function OnCall() {
             <div className="grid grid-cols-7">
               {monthCells.map((day, index) => {
                 const daySchedules = day ? schedulesForDay(day) : [];
+                const dateKey = day ? calendarInputValue(day) : "";
+                const assignedIds = new Set(daySchedules.map((s: any) => s.technicianId));
                 return (
-                  <div key={day?.toISOString() ?? `empty-${index}`} className={`min-h-[104px] border-b border-r border-[#aeb7c2] sm:min-h-[126px] ${day ? "bg-[#e8f5ff]" : "bg-white"}`}>
+                  <div key={day?.toISOString() ?? `empty-${index}`} className={`min-h-[110px] border-b border-r border-[#aeb7c2] sm:min-h-[135px] flex flex-col ${day ? "bg-[#e8f5ff]" : "bg-white"}`}>
                     {day && (
                       <>
-                        <div className="border-b border-[#d2dbe4] bg-white px-2 py-1 text-left text-xs font-semibold italic text-[#374151] sm:text-sm">Dia {day.getDate()}</div>
-                        <button type="button" className="flex h-[76px] w-full items-center justify-center px-2 sm:h-[92px]" aria-label={`Dia ${day.getDate()}${daySchedules.length ? ", plantão cadastrado" : ", sem plantão cadastrado"}`}>
-                          {daySchedules.length > 0 ? (
-                            <div className="space-y-1 text-center">
-                              {daySchedules.map((schedule: any) => (
-                                <span key={schedule.id} className="block text-[10px] font-black uppercase leading-tight text-black sm:text-xs">
-                                  {techMap[schedule.technicianId] || `Técnico #${schedule.technicianId}`}
-                                </span>
-                              ))}
+                        <div className="border-b border-[#d2dbe4] bg-white px-2 py-1 flex items-center justify-between text-xs font-semibold italic text-[#374151] sm:text-sm">
+                          <span>Dia {day.getDate()}</span>
+                        </div>
+                        <div className="p-1 sm:p-2 flex-1 flex flex-col justify-between gap-1">
+                          <div className="space-y-1">
+                            {daySchedules.map((schedule: any) => (
+                              <div key={schedule.id} className="group flex items-center justify-between bg-white/90 border border-[#cbd5e1] rounded px-1.5 py-1 text-[10px] font-black uppercase text-black sm:text-xs">
+                                <span className="truncate">{techMap[schedule.technicianId] || `Técnico #${schedule.technicianId}`}</span>
+                                {isAdmin && (
+                                  <button type="button" title="Remover" className="text-red-500 hover:text-red-700 ml-1 opacity-80 group-hover:opacity-100" onClick={(e) => { e.stopPropagation(); deleteMut.mutate({ id: schedule.id }); }}>
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                          {isAdmin ? (
+                            <div className="mt-1">
+                              <Select value="none" onValueChange={(val) => {
+                                if (val && val !== "none") {
+                                  createDayMut.mutate({ technicianId: Number(val), day: dateKey, shift: "Sobreaviso" });
+                                }
+                              }}>
+                                <SelectTrigger className="h-7 w-full text-[10px] bg-white border-[#cbd5df] px-1 text-slate-700 font-medium">
+                                  <SelectValue placeholder="+ Adicionar" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="none">Selecione o técnico</SelectItem>
+                                  {technicians.filter((t: any) => !assignedIds.has(t.id)).map((t: any) => (
+                                    <SelectItem key={t.id} value={String(t.id)}>{t.name}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                             </div>
-                          ) : (
-                            <span className="text-[10px] font-semibold text-[#94a3b8] sm:text-xs">Sem plantão</span>
-                          )}
-                          <span className="sr-only">{daySchedules.length ? "Plantão cadastrado" : "Sem plantão cadastrado"}</span>
-                        </button>
+                          ) : daySchedules.length === 0 ? (
+                            <span className="text-[10px] font-semibold text-[#94a3b8] text-center my-auto">Sem plantão</span>
+                          ) : null}
+                        </div>
                       </>
                     )}
                   </div>
