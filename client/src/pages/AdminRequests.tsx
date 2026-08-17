@@ -101,14 +101,14 @@ function AdminRequestsContent() {
 
   const getTypeLabel = (type: string) => {
     switch (type) {
-      case "oncall":
-        return "Troca de Sobreaviso";
-      case "epi":
-        return "Troca de EPI";
       case "tool":
-        return "Troca de ferramenta";
+        return "Ferramenta";
+      case "epi":
+        return "EPI";
       case "maintenance":
         return "Manutenção";
+      case "oncall":
+        return "Sobreaviso";
       default:
         return type;
     }
