@@ -174,7 +174,7 @@ export default function OnCall() {
                           {daySchedules.length > 0 ? (
                             <div className="space-y-1 text-center">
                               {daySchedules.map((schedule: any) => (
-                                <span key={schedule.id} className="block text-[10px] font-black uppercase leading-tight text-[#1456d9] sm:text-xs">
+                                <span key={schedule.id} className="block text-[10px] font-black uppercase leading-tight text-black sm:text-xs">
                                   {techMap[schedule.technicianId] || `Técnico #${schedule.technicianId}`}
                                 </span>
                               ))}

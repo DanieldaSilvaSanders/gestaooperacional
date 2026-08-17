@@ -142,7 +142,7 @@ export async function renderOnCallScheduleToPng(
       return;
     }
 
-    ctx.fillStyle = "#1456d9";
+    ctx.fillStyle = "#000000";
     ctx.font = "900 18px Arial, sans-serif";
     const availableWidth = cellWidth - 24;
     const allLines: string[] = [];
