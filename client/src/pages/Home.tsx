@@ -68,29 +68,6 @@ export default function Home() {
     { label: "Manutenções abertas", value: overview?.maintenance ?? 0, icon: Settings2, color: "#d38b13" },
     { label: "Solicitações pendentes", value: (reqs ?? []).filter((r: any) => r.status === "pending" || r.status === "review").length, icon: Bell, color: "#c64b68" },
   ];
-  return (
-    <div className="min-h-screen bg-[#f5f7fb] text-[#17243c] flex flex-col w-full">
-      {remoteManagerId && (
-        <div className="bg-[#10213f] text-white px-6 py-3.5 flex items-center justify-between border-b border-white/15 shadow-xl w-full z-50 shrink-0">
-          <div className="flex items-center gap-3">
-            <span className="h-3 w-3 rounded-full bg-[#d9f36a] animate-pulse" />
-            <p className="text-xs md:text-sm font-semibold tracking-wide">
-              Visão Remota Ativa · Você está visualizando o painel exclusivo do gestor: <span className="text-[#d9f36a] uppercase underline underline-offset-4">{remoteManagerName || `#${remoteManagerId}`}</span> (Dados 100% isolados da sua equipe principal)
-            </p>
-          </div>
-          <Button
-            size="sm"
-            onClick={() => {
-              sessionStorage.removeItem("remote_manager_id");
-              sessionStorage.removeItem("remote_manager_name");
-              setLocation("/admin/atividade");
-            }}
-            className="rounded-xl bg-[#d9f36a] hover:bg-[#c6e354] text-[#10213f] text-xs font-bold px-4 py-2 shadow-sm"
-          >
-            Sair da visão remota
-          </Button>
-        </div>
-      )}
 
   return (
     <div className="min-h-screen bg-[#f5f7fb] text-[#17243c] flex flex-col w-full">
@@ -149,7 +126,7 @@ export default function Home() {
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-8">{stats.map(s => <Card key={s.label} className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl"><CardContent className="p-5"><div className="flex items-start justify-between"><div className="h-10 w-10 rounded-xl grid place-items-center" style={{backgroundColor:`${s.color}14`,color:s.color}}><s.icon className="h-5 w-5"/></div></div><p className="mt-5 text-3xl font-bold tracking-tight">{s.value}</p><p className="mt-1 text-xs text-[#8390a7]">{s.label}</p></CardContent></Card>)}</div>
         <div className="grid xl:grid-cols-[1.35fr_.65fr] gap-6"><section><div className="flex items-center justify-between mb-4"><h3 className="font-bold text-lg">Acessos rápidos</h3><button onClick={() => setLocation('/ferramentas')} className="text-xs font-semibold text-[#1456d9] flex items-center gap-1 hover:underline">Ver módulos <ChevronRight className="h-3 w-3"/></button></div><div className="grid md:grid-cols-3 gap-4">{actions.map(a => <button key={a.title} onClick={() => { if (a.action === "new_request") { setShowNewRequestModal(true); } else { setLocation(a.href!); } }} className="text-left rounded-2xl bg-white p-5 border border-[#e7ebf2] hover:-translate-y-1 hover:shadow-lg transition"><div className={`h-10 w-10 rounded-xl grid place-items-center mb-7 ${a.tone === 'amber' ? 'bg-amber-50 text-amber-600' : a.tone === 'mint' ? 'bg-[#159a78]/10 text-[#159a78]' : 'bg-[#1456d9]/10 text-[#1456d9]'}`}><a.icon className="h-5 w-5"/></div><p className="font-semibold text-sm">{a.title}</p><p className="text-xs text-[#8390a7] mt-2 leading-relaxed">{a.description}</p><span className="mt-4 inline-flex text-xs font-semibold text-[#1456d9]">Acessar <ChevronRight className="h-3.5 w-3.5 ml-1"/></span></button>)}</div></section><Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl"><CardHeader className="pb-2"><CardTitle className="text-base flex items-center justify-between">Atividade recente <Badge variant="secondary" className="rounded-full text-[10px]">Ao vivo</Badge></CardTitle></CardHeader><CardContent className="space-y-3">{reqs && reqs.length > 0 ? reqs.slice(0, 4).map((r: any, i: number) => <div key={r.id || i} onClick={() => setLocation(isAdmin ? '/admin/solicitacoes' : '/epis')} className="flex gap-3 items-start p-2 rounded-xl hover:bg-[#f5f7fb] cursor-pointer transition"><div className="h-8 w-8 rounded-lg grid place-items-center bg-[#1456d9]/10 text-[#1456d9] shrink-0"><Package className="h-4 w-4"/></div><div className="min-w-0 flex-1"><p className="text-xs font-semibold truncate">Solicitação de {r.type === 'tool' ? 'ferramenta' : r.type === 'epi' ? 'EPI' : r.type === 'maintenance' ? 'manutenção' : r.type === 'oncall' ? 'sobreaviso' : 'item'}</p><p className="text-[11px] text-[#8390a7] truncate mt-0.5">{r.reason}</p><p className="text-[10px] text-[#9aa6b9] mt-1">{new Date(r.createdAt).toLocaleString('pt-BR')}</p></div></div>) : <p className="text-xs text-[#8390a7] py-6 text-center">Nenhuma atividade recente registrada.</p>}</CardContent></Card></div>
         {isAdmin && <div className="mt-8 rounded-2xl bg-[#10213f] text-white p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5"><div><p className="text-[10px] uppercase tracking-[.2em] text-[#d9f36a] font-bold">Central do gestor</p><h3 className="text-xl font-bold mt-2">{(reqs ?? []).filter((r: any) => r.status === "pending" || r.status === "review").length} solicitações aguardam sua análise</h3><p className="text-sm text-white/55 mt-1">Mantenha os fluxos da equipe em dia e responda aos técnicos.</p></div><Button onClick={() => setLocation('/admin/solicitacoes')} className="rounded-xl bg-[#d9f36a] text-[#10213f] hover:bg-[#c6e354] font-bold">Revisar solicitações <ChevronRight className="h-4 w-4 ml-1"/></Button></div>}
-      </div></main>
+      </div></main></div>
 
       <Dialog open={showNewRequestModal} onOpenChange={setShowNewRequestModal}>
         <DialogContent className="sm:max-w-md rounded-2xl">
@@ -186,8 +163,6 @@ export default function Home() {
           </div>
         </DialogContent>
       </Dialog>
-        </div>
-      </div>
     </div>
   );
 }
@@ -228,29 +203,34 @@ function LoginScreen() {
   return (
     <div className="min-h-screen bg-[#10213f] grid lg:grid-cols-2 text-white">
       <div className="hidden lg:flex flex-col justify-between p-14 xl:p-20 bg-[radial-gradient(circle_at_20%_20%,#234a83,transparent_40%),#10213f]">
-        <div className="flex items-center gap-3">
-          <div className="h-11 w-11 rounded-xl bg-[#d9f36a] text-[#10213f] grid place-items-center font-black">GO</div>
-          <span className="font-bold">Gestão Operacional</span>
-        </div>
         <div>
-          <p className="text-[#d9f36a] text-sm font-bold tracking-[.2em] uppercase mb-5">Tecnologia para sua rotina</p>
-          <h1 className="text-5xl xl:text-6xl font-bold tracking-[-.05em] leading-[1.04] max-w-lg">Operação clara.<br /><span className="text-white/45">Equipe alinhada.</span></h1>
-          <p className="mt-7 text-white/55 max-w-md leading-relaxed">Centralize ferramentas, veículos, EPIs e escalas em uma experiência simples para o seu setor.</p>
-        </div>
-        <p className="text-xs text-white/35">Ambiente interno • Acesso seguro</p>
-      </div>
-      <div className="grid place-items-center p-8">
-        <div className="w-full max-w-md">
-          <div className="lg:hidden flex items-center gap-3 mb-16">
-            <div className="h-10 w-10 rounded-xl bg-[#d9f36a] text-[#10213f] grid place-items-center font-black">GO</div>
-            <span className="font-bold">Gestão Operacional</span>
+          <div className="flex items-center gap-3 mb-16">
+            <AppLogo className="h-12 w-12" />
+            <span className="font-bold tracking-tight text-lg">Gestão Operacional</span>
           </div>
-          <p className="text-[#d9f36a] text-xs font-bold tracking-[.2em] uppercase">Acesso ao sistema</p>
-          <h2 className="text-4xl font-bold tracking-tight mt-3">Bem-vindo de volta.</h2>
-          <p className="mt-3 text-white/55 leading-relaxed">Entre com sua conta corporativa para continuar.</p>
-          <Button onClick={() => setLocation('/tecnico/login')} className="mt-9 w-full h-12 rounded-xl bg-[#d9f36a] text-[#10213f] hover:bg-[#c6e354] font-bold">Acesso do Técnico <ChevronRight className="h-4 w-4 ml-2" /></Button>
-          <Button onClick={() => setLocation('/gestor/login')} variant="outline" className="mt-3 w-full h-12 rounded-xl border-white/20 text-white hover:bg-white/10">Acesso do Gestor <ShieldCheck className="h-4 w-4 ml-2" /></Button>
-          <p className="text-center text-xs text-white/35 mt-7">Seu acesso é gerenciado pelo gestor do setor.</p>
+          <h2 className="text-4xl font-black tracking-tight leading-tight max-w-lg">Controle operacional completo para equipes de campo.</h2>
+          <p className="text-white/60 mt-4 max-w-md text-base leading-relaxed">Gerencie ferramentas, veículos, EPIs, escalas de sobreaviso e fluxo unificado de solicitações em tempo real.</p>
+        </div>
+        <p className="text-xs text-white/40">© 2026 Gestão Operacional. Todos os direitos reservados.</p>
+      </div>
+      <div className="flex flex-col justify-center items-center p-8 sm:p-12 lg:p-16 bg-[#0b172d]">
+        <div className="w-full max-w-md bg-white text-[#17243c] p-8 sm:p-10 rounded-3xl shadow-2xl">
+          <div className="text-center mb-8">
+            <div className="h-14 w-14 rounded-2xl bg-[#d9f36a] text-[#10213f] grid place-items-center mx-auto mb-4 font-black text-xl">GO</div>
+            <p className="text-[10px] tracking-[.2em] font-bold text-[#1456d9] uppercase">Acesso ao sistema</p>
+            <h3 className="text-2xl font-black tracking-tight text-[#17243c] mt-1">Bem-vindo de volta.</h3>
+            <p className="text-xs text-[#8390a7] mt-1">Entre com sua conta corporativa para continuar.</p>
+          </div>
+          <div className="space-y-4">
+            <Button onClick={() => setLocation("/tecnico/login")} className="w-full h-12 rounded-2xl bg-[#d9f36a] hover:bg-[#c6e354] text-[#10213f] font-bold text-sm shadow-sm flex items-center justify-between px-6">
+              <span>Acesso do Técnico</span>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+            <Button onClick={() => setLocation("/gestor/login")} variant="outline" className="w-full h-12 rounded-2xl border-[#cbd5e1] hover:bg-[#f8fafc] text-[#17243c] font-bold text-sm shadow-sm flex items-center justify-between px-6">
+              <span className="flex items-center gap-2"><Settings2 className="h-4 w-4 text-[#1456d9]" />Acesso do Gestor</span>
+            </Button>
+          </div>
+          <p className="text-center text-xs text-[#8390a7] mt-8">Seu acesso é gerenciado pelo gestor do setor.</p>
         </div>
       </div>
     </div>
