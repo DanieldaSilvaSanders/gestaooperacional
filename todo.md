@@ -683,3 +683,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Exibir o nome "Gestão Operacional" em duas linhas ("Gestão" em cima e "Operacional" em baixo) sem cortes.
 - [x] Criar menu expansível ao clicar em "Daniel" no cabeçalho, exibindo opções de configurações e saída.
 - [x] Validar testes automatizados, build e checkpoint final.
+
+## Isolamento Estrito de Inventário por Gestor
+- [x] Garantir que o gestor principal (Daniel) visualize apenas ferramentas, veículos, EPIs e manutenções cadastrados por ele ou pela sua equipe direta.
+- [x] Impedir que gestores visualizem itens criados por outros gestores.
+- [x] Validar testes automatizados, build de produção e checkpoint final.
