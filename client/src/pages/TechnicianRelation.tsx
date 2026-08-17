@@ -49,10 +49,11 @@ export default function TechnicianRelation() {
     onError: (err) => toast.error(err.message),
   });
 
-  const technicians = usersList.filter((u: any) => u.role === "user");
+  const isManager = user?.role === "admin";
+  const technicians = isManager ? usersList.filter((u: any) => u.role === "user") : usersList.filter((u: any) => u.id === user?.id);
   const [selectedTechId, setSelectedTechId] = useState<number | null>(null);
 
-  const activeTech = technicians.find((t: any) => t.id === selectedTechId) || technicians[0];
+  const activeTech = technicians.find((t: any) => t.id === selectedTechId) || technicians[0] || usersList.find((u: any) => u.id === user?.id);
   const techId = activeTech?.id;
 
   const techTools = toolsList.filter((t: any) => t.technicianId === techId);

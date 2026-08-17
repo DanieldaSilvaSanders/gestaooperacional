@@ -698,3 +698,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Adicionado botão de download direto de alta visibilidade no visualizador de fotos em tela cheia (`ImageViewer.tsx`).
 - [x] Integrado o componente `AppLogo` nas telas de login (`Home.tsx`, `TechnicianLogin.tsx` e `GestorLogin.tsx`) e cabeçalhos, garantindo que a identidade visual apareça perfeitamente em dispositivos móveis e para todos os perfis.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Refinamentos Solicitados (Gestor Principal, Sobreaviso e Relação)
+- [x] Restaurar a exibição dos logins de gestores e técnicos para o gestor principal (Daniel), mantendo a restrição para gestores secundários.
+- [x] Reintroduzir a seção e opção unificada de "Solicitação de troca de sobreaviso" na página de sobreaviso, com seleção de dia, técnico substituto ou opção de cancelamento.
+- [x] Ajustar a página de "Relação por Técnico" para que gestores visualizem todos os técnicos da equipe e cada técnico individual visualize exclusivamente o seu próprio perfil.
+- [x] Validar testes automatizados Vitest, build de produção e salvar checkpoint final.

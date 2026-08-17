@@ -144,6 +144,20 @@ export default function OnCall() {
               <ImageIcon className="mr-2 h-4 w-4" />{isExportCopied ? "Imagem copiada" : "Copiar tabela como imagem"}
             </Button>
           )}
+          {!isAdmin && (
+            <Button onClick={() => {
+              const mySchedule = schedules.find((s: any) => s.technicianId === user?.id);
+              if (mySchedule) {
+                setSwapDialog(mySchedule.id);
+              } else if (schedules.length > 0) {
+                setSwapDialog(schedules[0].id);
+              } else {
+                toast.error("Você não possui escala de sobreaviso cadastrada para solicitar troca.");
+              }
+            }} className="bg-amber-500 text-white hover:bg-amber-600 font-semibold shadow-none">
+              <ArrowLeftRight className="h-4 w-4 mr-2" />Solicitação de troca de sobreaviso
+            </Button>
+          )}
           {isAdmin && (
             <Button onClick={() => setShowCreate(true)} className="bg-[#d9f36a] text-[#10213f] hover:bg-[#c8e254] font-semibold shadow-none">
               <Plus className="h-4 w-4 mr-2" />Nova escala
@@ -184,11 +198,18 @@ export default function OnCall() {
                             {daySchedules.map((schedule: any) => (
                               <div key={schedule.id} className="group flex items-center justify-between bg-white/90 border border-[#cbd5e1] rounded px-1.5 py-1 text-[10px] font-black uppercase text-black sm:text-xs">
                                 <span className="truncate">{techMap[schedule.technicianId] || `Técnico #${schedule.technicianId}`}</span>
-                                {isAdmin && (
-                                  <button type="button" title="Remover" className="text-red-500 hover:text-red-700 ml-1 opacity-80 group-hover:opacity-100" onClick={(e) => { e.stopPropagation(); deleteMut.mutate({ id: schedule.id }); }}>
-                                    <Trash2 className="h-3 w-3" />
-                                  </button>
-                                )}
+                                <div className="flex items-center gap-1">
+                                  {!isAdmin && schedule.technicianId === user?.id && (
+                                    <button type="button" title="Solicitar troca de sobreaviso" className="text-amber-600 hover:text-amber-800 ml-1" onClick={(e) => { e.stopPropagation(); setSwapDialog(schedule.id); }}>
+                                      <ArrowLeftRight className="h-3 w-3" />
+                                    </button>
+                                  )}
+                                  {isAdmin && (
+                                    <button type="button" title="Remover" className="text-red-500 hover:text-red-700 ml-1 opacity-80 group-hover:opacity-100" onClick={(e) => { e.stopPropagation(); deleteMut.mutate({ id: schedule.id }); }}>
+                                      <Trash2 className="h-3 w-3" />
+                                    </button>
+                                  )}
+                                </div>
                               </div>
                             ))}
                           </div>
