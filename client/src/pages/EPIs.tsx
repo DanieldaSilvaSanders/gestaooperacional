@@ -18,17 +18,22 @@ import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
 
 export default function EPIs() {
   const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
+  const remoteManagerId = typeof window !== "undefined" ? sessionStorage.getItem("remote_manager_id") : null;
+  const remoteManagerName = typeof window !== "undefined" ? sessionStorage.getItem("remote_manager_name") : null;
+  const numericRemoteId = remoteManagerId ? Number(remoteManagerId) : undefined;
+  const isRemote = !!numericRemoteId;
+
+  const isAdmin = user?.role === "admin" || isRemote;
   const [page, setPage] = useState(1);
   const [searchId, setSearchId] = useState("");
   const [searchText, setSearchText] = useState("");
 
-  const { data: users = [] } = trpc.users.list.useQuery();
-  const { data: requestsData } = trpc.requests.list.useQuery({ pageSize: 50 });
+  const { data: users = [] } = trpc.users.list.useQuery(numericRemoteId ? { managerId: numericRemoteId } : undefined);
+  const { data: requestsData } = trpc.requests.list.useQuery({ pageSize: 50, ...(numericRemoteId ? { managerId: numericRemoteId } : {}) });
   const requests = requestsData?.items ?? [];
   const utils = trpc.useUtils();
   const pageSize = isAdmin ? 100 : 10;
-  const { data: episData, refetch: refetchEpis } = trpc.epis.list.useQuery({ page, pageSize, search: searchText || undefined, searchId: searchId || undefined });
+  const { data: episData, refetch: refetchEpis } = trpc.epis.list.useQuery({ page, pageSize, search: searchText || undefined, searchId: searchId || undefined, ...(numericRemoteId ? { managerId: numericRemoteId } : {}) });
   const epis = episData?.items ?? [];
   const totalPages = Math.ceil((episData?.total ?? 0) / pageSize) || 1;
   const getStockState = (epi: any) => epi.technicianId && epi.technicianId > 0 ? "Em uso" : (epi.status === "Manutenção" || epi.status === "Descarte" ? epi.status : "Disponível");

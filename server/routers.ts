@@ -855,10 +855,13 @@ export const appRouter = router({
   }),
 
   onCall: router({
-    list: protectedProcedure.query(async ({ ctx }) => {
+    list: protectedProcedure.input(z.object({
+      managerId: z.number().int().positive().optional(),
+    }).optional()).query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
-      const scope = managerScope(ctx.user, onCall.managerId);
+      const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
+      const scope = targetManagerId ? eq(onCall.managerId, targetManagerId) : managerScope(ctx.user, onCall.managerId);
       return db.select().from(onCall).where(scope).orderBy(desc(onCall.day));
     }),
     create: adminProcedure.input(z.object({
@@ -1033,10 +1036,13 @@ export const appRouter = router({
 
       return { success: true, mode: input.mode };
     }),
-    swapRequests: protectedProcedure.query(async ({ ctx }) => {
+    swapRequests: protectedProcedure.input(z.object({
+      managerId: z.number().int().positive().optional(),
+    }).optional()).query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
-      const scope = resourceScope(ctx.user, requests.managerId, requests.technicianId);
+      const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
+      const scope = targetManagerId ? eq(requests.managerId, targetManagerId) : resourceScope(ctx.user, requests.managerId, requests.technicianId);
       const typeFilter = eq(requests.type, "oncall");
       return db.select().from(requests).where(scope ? and(typeFilter, scope) : typeFilter).orderBy(desc(requests.createdAt));
     }),

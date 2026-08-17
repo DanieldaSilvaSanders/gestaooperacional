@@ -19,16 +19,21 @@ import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
 
 export default function Vehicles() {
   const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
+  const remoteManagerId = typeof window !== "undefined" ? sessionStorage.getItem("remote_manager_id") : null;
+  const remoteManagerName = typeof window !== "undefined" ? sessionStorage.getItem("remote_manager_name") : null;
+  const numericRemoteId = remoteManagerId ? Number(remoteManagerId) : undefined;
+  const isRemote = !!numericRemoteId;
+
+  const isAdmin = user?.role === "admin" || isRemote;
   const utils = trpc.useUtils();
   const [searchId, setSearchId] = useState("");
   const [searchText, setSearchText] = useState("");
   const [page, setPage] = useState(1);
-  const { data: vehiclesData, isLoading } = trpc.vehicles.list.useQuery({ page, pageSize: 10, search: searchText || undefined, searchId: searchId || undefined });
+  const { data: vehiclesData, isLoading } = trpc.vehicles.list.useQuery({ page, pageSize: 10, search: searchText || undefined, searchId: searchId || undefined, ...(numericRemoteId ? { managerId: numericRemoteId } : {}) });
   const vehiclesList = vehiclesData?.items ?? [];
   const totalPages = Math.ceil((vehiclesData?.total ?? 0) / 10) || 1;
   const filteredVehicles = vehiclesList;
-  const { data: usersList = [] } = trpc.users.list.useQuery(undefined, { enabled: isAdmin });
+  const { data: usersList = [] } = trpc.users.list.useQuery(numericRemoteId ? { managerId: numericRemoteId } : undefined, { enabled: isAdmin });
 
   const createMut = trpc.vehicles.create.useMutation({ onSuccess: (data) => { utils.vehicles.list.invalidate(); setShowCreate(false); toast.success("Veículo cadastrado. Token: " + (data as any)?.accessToken); } });
   const updateMut = trpc.vehicles.update.useMutation({ onSuccess: () => { utils.vehicles.list.invalidate(); setEditId(null); toast.success("Veículo atualizado"); } });

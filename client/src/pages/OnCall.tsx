@@ -18,13 +18,18 @@ import { useLocation } from "wouter";
 
 export default function OnCall() {
   const { user } = useAuth();
+  const remoteManagerId = typeof window !== "undefined" ? sessionStorage.getItem("remote_manager_id") : null;
+  const remoteManagerName = typeof window !== "undefined" ? sessionStorage.getItem("remote_manager_name") : null;
+  const numericRemoteId = remoteManagerId ? Number(remoteManagerId) : undefined;
+  const isRemote = !!numericRemoteId;
+
   const [, setLocation] = useLocation();
-  const isAdmin = user?.role === "admin";
+  const isAdmin = user?.role === "admin" || isRemote;
   const utils = trpc.useUtils();
 
-  const { data: schedules = [], isLoading } = trpc.onCall.list.useQuery();
-  const { data: swapReqs = [] } = trpc.onCall.swapRequests.useQuery();
-  const { data: allUsers = [] } = trpc.users.list.useQuery();
+  const { data: schedules = [], isLoading } = trpc.onCall.list.useQuery(numericRemoteId ? { managerId: numericRemoteId } : undefined);
+  const { data: swapReqs = [] } = trpc.onCall.swapRequests.useQuery(numericRemoteId ? { managerId: numericRemoteId } : undefined);
+  const { data: allUsers = [] } = trpc.users.list.useQuery(numericRemoteId ? { managerId: numericRemoteId } : undefined);
 
   const createMut = trpc.onCall.create.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala cadastrada"); setShowCreate(false); }, onError: (error) => toast.error(error.message) });
   const deleteMut = trpc.onCall.delete.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala removida"); } });

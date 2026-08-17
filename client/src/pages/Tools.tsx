@@ -17,13 +17,18 @@ import { toast } from "sonner";
 
 export default function Tools() {
   const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
+  const remoteManagerId = typeof window !== "undefined" ? sessionStorage.getItem("remote_manager_id") : null;
+  const remoteManagerName = typeof window !== "undefined" ? sessionStorage.getItem("remote_manager_name") : null;
+  const numericRemoteId = remoteManagerId ? Number(remoteManagerId) : undefined;
+  const isRemote = !!numericRemoteId;
+
+  const isAdmin = user?.role === "admin" || isRemote;
   const utils = trpc.useUtils();
   const [page, setPage] = useState(1);
   const [searchId, setSearchId] = useState("");
   const [searchText, setSearchText] = useState("");
   const pageSize = isAdmin ? 100 : 10;
-  const { data: toolsData, isLoading } = trpc.tools.list.useQuery({ page, pageSize, search: searchText || undefined, searchId: searchId || undefined });
+  const { data: toolsData, isLoading } = trpc.tools.list.useQuery({ page, pageSize, search: searchText || undefined, searchId: searchId || undefined, ...(numericRemoteId ? { managerId: numericRemoteId } : {}) });
   const toolsList = toolsData?.items ?? [];
   const totalPages = Math.ceil((toolsData?.total ?? 0) / pageSize) || 1;
   const getStockState = (tool: any) => tool.technicianId && tool.technicianId > 0 ? "Em uso" : (tool.condition === "Manutenção" || tool.condition === "Descarte" ? tool.condition : "Disponível");
@@ -31,7 +36,7 @@ export default function Tools() {
   const maintenanceTools = toolsList.filter((tool: any) => getStockState(tool) === "Manutenção");
   const discardedTools = toolsList.filter((tool: any) => getStockState(tool) === "Descarte");
   const filteredTools = availableTools;
-  const { data: usersList = [] } = trpc.users.list.useQuery(undefined, { enabled: isAdmin });
+  const { data: usersList = [] } = trpc.users.list.useQuery(numericRemoteId ? { managerId: numericRemoteId } : undefined, { enabled: isAdmin });
 
   const createMut = trpc.tools.create.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setShowCreate(false); toast.success("Ferramenta cadastrada"); } });
   const updateMut = trpc.tools.update.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setEditId(null); toast.success("Ferramenta atualizada"); } });
