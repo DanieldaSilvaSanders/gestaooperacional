@@ -144,20 +144,7 @@ export default function OnCall() {
               <ImageIcon className="mr-2 h-4 w-4" />{isExportCopied ? "Imagem copiada" : "Copiar tabela como imagem"}
             </Button>
           )}
-          {!isAdmin && (
-            <Button onClick={() => {
-              const mySchedule = schedules.find((s: any) => s.technicianId === user?.id);
-              if (mySchedule) {
-                setSwapDialog(mySchedule.id);
-              } else if (schedules.length > 0) {
-                setSwapDialog(schedules[0].id);
-              } else {
-                toast.error("Você não possui escala de sobreaviso cadastrada para solicitar troca.");
-              }
-            }} className="bg-amber-500 text-white hover:bg-amber-600 font-semibold shadow-none">
-              <ArrowLeftRight className="h-4 w-4 mr-2" />Solicitação de troca de sobreaviso
-            </Button>
-          )}
+
           {isAdmin && (
             <Button onClick={() => setShowCreate(true)} className="bg-[#d9f36a] text-[#10213f] hover:bg-[#c8e254] font-semibold shadow-none">
               <Plus className="h-4 w-4 mr-2" />Nova escala
@@ -244,6 +231,23 @@ export default function OnCall() {
           </div>
         </CardContent>
       </Card>
+
+      {!isAdmin && (
+        <div className="mb-8 flex justify-center">
+          <Button onClick={() => {
+            const mySchedule = schedules.find((s: any) => s.technicianId === user?.id);
+            if (mySchedule) {
+              setSwapDialog(mySchedule.id);
+            } else if (schedules.length > 0) {
+              setSwapDialog(schedules[0].id);
+            } else {
+              toast.error("Você não possui escala de sobreaviso cadastrada para solicitar troca.");
+            }
+          }} className="w-full sm:w-auto bg-amber-500 text-white hover:bg-amber-600 font-bold py-3 px-6 shadow-md rounded-xl flex items-center justify-center gap-2 text-base">
+            <ArrowLeftRight className="h-5 w-5" />Solicitação de troca de sobreaviso
+          </Button>
+        </div>
+      )}
 
 
 

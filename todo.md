@@ -708,3 +708,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Correção da Exibição de Gestores na Aba Usuários (17/08/2026)
 - [x] Ajustada a procedure `users.list` no backend para que o gestor principal (Daniel) visualize todos os gestores e técnicos cadastrados no sistema.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Reposicionamento do Botão de Troca de Sobreaviso (17/08/2026)
+- [x] O botão "Solicitação de troca de sobreaviso" foi reposicionado para logo abaixo da tabela mensal de plantão, conforme a referência visual mobile.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
