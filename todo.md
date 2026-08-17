@@ -712,3 +712,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Reposicionamento do Botão de Troca de Sobreaviso (17/08/2026)
 - [x] O botão "Solicitação de troca de sobreaviso" foi reposicionado para logo abaixo da tabela mensal de plantão, conforme a referência visual mobile.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Seleção Automática de Substituto após Aprovação de Cancelamento (17/08/2026)
+- [x] Quando o gestor aprova uma solicitação de cancelamento de sobreaviso, o sistema abre automaticamente um modal para selecionar e escalar um novo técnico substituto para o mesmo dia.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
