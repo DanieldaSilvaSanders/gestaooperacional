@@ -720,3 +720,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Opção de Cancelar Requisição Pendente (17/08/2026)
 - [x] Adicionada a mutação `cancelRequest` no backend e o botão "Cancelar solicitação" nas requisições pendentes de sobreaviso, permitindo ao solicitante retirar sua requisição a qualquer momento antes da análise do gestor.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Seleção de Dia de Cancelamento e Notificação de Substituto (17/08/2026)
+- [x] O técnico agora pode selecionar explicitamente na listagem de seus plantões qual dia deseja cancelar no modal de solicitação.
+- [x] Ao aprovar o cancelamento, o gestor escolhe imediatamente o técnico substituto, escalando-o para a data correspondente.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.

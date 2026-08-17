@@ -396,6 +396,19 @@ export default function OnCall() {
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               {swapForm.mode === "cancel" ? "O gestor analisará o cancelamento da sua escala neste dia." : "Escolha o técnico e a data da escala dele para solicitar a inversão."}
             </div>
+            {swapForm.mode === "cancel" && (
+              <div className="space-y-2">
+                <Label>Qual dia você não poderá realizar o plantão?</Label>
+                <Select value={swapForm.targetDate} onValueChange={v => setSwapForm(f => ({ ...f, targetDate: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecione o seu plantão" /></SelectTrigger>
+                  <SelectContent>
+                    {schedules.filter((s: any) => s.technicianId === user?.id).map((s: any) => (
+                      <SelectItem key={s.id} value={toDateInputValue(s.day)}>{formatDateOnly(s.day)} ({s.shift || "Sobreaviso"})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="space-y-2">
               <Label>Motivo da solicitação</Label>
               <Textarea value={swapForm.reason} onChange={e => setSwapForm(f => ({ ...f, reason: e.target.value }))} placeholder="Explique o motivo..." rows={3} />
@@ -421,15 +434,18 @@ export default function OnCall() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setSwapDialog(null)}>Cancelar</Button>
             <Button
-              className="bg-amber-500 hover:bg-amber-600 text-white"
-              disabled={!swapForm.reason.trim() || (swapForm.mode === "swap" && (!swapForm.targetDate || !swapForm.swapWithTechnicianId)) || swapMut.isPending}
-              onClick={() => swapMut.mutate({
-                onCallId: swapDialog!,
-                mode: swapForm.mode,
-                reason: swapForm.reason,
-                targetDate: swapForm.mode === "swap" ? swapForm.targetDate : undefined,
-                swapWithTechnicianId: swapForm.mode === "swap" ? Number(swapForm.swapWithTechnicianId) : undefined,
-              })}
+              className="bg-amber-500 hover:bg-amber-600 text-white font-semibold"
+              disabled={!swapForm.reason.trim() || (swapForm.mode === "cancel" && !swapForm.targetDate) || (swapForm.mode === "swap" && (!swapForm.targetDate || !swapForm.swapWithTechnicianId)) || swapMut.isPending}
+              onClick={() => {
+                const targetSch = swapForm.mode === "cancel" ? schedules.find((s: any) => toDateInputValue(s.day) === swapForm.targetDate && s.technicianId === user?.id) : null;
+                swapMut.mutate({
+                  onCallId: targetSch ? targetSch.id : swapDialog!,
+                  mode: swapForm.mode,
+                  reason: swapForm.reason.trim(),
+                  targetDate: swapForm.targetDate,
+                  swapWithTechnicianId: swapForm.mode === "swap" ? Number(swapForm.swapWithTechnicianId) : undefined,
+                });
+              }}
             >
               {swapMut.isPending ? "Enviando..." : "Enviar solicitação"}
             </Button>
