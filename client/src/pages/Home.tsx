@@ -299,7 +299,9 @@ function LoginScreen() {
       <div className="flex flex-col justify-center items-center p-8 sm:p-12 lg:p-16 bg-[#0b172d]">
         <div className="w-full max-w-md bg-white text-[#17243c] p-8 sm:p-10 rounded-3xl shadow-2xl">
           <div className="text-center mb-8">
-            <div className="h-14 w-14 rounded-2xl bg-[#d9f36a] text-[#10213f] grid place-items-center mx-auto mb-4 font-black text-xl">GO</div>
+            <div className="flex justify-center mb-4">
+              <AppLogo className="h-14 w-14 shadow-md" />
+            </div>
             <p className="text-[10px] tracking-[.2em] font-bold text-[#1456d9] uppercase">Acesso ao sistema</p>
             <h3 className="text-2xl font-black tracking-tight text-[#17243c] mt-1">Bem-vindo de volta.</h3>
             <p className="text-xs text-[#8390a7] mt-1">Entre com sua conta corporativa para continuar.</p>

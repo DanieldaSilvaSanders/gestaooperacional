@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, X, ExternalLink } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, ExternalLink, Download } from "lucide-react";
 
 interface ImageViewerProps {
   src: string | null;
@@ -76,6 +76,17 @@ export function ImageViewer({ src, images = [], captions = [], currentIndex = 0,
           {list.length > 1 ? `Foto ${activeIdx + 1} de ${list.length}` : "Visualização de Imagem"}
         </div>
         <div className="flex items-center gap-3">
+          <a
+            href={currentSrc}
+            download={`foto_${activeIdx + 1}.png`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg transition text-white font-medium shadow"
+            title="Baixar foto"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Baixar
+          </a>
           <a
             href={currentSrc}
             target="_blank"

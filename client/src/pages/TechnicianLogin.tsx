@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { AppLogo } from "@/components/AppLogo";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,9 +55,7 @@ export default function TechnicianLogin() {
       <Card className="border-0 shadow-2xl rounded-3xl max-w-md w-full bg-white text-[#17243c]">
         <CardHeader className="text-center pb-6">
           <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="h-12 w-12 rounded-xl bg-[#d9f36a] text-[#10213f] flex items-center justify-center font-black">
-              GO
-            </div>
+            <AppLogo className="h-12 w-12 shadow-md" />
           </div>
           <CardTitle className="text-2xl font-bold">Acesso do Técnico</CardTitle>
           <p className="text-sm text-[#8390a7] mt-1">Informe o login e a senha definidos pelo seu gestor.</p>

@@ -688,3 +688,13 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Garantir que o gestor principal (Daniel) visualize apenas ferramentas, veículos, EPIs e manutenções cadastrados por ele ou pela sua equipe direta.
 - [x] Impedir que gestores visualizem itens criados por outros gestores.
 - [x] Validar testes automatizados, build de produção e checkpoint final.
+
+## Download de Fotos e Logotipo no Cabeçalho Mobile
+- [ ] Adicionar botão de download direto para cada foto enviada nos modais e visualizador de imagens.
+- [ ] Garantir que o logotipo (foto de capa do sistema) apareça corretamente no cabeçalho mobile para gestores e técnicos.
+- [ ] Validar testes automatizados, build de produção e checkpoint final.
+
+## Download de Fotos e Logotipo Mobile (17/08/2026)
+- [x] Adicionado botão de download direto de alta visibilidade no visualizador de fotos em tela cheia (`ImageViewer.tsx`).
+- [x] Integrado o componente `AppLogo` nas telas de login (`Home.tsx`, `TechnicianLogin.tsx` e `GestorLogin.tsx`) e cabeçalhos, garantindo que a identidade visual apareça perfeitamente em dispositivos móveis e para todos os perfis.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.

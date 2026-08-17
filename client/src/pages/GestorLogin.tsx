@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AppLogo } from "@/components/AppLogo";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -62,10 +63,7 @@ export default function GestorLogin() {
       <Card className="border-0 shadow-2xl rounded-3xl max-w-md w-full relative z-10 bg-white/95 backdrop-blur">
         <CardHeader className="text-center pb-6">
           <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-[#1456d9] to-[#0d3fa0] flex items-center justify-center">
-              <Lock className="h-7 w-7 text-white" />
-            </div>
-            <span className="text-3xl font-bold bg-gradient-to-r from-[#1456d9] to-[#0d3fa0] bg-clip-text text-transparent">GO</span>
+            <AppLogo className="h-12 w-12 shadow-md" />
           </div>
           <CardTitle className="text-2xl font-bold text-[#17243c]">Acesso Gestor</CardTitle>
           <p className="text-sm text-[#8390a7] mt-3">Gestão Operacional - Painel Administrativo</p>
