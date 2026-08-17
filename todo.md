@@ -690,9 +690,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Validar testes automatizados, build de produção e checkpoint final.
 
 ## Download de Fotos e Logotipo no Cabeçalho Mobile
-- [ ] Adicionar botão de download direto para cada foto enviada nos modais e visualizador de imagens.
-- [ ] Garantir que o logotipo (foto de capa do sistema) apareça corretamente no cabeçalho mobile para gestores e técnicos.
-- [ ] Validar testes automatizados, build de produção e checkpoint final.
+- [x] Adicionar botão de download direto para cada foto enviada nos modais e visualizador de imagens.
+- [x] Garantir que o logotipo (foto de capa do sistema) apareça corretamente no cabeçalho mobile para gestores e técnicos.
+- [x] Validar testes automatizados, build de produção e checkpoint final.
 
 ## Download de Fotos e Logotipo Mobile (17/08/2026)
 - [x] Adicionado botão de download direto de alta visibilidade no visualizador de fotos em tela cheia (`ImageViewer.tsx`).
