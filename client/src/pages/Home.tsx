@@ -30,8 +30,12 @@ const actions = [
 
 export default function Home() {
   const { user, loading, logout } = useAuth();
-  const { data: overview } = trpc.dashboard.overview.useQuery(undefined, { enabled: !!user });
-  const { data: reqsData } = trpc.requests.list.useQuery({ pageSize: 50 }, { enabled: !!user });
+  const remoteManagerId = typeof window !== "undefined" ? sessionStorage.getItem("remote_manager_id") : null;
+  const remoteManagerName = typeof window !== "undefined" ? sessionStorage.getItem("remote_manager_name") : null;
+  const numericRemoteId = remoteManagerId ? Number(remoteManagerId) : undefined;
+
+  const { data: overview } = trpc.dashboard.overview.useQuery(numericRemoteId ? { managerId: numericRemoteId } : undefined, { enabled: !!user });
+  const { data: reqsData } = trpc.requests.list.useQuery({ pageSize: 50, ...(numericRemoteId ? { managerId: numericRemoteId } : {}) }, { enabled: !!user });
   const reqs = reqsData?.items ?? [];
   const [, setLocation] = useLocation();
   const [active, setActive] = useState("overview");
@@ -94,6 +98,28 @@ export default function Home() {
         );
       })()}
     </div></div><div className="flex items-center gap-4"><div className="relative"><button onClick={() => setNotificationOpen(open => !open)} aria-label="Abrir notificações" aria-expanded={notificationOpen} className="relative h-10 w-10 rounded-xl border border-[#e7ebf2] grid place-items-center hover:bg-[#f5f7fb]"><Bell className="h-4 w-4 text-[#60708d]"/>{notificationItems.length > 0 && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#c64b68]"/>}</button>{notificationOpen && <div className="absolute right-0 top-12 z-50 w-80 rounded-2xl border border-[#e7ebf2] bg-white p-3 shadow-xl"><div className="flex items-center justify-between px-2 pb-2"><p className="text-sm font-semibold">Notificações</p><span className="text-[10px] text-[#8390a7]">{notificationItems.length} pendente(s)</span></div>{notificationItems.length === 0 ? <p className="px-2 py-4 text-xs text-[#8390a7]">Você está em dia com as notificações.</p> : <div className="space-y-1">{notificationItems.map((request: any) => <button key={request.id} onClick={() => { setNotificationOpen(false); if (isAdmin) setLocation("/admin/solicitacoes"); }} className="w-full rounded-xl p-2 text-left hover:bg-[#f5f7fb]"><p className="text-xs font-semibold text-[#17243c]">{request.type === "tool" ? "Ferramenta" : request.type === "epi" ? "EPI" : request.type === "maintenance" ? "Manutenção" : request.type === "oncall" ? "Sobreaviso" : "Solicitação"} · {request.status === "pending" ? "Pendente" : "Em análise"}</p><p className="mt-1 line-clamp-2 text-[11px] text-[#8390a7]">{request.reason}</p></button>)}</div>}{isAdmin && <button onClick={() => { setNotificationOpen(false); setLocation("/admin/solicitacoes"); }} className="mt-2 w-full rounded-xl bg-[#10213f] px-3 py-2 text-xs font-semibold text-white">Abrir central</button>}</div>}</div><div className="h-9 w-9 rounded-full bg-[#dfe9ff] text-[#1456d9] grid place-items-center text-xs font-bold">{user.name?.slice(0,2).toUpperCase() || "GO"}</div></div></header>
+
+      {remoteManagerId && (
+        <div className="bg-[#10213f] text-white px-6 py-3 flex items-center justify-between border-b border-white/10 shadow-md">
+          <div className="flex items-center gap-3">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#d9f36a] animate-pulse" />
+            <p className="text-xs md:text-sm font-medium">
+              Você está visualizando remotamente o painel do gestor: <strong className="text-[#d9f36a]">{remoteManagerName || `#${remoteManagerId}`}</strong>
+            </p>
+          </div>
+          <Button
+            size="sm"
+            onClick={() => {
+              sessionStorage.removeItem("remote_manager_id");
+              sessionStorage.removeItem("remote_manager_name");
+              setLocation("/admin/atividade");
+            }}
+            className="rounded-lg bg-white/12 hover:bg-white/20 text-white text-xs"
+          >
+            Sair da visão remota
+          </Button>
+        </div>
+      )}
 
       {active !== "overview" && <ModulePanel active={active} isAdmin={isAdmin} />}
       <div className="mx-auto w-full max-w-[1500px] min-w-0 p-4 sm:p-6 md:p-10"><div className="flex items-end justify-between mb-7"><div><p className="text-sm font-semibold text-[#1456d9] mb-1">PAINEL OPERACIONAL</p><h2 className="text-3xl font-bold tracking-[-.03em]">Acompanhe sua operação</h2><p className="mt-2 text-sm text-[#8390a7]">Tudo o que sua equipe precisa, organizado em um só lugar.</p></div>{isAdmin && <Button onClick={() => setLocation('/admin/usuarios')} className="hidden sm:flex rounded-xl bg-[#d9f36a] hover:bg-[#c6e354] text-[#10213f] gap-2"><Users className="h-4 w-4"/>Gerenciar equipe</Button>}</div>

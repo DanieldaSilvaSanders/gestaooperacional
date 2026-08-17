@@ -151,7 +151,13 @@ export const appRouter = router({
   }),
 
   dashboard: router({
-    overview: protectedProcedure.query(({ ctx }) => getOverview(ctx.user)),
+    overview: protectedProcedure.input(z.object({
+      managerId: z.number().int().positive().optional(),
+    }).optional()).query(({ input, ctx }) => {
+      const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
+      const effectiveUser = targetManagerId ? { ...ctx.user, id: targetManagerId, role: "admin" as const, isPrimary: false } : ctx.user;
+      return getOverview(effectiveUser);
+    }),
   }),
 
   users: router({
@@ -408,6 +414,7 @@ export const appRouter = router({
       pageSize: z.number().int().min(1).max(100).default(20),
       search: z.string().optional(),
       searchId: z.string().optional(),
+      managerId: z.number().int().positive().optional(),
     }).optional()).query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { items: [], total: 0, page: 1, pageSize: 20, hasNextPage: false };
@@ -416,7 +423,8 @@ export const appRouter = router({
       const offset = (page - 1) * pageSize;
       
       const conditions: any[] = [];
-      const scope = resourceScope(ctx.user, tools.managerId, tools.technicianId);
+      const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
+      const scope = targetManagerId ? eq(tools.managerId, targetManagerId) : resourceScope(ctx.user, tools.managerId, tools.technicianId);
       if (scope) conditions.push(scope);
       if (input?.search && input.search.trim() !== "") {
         const term = `%${input.search.trim()}%`;
@@ -602,6 +610,7 @@ export const appRouter = router({
       pageSize: z.number().int().min(1).max(100).default(20),
       search: z.string().optional(),
       searchId: z.string().optional(),
+      managerId: z.number().int().positive().optional(),
     }).optional()).query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { items: [], total: 0, page: 1, pageSize: 20, hasNextPage: false };
@@ -610,7 +619,8 @@ export const appRouter = router({
       const offset = (page - 1) * pageSize;
 
       const conditions: any[] = [];
-      const scope = resourceScope(ctx.user, vehicles.managerId, vehicles.technicianId);
+      const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
+      const scope = targetManagerId ? eq(vehicles.managerId, targetManagerId) : resourceScope(ctx.user, vehicles.managerId, vehicles.technicianId);
       if (scope) conditions.push(scope);
       if (input?.search && input.search.trim() !== "") {
         const term = `%${input.search.trim()}%`;
@@ -1038,6 +1048,7 @@ export const appRouter = router({
       pageSize: z.number().int().min(1).max(100).default(20),
       search: z.string().optional(),
       searchId: z.string().optional(),
+      managerId: z.number().int().positive().optional(),
     }).optional()).query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { items: [], total: 0, page: 1, pageSize: 20, hasNextPage: false };
@@ -1046,7 +1057,8 @@ export const appRouter = router({
       const offset = (page - 1) * pageSize;
 
       const conditions: any[] = [];
-      const scope = resourceScope(ctx.user, epis.managerId, epis.technicianId);
+      const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
+      const scope = targetManagerId ? eq(epis.managerId, targetManagerId) : resourceScope(ctx.user, epis.managerId, epis.technicianId);
       if (scope) conditions.push(scope);
       if (input?.search && input.search.trim() !== "") {
         const term = `%${input.search.trim()}%`;

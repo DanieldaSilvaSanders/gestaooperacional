@@ -37,13 +37,25 @@ function ManagerTeamPanelView({ managerId, managerName }: { managerId: number; m
 
   return (
     <div className="mt-10 rounded-3xl bg-[#f5f7fb] border border-[#e7ebf2] p-6 md:p-8 space-y-8">
-      <div className="flex items-center justify-between border-b border-[#e7ebf2] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#e7ebf2] pb-5 gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1456d9]">Painel operacional remoto</p>
           <h2 className="text-2xl font-bold tracking-tight text-[#17243c] mt-1">Visão do Gestor: {managerName}</h2>
-          <p className="text-xs text-[#8390a7] mt-0.5">Acesso completo à operação, técnicos, credenciais e solicitações da equipe.</p>
+          <p className="text-xs text-[#8390a7] mt-0.5">Navegue por todo o painel, veja ferramentas, veículos, sobreaviso, EPIs e dados da equipe.</p>
         </div>
-        <Badge className="bg-[#10213f] text-white px-3.5 py-1.5 font-semibold">{teamUsers.length} membro(s)</Badge>
+        <div className="flex items-center gap-3">
+          <Badge className="bg-[#10213f] text-white px-3.5 py-1.5 font-semibold">{teamUsers.length} membro(s)</Badge>
+          <Button
+            onClick={() => {
+              sessionStorage.setItem("remote_manager_id", String(managerId));
+              sessionStorage.setItem("remote_manager_name", managerName);
+              setLocation("/");
+            }}
+            className="rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold gap-2 shadow-sm"
+          >
+            Entrar no painel deste gestor <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
