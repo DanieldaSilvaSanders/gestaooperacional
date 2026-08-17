@@ -53,7 +53,7 @@ export default function OnCall() {
   const [selectedTechnicianByDate, setSelectedTechnicianByDate] = useState<Record<string, string>>({});
   const [technicianEdits, setTechnicianEdits] = useState<Record<number, { name: string; phone: string }>>({});
   const [isExportCopied, setIsExportCopied] = useState(false);
-  const [replaceCancelModal, setReplaceCancelModal] = useState<{ requestId: number; day: string; currentTechnicianId?: number } | null>(null);
+  const [replaceCancelModal, setReplaceCancelModal] = useState<{ requestId: number; day: string; currentTechnicianId?: number; scheduleId?: number } | null>(null);
   const [replacementTechnicianId, setReplacementTechnicianId] = useState("");
 
   const technicians = allUsers.filter((u: any) => u.role === "user");
@@ -296,9 +296,8 @@ export default function OnCall() {
                         const originalSchedule = schedules.find((s: any) => s.id === r.onCallId);
                         const targetDay = r.targetDate ? toDateInputValue(r.targetDate) : (originalSchedule ? toDateInputValue(originalSchedule.day) : "");
                         if (!r.swapWithTechnicianId && targetDay) {
-                          // Cancellation request approved -> prompt for replacement technician
-                          statusMut.mutate({ id: r.id, status: "approved", responseNote: "Cancelamento aprovado. Selecione o técnico substituto para este dia." });
-                          setReplaceCancelModal({ requestId: r.id, day: targetDay, currentTechnicianId: originalSchedule?.technicianId });
+                          // Cancellation request approved -> open replacement modal before removing original
+                          setReplaceCancelModal({ requestId: r.id, day: targetDay, currentTechnicianId: originalSchedule?.technicianId, scheduleId: r.onCallId });
                           setReplacementTechnicianId("");
                         } else {
                           statusMut.mutate({ id: r.id, status: "approved", responseNote: r.targetDate ? `Troca aprovada para ${formatDateOnly(r.targetDate)}.` : "Troca de sobreaviso aprovada." });
@@ -522,42 +521,55 @@ export default function OnCall() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-              Cancelamento aprovado com sucesso. Selecione abaixo qual técnico assumirá o sobreaviso no dia {replaceCancelModal?.day ? formatDateOnly(replaceCancelModal.day) : ""}.
+              Para concluir a aprovação do cancelamento do dia {replaceCancelModal?.day ? formatDateOnly(replaceCancelModal.day) : ""}, selecione abaixo o técnico que irá substituir e assumir o plantão.
             </div>
             <div className="space-y-2">
               <Label>Técnico substituto</Label>
               <Select value={replacementTechnicianId} onValueChange={setReplacementTechnicianId}>
                 <SelectTrigger><SelectValue placeholder="Selecione o técnico substituto" /></SelectTrigger>
                 <SelectContent>
-                  {technicians.filter((t: any) => t.id !== replaceCancelModal?.currentTechnicianId).map((t: any) => (
-                    <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>
-                  ))}
+                  {technicians.filter((t: any) => t.id !== replaceCancelModal?.currentTechnicianId).map((t: any) => {
+                    const techUser = allUsers.find((u: any) => u.id === t.id) as any;
+                    const contactInfo = techUser?.phone ? ` (Tel: ${techUser.phone})` : (techUser?.email ? ` (${techUser.email})` : "");
+                    return (
+                      <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}{contactInfo}</SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReplaceCancelModal(null)}>Pular / Deixar sem plantão</Button>
+            <Button variant="outline" onClick={() => setReplaceCancelModal(null)}>Cancelar</Button>
             <Button
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
               disabled={!replacementTechnicianId || createDayMut.isPending}
               onClick={() => {
                 if (replaceCancelModal && replacementTechnicianId) {
+                  // 1. Approve request
+                  statusMut.mutate({ id: replaceCancelModal.requestId, status: "approved", responseNote: `Cancelamento aprovado e substituído pelo técnico ${techMap[Number(replacementTechnicianId)] || "substituto"}.` });
+                  // 2. Remove original schedule if needed or update it
+                  if (replaceCancelModal.scheduleId) {
+                    deleteMut.mutate({ id: replaceCancelModal.scheduleId });
+                  }
+                  // 3. Create new schedule for replacement
                   createDayMut.mutate({
                     technicianId: Number(replacementTechnicianId),
                     day: replaceCancelModal.day,
                     shift: "Sobreaviso",
-                    notes: "Designado após aprovação de cancelamento de plantão."
+                    notes: "Designado como substituto após aprovação de cancelamento."
                   }, {
                     onSuccess: () => {
-                      toast.success("Técnico substituto escalado com sucesso!");
+                      const repUser = allUsers.find((u: any) => u.id === Number(replacementTechnicianId)) as any;
+                      const contactStr = repUser?.phone ? ` WhatsApp/Tel: ${repUser.phone}` : (repUser?.email ? ` E-mail: ${repUser.email}` : "");
+                      toast.success(`Técnico substituto escalado com sucesso!${contactStr}`);
                       setReplaceCancelModal(null);
                     }
                   });
                 }
               }}
             >
-              {createDayMut.isPending ? "Salvando..." : "Confirmar substituto"}
+              {createDayMut.isPending ? "Salvando..." : "Confirmar substituto e concluir"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -725,3 +725,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] O técnico agora pode selecionar explicitamente na listagem de seus plantões qual dia deseja cancelar no modal de solicitação.
 - [x] Ao aprovar o cancelamento, o gestor escolhe imediatamente o técnico substituto, escalando-o para a data correspondente.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Refinamento do Fluxo de Aprovação de Cancelamento e Substituição (17/08/2026)
+- [x] O técnico solicita o cancelamento especificando o dia desejado.
+- [x] O gestor clica em "Aprovado", abrindo obrigatoriamente a guia flutuante para selecionar o substituto.
+- [x] Somente após a confirmação do substituto o sistema aprova a requisição, remove o técnico original da agenda do dia e insere o novo substituto, exibindo toast com o contato (WhatsApp/Telefone/E-mail) do novo técnico.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
