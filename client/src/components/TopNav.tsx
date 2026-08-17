@@ -1,5 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Activity, LayoutDashboard, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Users, ClipboardList, Menu, X, LogOut } from "lucide-react";
+import { Activity, LayoutDashboard, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Users, ClipboardList, Menu, X, LogOut, Settings } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { AppLogo } from "@/components/AppLogo";
@@ -10,6 +10,7 @@ export function TopNav() {
   const isAdmin = user?.role === "admin";
   const isPrimaryManager = isAdmin && user?.isPrimary === true;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
 
   const navItems = [
     { label: "Visão Geral", path: "/", icon: LayoutDashboard },
@@ -29,9 +30,12 @@ export function TopNav() {
     <header className="bg-[#10213f] text-white border-b border-[#1c325b] sticky top-0 z-50 shadow-md">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-[68px] flex items-center justify-between">
         {/* Brand / Logo */}
-<div className="flex min-w-0 items-center gap-3 cursor-pointer" onClick={() => setLocation("/")}> 
+        <div className="flex min-w-0 items-center gap-3 cursor-pointer shrink-0" onClick={() => setLocation("/")}>
           <AppLogo className="h-10 w-10 shrink-0" />
-          <span className="truncate font-bold tracking-wide text-base leading-none">Gestão Operacional</span>
+          <div className="flex flex-col leading-tight">
+            <span className="font-bold tracking-tight text-sm text-white">Gestão</span>
+            <span className="font-bold tracking-tight text-sm text-white">Operacional</span>
+          </div>
         </div>
 
         {/* Desktop Navigation Tabs */}
@@ -57,26 +61,47 @@ export function TopNav() {
         </nav>
 
         {/* User Profile & Logout / Mobile Toggle */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 relative">
           {user && (
-            <div className="hidden sm:flex items-center gap-2 bg-[#1c325b] px-3 py-1.5 rounded-xl border border-[#2a457a]">
-              <div className="h-7 w-7 rounded-lg bg-[#1456d9] text-white grid place-items-center text-xs font-bold">
-                {(user.name || user.email || "U").charAt(0).toUpperCase()}
-              </div>
-              <div className="text-left">
-                <p className="text-xs font-semibold leading-tight">{user.name || "Usuário"}</p>
-                <p className="text-[10px] text-[#8390a7] capitalize">{user.role}</p>
-              </div>
+            <div className="relative">
+              <button
+                onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                className="hidden sm:flex items-center gap-2 bg-[#1c325b] hover:bg-[#2a457a] px-3 py-1.5 rounded-xl border border-[#2a457a] transition text-left cursor-pointer"
+              >
+                <div className="h-7 w-7 rounded-lg bg-[#1456d9] text-white grid place-items-center text-xs font-bold">
+                  {(user.name || user.email || "U").charAt(0).toUpperCase()}
+                </div>
+                <div className="text-left">
+                  <p className="text-xs font-semibold leading-tight">{user.name || "Usuário"}</p>
+                  <p className="text-[10px] text-[#8390a7] capitalize">{user.role === "admin" ? "Admin" : "Técnico"}</p>
+                </div>
+              </button>
+
+              {/* Profile Dropdown Menu */}
+              {profileDropdownOpen && (
+                <div className="absolute right-0 top-12 z-50 w-56 rounded-2xl border border-[#2a457a] bg-[#10213f] p-2 shadow-2xl space-y-1">
+                  <div className="px-3 py-2 border-b border-white/10 mb-1">
+                    <p className="text-xs font-semibold text-white">{user.name || "Usuário"}</p>
+                    <p className="text-[10px] text-white/50">{user.email || user.role}</p>
+                  </div>
+                  {isAdmin && (
+                    <button
+                      onClick={() => { setProfileDropdownOpen(false); setLocation("/admin/configuracoes"); }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-white/80 hover:bg-white/10 transition text-left"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-[#d9f36a]" /> Configurações
+                    </button>
+                  )}
+                  <button
+                    onClick={() => { setProfileDropdownOpen(false); logout(); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-400 hover:bg-red-500/10 transition text-left"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> Sair do sistema
+                  </button>
+                </div>
+              )}
             </div>
           )}
-
-          <button
-            onClick={() => logout()}
-            className="hidden sm:flex items-center gap-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 px-3 py-1.5 rounded-xl text-xs font-semibold transition border border-red-500/20"
-            title="Sair do sistema"
-          >
-            <LogOut className="h-3.5 w-3.5" /> Sair
-          </button>
 
           {/* Mobile Menu Button */}
           <button

@@ -677,3 +677,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Ocultar e bloquear campos de login e senha para gestores secundários na edição de usuários.
 - [x] Criar fluxo para que gestores secundários solicitem alterações de credenciais ou suporte ao gestor principal.
 - [x] Atualizar testes automatizados, verificar TypeScript, build e checkpoint final.
+
+## Navegação Superior Horizontal e Menu de Perfil Expansível
+- [ ] Integrar todos os links de navegação na barra superior horizontal sem menu lateral.
+- [ ] Exibir o nome "Gestão Operacional" em duas linhas ("Gestão" em cima e "Operacional" em baixo) sem cortes.
+- [ ] Criar menu expansível ao clicar em "Daniel" no cabeçalho, exibindo opções de configurações e saída.
+- [ ] Validar testes automatizados, build e checkpoint final.
