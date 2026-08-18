@@ -315,9 +315,58 @@ export const appRouter = router({
         throw new TRPCError({ code: "BAD_REQUEST", message: "O gestor atual não pode remover a própria conta." });
       }
       const targetScope = teamScope(ctx.user, users.managerId);
-      const result = await db.update(users).set({ active: false }).where(targetScope ? and(eq(users.id, input.id), targetScope) : eq(users.id, input.id));
+      const userRecord = (await db.select().from(users).where(targetScope ? and(eq(users.id, input.id), targetScope) : eq(users.id, input.id)).limit(1))[0];
+      if (!userRecord) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado." });
+
+      const result = await db.update(users).set({ active: false }).where(eq(users.id, input.id));
       if (!result[0].affectedRows) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado." });
-      await db.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "user", itemId: input.id, technicianId: null, action: "Usuário removido" });
+
+      const techName = userRecord.name || `Técnico #${input.id}`;
+      const returnNote = `Disponível. Retornou do estoque do técnico ${techName} (conta excluída).`;
+
+      // 1. Return tools assigned to this technician
+      const assignedTools = await db.select({ id: tools.id }).from(tools).where(eq(tools.technicianId, input.id));
+      for (const t of assignedTools) {
+        await db.update(tools).set({ technicianId: null, condition: "Disponível", publicNote: returnNote }).where(eq(tools.id, t.id));
+        await db.insert(itemLogs).values({
+          managerId: managerTenantId(ctx.user),
+          itemType: "tool",
+          itemId: t.id,
+          technicianId: input.id,
+          action: "Retorno por conta excluída",
+          note: returnNote,
+        });
+      }
+
+      // 2. Return EPIs assigned to this technician
+      const assignedEpis = await db.select({ id: epis.id }).from(epis).where(eq(epis.technicianId, input.id));
+      for (const e of assignedEpis) {
+        await db.update(epis).set({ technicianId: null, status: "Disponível" }).where(eq(epis.id, e.id));
+        await db.insert(itemLogs).values({
+          managerId: managerTenantId(ctx.user),
+          itemType: "epi",
+          itemId: e.id,
+          technicianId: input.id,
+          action: "Retorno por conta excluída",
+          note: returnNote,
+        });
+      }
+
+      // 3. Return vehicles assigned to this technician
+      const assignedVehicles = await db.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.technicianId, input.id));
+      for (const v of assignedVehicles) {
+        await db.update(vehicles).set({ technicianId: null, notes: returnNote }).where(eq(vehicles.id, v.id));
+        await db.insert(itemLogs).values({
+          managerId: managerTenantId(ctx.user),
+          itemType: "vehicle",
+          itemId: v.id,
+          technicianId: input.id,
+          action: "Retorno por conta excluída",
+          note: returnNote,
+        });
+      }
+
+      await db.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "user", itemId: input.id, technicianId: null, action: "Usuário removido e itens devolvidos", note: `Itens de ${techName} retornaram ao estoque.` });
       return { success: true as const };
     }),
     activity: protectedProcedure.input(z.object({
