@@ -28,7 +28,19 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 
   if (!isUnauthorized) return;
 
-  startLogin();
+  try {
+    sessionStorage.removeItem("manus-cookie");
+    localStorage.removeItem("gestorSession");
+    localStorage.removeItem("gestorToken");
+    localStorage.removeItem("gestorEmail");
+    localStorage.removeItem("techSession");
+    localStorage.removeItem("techToken");
+    localStorage.removeItem("techUser");
+  } catch {}
+
+  if (window.location.pathname !== "/") {
+    window.location.href = "/";
+  }
 };
 
 queryClient.getQueryCache().subscribe(event => {

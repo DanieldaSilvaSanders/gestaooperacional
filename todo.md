@@ -756,3 +756,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] O gancho de autenticação `useAuth.ts` foi atualizado para limpar completamente todos os tokens de sessão (`techSession`, `techToken`, `techUser`, `gestorSession`, `manus-cookie`) e redirecionar imediatamente para a rota raiz (`/`), evitando telas de login genéricas da plataforma OAuth.
 - [x] A tela inicial (`Home.tsx`) exibe corretamente a escolha entre **Acesso do Técnico** e **Acesso do Gestor**.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Correção Definitiva de Redirecionamento de Sessão Expirada/Inativa (18/08/2026)
+- [x] O manipulador global de erros de API em `main.tsx` (`redirectToLoginIfUnauthorized`) foi corrigido para limpar o armazenamento de sessão e redirecionar o usuário diretamente para a raiz (`/`), em vez de invocar `startLogin()`.
+- [x] Com isso, técnicos desativados ou com sessões expiradas retornam imediatamente para a tela inicial corporativa do Gestão Operacional contendo as opções **Acesso do Técnico** e **Acesso do Gestor**, eliminando o redirecionamento para a tela de contas da plataforma OAuth.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
