@@ -741,3 +741,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] O backend (`tools.list` e `epis.list`) foi enriquecido para recuperar o último técnico vinculado a partir dos registros de movimentação (`itemLogs`).
 - [x] As páginas de Ferramentas (`Tools.tsx`) e EPIs (`EPIs.tsx`) agora exibem nos cards de manutenção a informação clara de qual técnico o item pertencia ("Técnico anterior: Nome"), mantendo as opções de devolver ao técnico, retornar ao disponível ou mover para descarte.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Desconexão Automática ao Desativar Login (18/08/2026)
+- [x] O middleware de autenticação no servidor (`sdk.ts`) foi atualizado para verificar se `user.active === false`, rejeitando sessões inativas com erro de acesso negado.
+- [x] O hook de cliente (`useAuth.ts`) agora monitora falhas de autenticação, limpando o armazenamento local de sessão e redirecionando automaticamente para a página inicial caso o usuário seja desativado.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.

@@ -70,6 +70,21 @@ export function useAuth(options?: UseAuthOptions) {
   ]);
 
   useEffect(() => {
+    if (meQuery.error) {
+      // Se a conta foi desativada ou a sessão expirou, limpa e redireciona
+      try {
+        sessionStorage.removeItem("manus-cookie");
+        localStorage.removeItem("gestorSession");
+        localStorage.removeItem("gestorToken");
+        localStorage.removeItem("gestorEmail");
+      } catch {}
+      if (typeof window !== "undefined" && window.location.pathname !== "/") {
+        window.location.href = "/";
+      }
+    }
+  }, [meQuery.error]);
+
+  useEffect(() => {
     if (!redirectOnUnauthenticated) return;
     if (meQuery.isLoading || logoutMutation.isPending) return;
     if (state.user) return;
