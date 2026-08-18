@@ -327,7 +327,7 @@ export const appRouter = router({
       // 1. Return tools assigned to this technician
       const assignedTools = await db.select({ id: tools.id }).from(tools).where(eq(tools.technicianId, input.id));
       for (const t of assignedTools) {
-        await db.update(tools).set({ technicianId: null, condition: "Disponível", publicNote: returnNote }).where(eq(tools.id, t.id));
+        await db.update(tools).set({ technicianId: null, status: "Disponível", condition: "Disponível", notes: returnNote }).where(eq(tools.id, t.id));
         await db.insert(itemLogs).values({
           managerId: managerTenantId(ctx.user),
           itemType: "tool",

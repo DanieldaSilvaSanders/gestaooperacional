@@ -761,3 +761,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] O manipulador global de erros de API em `main.tsx` (`redirectToLoginIfUnauthorized`) foi corrigido para limpar o armazenamento de sessão e redirecionar o usuário diretamente para a raiz (`/`), em vez de invocar `startLogin()`.
 - [x] Com isso, técnicos desativados ou com sessões expiradas retornam imediatamente para a tela inicial corporativa do Gestão Operacional contendo as opções **Acesso do Técnico** e **Acesso do Gestor**, eliminando o redirecionamento para a tela de contas da plataforma OAuth.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Correção do Erro de Exclusão de Usuário (18/08/2026)
+- [x] O erro de consulta na exclusão de contas foi resolvido substituindo o campo inexistente `publicNote` pelo campo válido `notes` na tabela `tools`.
+- [x] Agora, ao excluir um usuário, todas as ferramentas, EPIs e veículos vinculados retornam com sucesso ao estoque do gestor como disponíveis, gravando a observação correta e o registro de auditoria.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
