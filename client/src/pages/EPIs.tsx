@@ -213,7 +213,12 @@ export default function EPIs() {
                 <CardContent className="p-4 space-y-3">
                   {maintenanceEpis.map((epi: any) => (
                     <div key={epi.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
-                      <div><p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
+                      <div>
+                        <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p>
+                        <p className="text-xs text-[#60708d]">
+                          {epi.lastTechnicianName ? `Técnico anterior: ${epi.lastTechnicianName}` : "Sem técnico vinculado"}
+                        </p>
+                      </div>
                       <div className="flex flex-wrap items-center gap-2">
                         {renderReturnToTechnician(epi)}
                         <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Disponível" })}>Retornar ao disponível</Button>

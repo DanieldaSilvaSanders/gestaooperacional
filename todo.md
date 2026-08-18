@@ -736,3 +736,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] O gerador de imagem da tabela de sobreaviso (`onCallImageExport.ts`) foi otimizado para ajustar margens, espaçamentos e evitar sobreposição ou corte de textos em dispositivos móveis e desktop.
 - [x] Os botões de ação nas solicitações pendentes foram organizados em coluna vertical, colocando "Cancelar solicitação" logo abaixo de "Editar", conforme a referência visual.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Exibição do Técnico Anterior na Manutenção (18/08/2026)
+- [x] O backend (`tools.list` e `epis.list`) foi enriquecido para recuperar o último técnico vinculado a partir dos registros de movimentação (`itemLogs`).
+- [x] As páginas de Ferramentas (`Tools.tsx`) e EPIs (`EPIs.tsx`) agora exibem nos cards de manutenção a informação clara de qual técnico o item pertencia ("Técnico anterior: Nome"), mantendo as opções de devolver ao técnico, retornar ao disponível ou mover para descarte.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.

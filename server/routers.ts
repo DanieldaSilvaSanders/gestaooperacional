@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, desc, eq, or, like, gte, lte, lt, sql } from "drizzle-orm";
+import { and, desc, eq, or, like, gte, lte, lt, sql, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { nanoid } from "nanoid";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -449,7 +449,33 @@ export const appRouter = router({
         ? await baseQuery.where(whereClause).orderBy(desc(tools.createdAt)).limit(pageSize).offset(offset)
         : await baseQuery.orderBy(desc(tools.createdAt)).limit(pageSize).offset(offset);
 
-      const items = rows.map(r => ({ ...r, privateNote: ctx.user.role === "admin" ? (r.privateNote ?? "Nota") : null }));
+      // Fetch last technician name from itemLogs for each tool
+      const toolIds = rows.map(r => r.id);
+      const lastTechMap = new Map<number, { id: number; name: string }>();
+      if (toolIds.length > 0) {
+        const logs = await db.select({
+          itemId: itemLogs.itemId,
+          techId: itemLogs.technicianId,
+          techName: users.name,
+        })
+        .from(itemLogs)
+        .leftJoin(users, eq(itemLogs.technicianId, users.id))
+        .where(and(eq(itemLogs.itemType, "tool"), inArray(itemLogs.itemId, toolIds)))
+        .orderBy(desc(itemLogs.createdAt));
+
+        for (const l of logs) {
+          if (l.itemId && l.techId && l.techName && !lastTechMap.has(l.itemId)) {
+            lastTechMap.set(l.itemId, { id: l.techId, name: l.techName });
+          }
+        }
+      }
+
+      const items = rows.map(r => ({
+        ...r,
+        privateNote: ctx.user.role === "admin" ? (r.privateNote ?? "Nota") : null,
+        lastTechnicianName: lastTechMap.get(r.id)?.name || null,
+        lastTechnicianId: lastTechMap.get(r.id)?.id || null,
+      }));
       return {
         items,
         total,
@@ -1104,9 +1130,35 @@ export const appRouter = router({
       const total = Number(countRes[0]?.count || 0);
 
       const baseQuery = db.select().from(epis);
-      const items = whereClause
+      const itemsRaw = whereClause
         ? await baseQuery.where(whereClause).orderBy(desc(epis.createdAt)).limit(pageSize).offset(offset)
         : await baseQuery.orderBy(desc(epis.createdAt)).limit(pageSize).offset(offset);
+
+      const epiIds = itemsRaw.map(r => r.id);
+      const lastTechMapEpi = new Map<number, { id: number; name: string }>();
+      if (epiIds.length > 0) {
+        const logsEpi = await db.select({
+          itemId: itemLogs.itemId,
+          techId: itemLogs.technicianId,
+          techName: users.name,
+        })
+        .from(itemLogs)
+        .leftJoin(users, eq(itemLogs.technicianId, users.id))
+        .where(and(eq(itemLogs.itemType, "epi"), inArray(itemLogs.itemId, epiIds)))
+        .orderBy(desc(itemLogs.createdAt));
+
+        for (const l of logsEpi) {
+          if (l.itemId && l.techId && l.techName && !lastTechMapEpi.has(l.itemId)) {
+            lastTechMapEpi.set(l.itemId, { id: l.techId, name: l.techName });
+          }
+        }
+      }
+
+      const items = itemsRaw.map(r => ({
+        ...r,
+        lastTechnicianName: lastTechMapEpi.get(r.id)?.name || null,
+        lastTechnicianId: lastTechMapEpi.get(r.id)?.id || null,
+      }));
 
       return {
         items,
