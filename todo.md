@@ -751,3 +751,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] O procedimento de exclusão de usuários no backend (`users.delete`) foi atualizado para localizar todas as ferramentas, EPIs e veículos vinculados ao técnico excluído.
 - [x] Os itens retornam automaticamente ao estoque do gestor como disponíveis (`technicianId: null`), com a observação formatada exatamente como solicitada: `"Disponível. Retornou do estoque do técnico [Nome] (conta excluída)."` e registro em `itemLogs`.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Correção de Redirecionamento de Técnico Desativado (18/08/2026)
+- [x] O gancho de autenticação `useAuth.ts` foi atualizado para limpar completamente todos os tokens de sessão (`techSession`, `techToken`, `techUser`, `gestorSession`, `manus-cookie`) e redirecionar imediatamente para a rota raiz (`/`), evitando telas de login genéricas da plataforma OAuth.
+- [x] A tela inicial (`Home.tsx`) exibe corretamente a escolha entre **Acesso do Técnico** e **Acesso do Gestor**.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.

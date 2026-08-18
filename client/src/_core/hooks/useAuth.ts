@@ -77,6 +77,9 @@ export function useAuth(options?: UseAuthOptions) {
         localStorage.removeItem("gestorSession");
         localStorage.removeItem("gestorToken");
         localStorage.removeItem("gestorEmail");
+        localStorage.removeItem("techSession");
+        localStorage.removeItem("techToken");
+        localStorage.removeItem("techUser");
       } catch {}
       if (typeof window !== "undefined" && window.location.pathname !== "/") {
         window.location.href = "/";
