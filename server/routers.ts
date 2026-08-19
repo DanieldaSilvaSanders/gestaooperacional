@@ -341,7 +341,7 @@ export const appRouter = router({
       // 2. Return EPIs assigned to this technician
       const assignedEpis = await db.select({ id: epis.id }).from(epis).where(eq(epis.technicianId, input.id));
       for (const e of assignedEpis) {
-        await db.update(epis).set({ technicianId: null, status: "Disponível" }).where(eq(epis.id, e.id));
+        await db.update(epis).set({ technicianId: null, status: "Disponível", note: returnNote }).where(eq(epis.id, e.id));
         await db.insert(itemLogs).values({
           managerId: managerTenantId(ctx.user),
           itemType: "epi",

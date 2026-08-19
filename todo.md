@@ -766,3 +766,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] O erro de consulta na exclusão de contas foi resolvido substituindo o campo inexistente `publicNote` pelo campo válido `notes` na tabela `tools`.
 - [x] Agora, ao excluir um usuário, todas as ferramentas, EPIs e veículos vinculados retornam com sucesso ao estoque do gestor como disponíveis, gravando a observação correta e o registro de auditoria.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Correção Definitiva da Exclusão de Usuários e Retorno de EPIs (19/08/2026)
+- [x] O campo `note` foi corrigido na tabela `epis` dentro da rotina de exclusão de usuários, eliminando qualquer falha de consulta SQL.
+- [x] Agora, a exclusão de um técnico desvincula e retorna perfeitamente todas as ferramentas, EPIs e veículos para o estoque do gestor como disponíveis, registrando a nota de retorno e o log de auditoria.
+- [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
