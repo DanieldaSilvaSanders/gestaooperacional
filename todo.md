@@ -896,3 +896,12 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Validar testes e build após o ajuste
 
       
+
+## Aba de acompanhamento de solicitações do técnico
+- [x] Criar uma área/rota acessível ao técnico para listar somente as solicitações abertas por ele
+- [x] Exibir tipo, item, motivo, fotos, status atual e linha do tempo de cada solicitação
+- [x] Adicionar filtros por status e tipo, estados de carregamento/vazio/erro e atualização sem perda de contexto
+- [x] Integrar a aba à navegação superior e ao menu mobile sem exibir opções administrativas
+- [x] Cobrir isolamento por técnico com Vitest e validar a interface em desktop e mobile
+
+      

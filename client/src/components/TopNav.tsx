@@ -16,6 +16,7 @@ export function TopNav() {
 
   const navItems = [
     { label: "Visão Geral", path: "/", icon: LayoutDashboard },
+    ...(user?.role === "user" ? [{ label: "Minhas solicitações", path: "/minhas-solicitacoes", icon: ClipboardList }] : []),
     { label: "Ferramentas", path: "/ferramentas", icon: Wrench },
     { label: "Veículos", path: "/veiculos", icon: CarFront },
     { label: "Sobreaviso", path: "/sobreaviso", icon: CalendarDays },

@@ -61,6 +61,27 @@ describe("requests workflow", () => {
     expect(result.items).toEqual([{ id: 3, type: "epi", status: "pending" }]);
   });
 
+  it("lista as solicitações do técnico autenticado para a nova área de acompanhamento", async () => {
+    const offset = vi.fn(async () => [{ id: 7, type: "tool", status: "review", technicianId: user.id }]);
+    const limit = vi.fn(() => ({ offset }));
+    const orderBy = vi.fn(() => ({ limit }));
+    const where = vi.fn(() => ({ orderBy, limit }));
+    const leftJoinObj: any = {};
+    leftJoinObj.leftJoin = vi.fn(() => leftJoinObj);
+    leftJoinObj.orderBy = orderBy;
+    leftJoinObj.where = where;
+    leftJoinObj.limit = limit;
+    const leftJoin = vi.fn(() => leftJoinObj);
+    const from = vi.fn(() => ({ leftJoin, where }));
+    mocks.getDb.mockResolvedValue({ select: vi.fn(() => ({ from })) });
+
+    const caller = appRouter.createCaller(ctx(user));
+    const result = await caller.requests.list({ status: "all", type: "all", page: 1, pageSize: 50 });
+
+    expect(result.items).toEqual([{ id: 7, type: "tool", status: "review", technicianId: user.id }]);
+    expect(where).toHaveBeenCalled();
+  });
+
   it("updates a request and persists the manager response", async () => {
     const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
     const limit = vi.fn(async () => [{ id: 3, type: "epi", maintenanceId: null }]);
