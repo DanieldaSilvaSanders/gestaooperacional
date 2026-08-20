@@ -869,3 +869,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Corrigir a busca por texto no backend (`requests.list` em `routers.ts`) para abranger nome do técnico, EPIs, ferramentas e veículos, além de motivo e resposta
 - [x] Adicionar o filtro de tipo "Ferramenta" (`tool`) na interface de solicitações (`AdminRequests.tsx`)
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Correção do Filtro por Técnico nas Solicitações
+- [x] Corrigir no backend (`requests.list` em `routers.ts`) para que o parâmetro `technicianId` atue em conjunto com o escopo do gestor, permitindo filtrar corretamente as solicitações por qualquer técnico selecionado no menu suspenso
+- [x] Executar testes automatizados Vitest e build de produção com sucesso

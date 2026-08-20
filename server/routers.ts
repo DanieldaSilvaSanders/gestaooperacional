@@ -1395,7 +1395,8 @@ export const appRouter = router({
       const requestScope = resourceScope(ctx.user, requests.managerId, requests.technicianId);
       if (requestScope) {
         conditions.push(requestScope);
-      } else if (input?.technicianId) {
+      }
+      if (input?.technicianId) {
         conditions.push(eq(requests.technicianId, input.technicianId));
       }
 
@@ -1483,7 +1484,8 @@ export const appRouter = router({
       const baseConditionsNoStatus: any[] = [];
       if (requestScope) {
         baseConditionsNoStatus.push(requestScope);
-      } else if (input?.technicianId) {
+      }
+      if (input?.technicianId) {
         baseConditionsNoStatus.push(eq(requests.technicianId, input.technicianId));
       }
       if (input?.type && input.type !== "all") {
