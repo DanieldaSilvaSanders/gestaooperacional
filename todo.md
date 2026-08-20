@@ -803,3 +803,5 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Exibição do CA ao Lado do ID nos EPIs
 - [x] Atualizar o cabeçalho dos cards de EPI em EPIs.tsx para exibir o CA ao lado do ID visual (ex: ID: #0 · CA: 12.345)
 - [x] Validar testes automatizados Vitest e build de produção com sucesso
+
+- [x] Exigir foto obrigatória para solicitações de troca de EPI e ferramenta

@@ -44,7 +44,8 @@ export default function Tools() {
   const addObsMut = trpc.tools.addObservation.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setObsId(null); toast.success("Observação adicionada"); } });
   const setStockStateMut = trpc.tools.setStockState.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Estado do estoque atualizado"); }, onError: (err) => toast.error(err.message) });
   const returnToolMut = trpc.tools.returnToTechnician.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Ferramenta devolvida ao técnico"); }, onError: (err) => toast.error(err.message) });
-  const requestSwapMut = trpc.tools.requestSwap.useMutation({ onSuccess: () => { toast.success("Solicitação enviada ao gestor"); setRequestTool(null); setRequestReason(""); }, onError: (err) => toast.error(err.message) });
+  const requestSwapMut = trpc.tools.requestSwap.useMutation({ onSuccess: () => { toast.success("Solicitação enviada ao gestor"); setRequestTool(null); setRequestReason(""); setRequestPhotoUrl(""); }, onError: (err) => toast.error(err.message) });
+  const uploadPhotoMutation = trpc.photos.upload.useMutation({ onError: (err) => toast.error(err.message) });
 
   const [showCreate, setShowCreate] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
@@ -54,6 +55,7 @@ export default function Tools() {
   const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
   const [requestTool, setRequestTool] = useState<any>(null);
   const [requestReason, setRequestReason] = useState("");
+  const [requestPhotoUrl, setRequestPhotoUrl] = useState("");
   const [selectedToolTechnicians, setSelectedToolTechnicians] = useState<Record<number, string>>({});
 
   const activeTechnicians = usersList.filter((u: any) => u.role === "user" && u.active !== false);
@@ -292,12 +294,55 @@ export default function Tools() {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={requestTool !== null} onOpenChange={(open) => { if (!open) { setRequestTool(null); setRequestReason(""); } }}>
+        <Dialog open={requestTool !== null} onOpenChange={(open) => { if (!open) { setRequestTool(null); setRequestReason(""); setRequestPhotoUrl(""); } }}>
           <DialogContent className="sm:max-w-md rounded-2xl">
             <DialogHeader><DialogTitle>Solicitar troca / descarte</DialogTitle></DialogHeader>
             <p className="text-sm text-[#60708d]">Ferramenta #{requestTool?.id} — {requestTool?.name}</p>
-            <Textarea value={requestReason} onChange={(e) => setRequestReason(e.target.value)} placeholder="Descreva o problema ou motivo da solicitação..." rows={4} />
-            <Button disabled={!requestReason.trim() || requestSwapMut.isPending} onClick={() => requestTool && requestSwapMut.mutate({ toolId: requestTool.id, reason: requestReason.trim() })} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white">{requestSwapMut.isPending ? "Enviando..." : "Enviar solicitação"}</Button>
+            <div className="space-y-4 mt-2">
+              <div>
+                <Label>Motivo da solicitação</Label>
+                <Textarea className="mt-1" value={requestReason} onChange={e => setRequestReason(e.target.value)} placeholder="Descreva o problema ou motivo da solicitação..." rows={3} />
+              </div>
+              <div>
+                <Label className="flex items-center justify-between">
+                  <span>Foto obrigatória do item <span className="text-red-500">*</span></span>
+                  {requestPhotoUrl && <span className="text-xs text-emerald-600 font-medium">Foto anexada ✓</span>}
+                </Label>
+                <div className="mt-1">
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = async () => {
+                        const base64 = reader.result as string;
+                        try {
+                          const base64Data = base64.includes(",") ? base64.split(",")[1] : base64;
+                          const res = await uploadPhotoMutation.mutateAsync({ entityType: "maintenance", entityId: requestTool.id, fileName: file.name, mimeType: file.type || "image/jpeg", base64: base64Data, caption: "Foto para solicitação de troca" });
+                          if (res?.url) {
+                            setRequestPhotoUrl(res.url);
+                            toast.success("Foto anexada com sucesso!");
+                          }
+                        } catch (err: any) {
+                          toast.error(err.message || "Erro ao enviar foto");
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </div>
+                {requestPhotoUrl && (
+                  <div className="mt-2 relative w-20 h-20 rounded-lg overflow-hidden border border-[#dfe6f2]">
+                    <img src={requestPhotoUrl} alt="Foto da troca" className="w-full h-full object-cover" />
+                  </div>
+                )}
+              </div>
+              <Button disabled={!requestReason.trim() || !requestPhotoUrl || requestSwapMut.isPending} onClick={() => requestTool && requestSwapMut.mutate({ toolId: requestTool.id, reason: `${requestReason.trim()}${requestPhotoUrl ? ` [Foto: ${requestPhotoUrl}]` : ""}` })} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white font-semibold">
+                {requestSwapMut.isPending ? "Enviando..." : "Enviar solicitação"}
+              </Button>
+            </div>
           </DialogContent>
         </Dialog>
 

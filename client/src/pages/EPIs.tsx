@@ -52,6 +52,7 @@ export default function EPIs() {
   const [obsEpi, setObsEpi] = useState<any>(null);
   const [obsText, setObsText] = useState("");
   const [swapReason, setSwapReason] = useState("");
+  const [swapPhotoUrl, setSwapPhotoUrl] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [photoEpiId, setPhotoEpiId] = useState<number | null>(null);
   const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
@@ -179,6 +180,7 @@ export default function EPIs() {
       toast.success("Solicitação enviada ao gestor com sucesso");
       setShowSwapDialog(false);
       setSwapReason("");
+      setSwapPhotoUrl("");
       setSelectedEpi(null);
       refetchEpis();
     },
@@ -458,7 +460,43 @@ export default function EPIs() {
                 <Label>Motivo da solicitação</Label>
                 <Textarea className="mt-1" value={swapReason} onChange={e => setSwapReason(e.target.value)} placeholder="Descreva o motivo (ex: danificado, vencido, rasgado...)" rows={3} />
               </div>
-              <Button onClick={() => selectedEpi && requestSwapMutation.mutate({ epiId: selectedEpi.id, reason: swapReason })} disabled={!swapReason.trim() || requestSwapMutation.isPending} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white font-semibold">
+              <div>
+                <Label className="flex items-center justify-between">
+                  <span>Foto obrigatória do item <span className="text-red-500">*</span></span>
+                  {swapPhotoUrl && <span className="text-xs text-emerald-600 font-medium">Foto anexada ✓</span>}
+                </Label>
+                <div className="mt-1 flex items-center gap-3">
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = async () => {
+                        const base64 = reader.result as string;
+                        try {
+                          const base64Data = base64.includes(",") ? base64.split(",")[1] : base64;
+                          const res = await uploadPhotoMutation.mutateAsync({ entityType: "epi", entityId: selectedEpi.id, fileName: file.name, mimeType: file.type || "image/jpeg", base64: base64Data, caption: "Foto para solicitação de troca" });
+                          if (res?.url) {
+                            setSwapPhotoUrl(res.url);
+                            toast.success("Foto anexada com sucesso!");
+                          }
+                        } catch (err: any) {
+                          toast.error(err.message || "Erro ao enviar foto");
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </div>
+                {swapPhotoUrl && (
+                  <div className="mt-2 relative w-20 h-20 rounded-lg overflow-hidden border border-[#dfe6f2]">
+                    <img src={swapPhotoUrl} alt="Foto da troca" className="w-full h-full object-cover" />
+                  </div>
+                )}
+              </div>
+              <Button onClick={() => selectedEpi && requestSwapMutation.mutate({ epiId: selectedEpi.id, reason: `${swapReason}${swapPhotoUrl ? ` [Foto: ${swapPhotoUrl}]` : ""}` })} disabled={!swapReason.trim() || !swapPhotoUrl || requestSwapMutation.isPending} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white font-semibold">
                 {requestSwapMutation.isPending ? "Enviando..." : "Enviar solicitação"}
               </Button>
             </div>
