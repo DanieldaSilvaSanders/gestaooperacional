@@ -608,19 +608,34 @@ function EpiPhotos({
             {photos.map((photo: any) => {
               const fileName = photo.url ? photo.url.split("/").pop() || "foto_enviada.png" : "foto_enviada.png";
               return (
-                <div key={photo.id} className="flex items-center justify-between p-2.5 rounded-xl border border-[#e7ebf2] bg-white text-xs text-[#17243c]">
-                  <span className="truncate font-medium">{fileName}</span>
-                  <button
-                    onClick={() => {
-                      if (window.confirm("Deseja realmente excluir esta foto?")) {
-                        deletePhotoMut.mutate({ id: photo.id });
-                      }
-                    }}
-                    disabled={deletePhotoMut.isPending}
-                    className="text-red-600 hover:text-red-800 text-[11px] font-medium ml-2"
-                  >
-                    Excluir
-                  </button>
+                <div key={photo.id} className="p-2.5 rounded-xl border border-[#e7ebf2] bg-white text-xs text-[#17243c] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="truncate font-medium">{fileName}</span>
+                    <button
+                      onClick={() => {
+                        if (window.confirm("Deseja realmente excluir esta foto?")) {
+                          deletePhotoMut.mutate({ id: photo.id });
+                        }
+                      }}
+                      disabled={deletePhotoMut.isPending}
+                      className="text-red-600 hover:text-red-800 text-[11px] font-medium ml-2"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                  <div className="pt-1 border-t border-slate-100 flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      defaultValue={photo.caption || ""}
+                      placeholder="Adicionar legenda à foto..."
+                      className="w-full text-[11px] px-2 py-1 rounded-lg border border-[#e7ebf2] bg-[#f9fafc] text-[#17243c]"
+                      onBlur={(e) => {
+                        if (e.target.value !== (photo.caption || "")) {
+                          updateCaptionMut.mutate({ id: photo.id, caption: e.target.value });
+                        }
+                      }}
+                    />
+                  </div>
                 </div>
               );
             })}

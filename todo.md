@@ -791,3 +791,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Ajustes de Upload e Galeria de Fotos
 - [x] Ocultar visualização de fotos nos uploads feitos por técnicos, exibindo apenas o nome do arquivo anexado e botão de exclusão
 - [x] Validar testes automatizados Vitest e build de produção com sucesso
+
+## Opção de Legenda nas Fotos do Técnico
+- [x] Adicionar campo de legenda editável abaixo de cada arquivo enviado no perfil do técnico em EPIPhotos
+- [x] Validar testes automatizados Vitest e build de produção com sucesso
