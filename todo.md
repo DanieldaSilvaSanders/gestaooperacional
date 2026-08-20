@@ -815,3 +815,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Criar componente EpiStockPhoto para consultar e exibir miniaturas de fotos nos cards de manutenção e descarte em EPIs.tsx
 - [x] Adicionar link de ampliação "Ver" com abertura em nova aba para inspeção visual do item pelo gestor
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Exibição da Descrição do Técnico em Manutenção e Descarte
+- [x] Atualizar os cards de manutenção e descarte em EPIs.tsx para exibir o motivo / descrição deixado pelo técnico junto à miniatura da foto e dados do item
+- [x] Executar testes automatizados Vitest e build de produção com sucesso

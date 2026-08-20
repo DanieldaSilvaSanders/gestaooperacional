@@ -238,6 +238,7 @@ export default function EPIs() {
                           <p className="text-xs text-[#60708d]">
                             {epi.lastTechnicianName ? `Técnico anterior: ${epi.lastTechnicianName}` : "Sem técnico vinculado"}
                           </p>
+                          {epi.note && <p className="text-xs text-[#d38b13] font-medium mt-0.5">Motivo / Descrição: {epi.note.split("\n").pop()}</p>}
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -261,6 +262,7 @@ export default function EPIs() {
                         <div>
                           <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p>
                           <p className="text-xs text-[#60708d]">Sem técnico vinculado</p>
+                          {epi.note && <p className="text-xs text-[#c64b68] font-medium mt-0.5">Motivo / Descrição: {epi.note.split("\n").pop()}</p>}
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
