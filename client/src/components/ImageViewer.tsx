@@ -76,17 +76,37 @@ export function ImageViewer({ src, images = [], captions = [], currentIndex = 0,
           {list.length > 1 ? `Foto ${activeIdx + 1} de ${list.length}` : "Visualização de Imagem"}
         </div>
         <div className="flex items-center gap-3">
-          <a
-            href={currentSrc}
-            download={`foto_${activeIdx + 1}.png`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg transition text-white font-medium shadow"
+          <button
+            onClick={async (e) => {
+              e.stopPropagation();
+              try {
+                const response = await fetch(currentSrc);
+                const blob = await response.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = blobUrl;
+                link.download = `foto_${activeIdx + 1}_${Date.now()}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(blobUrl);
+              } catch {
+                // Fallback direct link
+                const link = document.createElement("a");
+                link.href = currentSrc;
+                link.download = `foto_${activeIdx + 1}.png`;
+                link.target = "_blank";
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+              }
+            }}
+            className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg transition text-white font-medium shadow cursor-pointer"
             title="Baixar foto"
           >
             <Download className="w-3.5 h-3.5" />
             Baixar
-          </a>
+          </button>
           <a
             href={currentSrc}
             target="_blank"

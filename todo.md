@@ -783,3 +783,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Adicionar input de busca por nome ou CA na seção de vincular EPI da página TechnicianRelation.tsx
 - [x] Exibir listagem filtrada com o nome do EPI e o número do CA ao lado para seleção e vínculo instantâneo
 - [x] Validar testes automatizados Vitest e build de produção com sucesso
+
+## Download Direto de Imagem no Visualizador
+- [x] Ajustar o botão Baixar no componente ImageViewer.tsx para efetuar o fetch como blob e iniciar o download direto no dispositivo sem sair da página atual
+- [x] Validar testes automatizados Vitest e build de produção com sucesso
