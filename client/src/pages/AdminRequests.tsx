@@ -213,6 +213,44 @@ function AdminRequestsContent() {
           </div>
         </div>
 
+        {/* Linha do Tempo com data e hora exatas de cada etapa */}
+        <div className="bg-[#f8fafd] rounded-xl p-3 mb-3 border border-[#e7ebf2] space-y-1.5">
+          <p className="text-[11px] font-bold tracking-wider text-[#10213f] uppercase mb-1">Linha do Tempo de Execução</p>
+          <div className="text-xs space-y-1 text-[#42526e]">
+            {req.createdAt && (
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-blue-500 inline-block flex-shrink-0" />
+                <span><strong className="text-[#10213f]">Criado / Sugerido:</strong> {new Date(req.createdAt).toLocaleString("pt-BR")}</span>
+              </div>
+            )}
+            {req.reviewedAt && (
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-amber-500 inline-block flex-shrink-0" />
+                <span><strong className="text-[#10213f]">Em análise:</strong> {new Date(req.reviewedAt).toLocaleString("pt-BR")}</span>
+              </div>
+            )}
+            {req.resolvedAt && (
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block flex-shrink-0" />
+                <span>
+                  <strong className="text-[#10213f]">
+                    {req.resolutionDestination === "manutencao" ? "Enviado para Manutenção:" : req.resolutionDestination === "descarte" ? "Enviado para Descarte:" : req.status === "approved" ? "Aprovado / Concluído:" : "Encerrado / Recusado:"}
+                  </strong> {new Date(req.resolvedAt).toLocaleString("pt-BR")}
+                </span>
+              </div>
+            )}
+            {req.returnedAt && (
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-purple-500 inline-block flex-shrink-0" />
+                <span><strong className="text-[#10213f]">Retornado ao Técnico:</strong> {new Date(req.returnedAt).toLocaleString("pt-BR")}</span>
+              </div>
+            )}
+            {!req.reviewedAt && !req.resolvedAt && req.status === "pending" && (
+              <p className="text-[11px] text-amber-600 italic">Aguardando análise inicial do gestor...</p>
+            )}
+          </div>
+        </div>
+
         {req.responseNote && (
           <div className="bg-[#f5f7fb] p-3 rounded-lg mb-3 border-l-2 border-[#1456d9]">
             <p className="text-xs font-semibold text-[#8390a7] mb-1">Resposta:</p>

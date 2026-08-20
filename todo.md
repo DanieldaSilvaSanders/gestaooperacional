@@ -873,3 +873,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Correção do Filtro por Técnico nas Solicitações
 - [x] Corrigir no backend (`requests.list` em `routers.ts`) para que o parâmetro `technicianId` atue em conjunto com o escopo do gestor, permitindo filtrar corretamente as solicitações por qualquer técnico selecionado no menu suspenso
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Linha do Tempo de Execução nas Solicitações
+- [x] Adicionar colunas de timestamp (`reviewedAt`, `resolvedAt`, `returnedAt`) na tabela `requests` e gerar migração do Drizzle
+- [x] Registrar automaticamente data e hora exatas quando o gestor envia para análise (`review`), aprova ou rejeita (`resolvedAt`), mantendo o histórico persistido
+- [x] Exibir na central do gestor a linha do tempo completa (`Criado`, `Em análise`, `Aprovado/Manutenção/Descarte`, `Retornado ao técnico`) com formatação em horário local do Brasil (`pt-BR`)
+- [x] Executar testes automatizados Vitest e build de produção com sucesso

@@ -1461,6 +1461,9 @@ export const appRouter = router({
         resolutionDestination: requests.resolutionDestination,
         responseNote: requests.responseNote,
         createdAt: requests.createdAt,
+        reviewedAt: requests.reviewedAt,
+        resolvedAt: requests.resolvedAt,
+        returnedAt: requests.returnedAt,
         updatedAt: requests.updatedAt,
         technicianName: users.name,
         technicianEmail: users.email,
@@ -1633,11 +1636,18 @@ export const appRouter = router({
         }
       }
 
-      await db.update(requests).set({
+      const now = new Date();
+      const updatePayload: any = {
         status: input.status,
         resolutionDestination: input.resolutionDestination || null,
         responseNote: input.responseNote,
-      }).where(requestScope ? and(eq(requests.id, input.id), requestScope) : eq(requests.id, input.id));
+      };
+      if (input.status === "review") {
+        updatePayload.reviewedAt = now;
+      } else if (input.status === "approved" || input.status === "rejected") {
+        updatePayload.resolvedAt = now;
+      }
+      await db.update(requests).set(updatePayload).where(requestScope ? and(eq(requests.id, input.id), requestScope) : eq(requests.id, input.id));
 
       if (existing.type === "maintenance" && existing.maintenanceId) {
         const maintenanceStatus = input.status === "approved" ? "scheduled" : input.status;

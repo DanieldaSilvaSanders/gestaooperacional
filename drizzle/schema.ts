@@ -91,6 +91,9 @@ export const requests = mysqlTable("requests", {
   resolutionDestination: varchar("resolutionDestination", { length: 50 }),
   responseNote: text("responseNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
+  reviewedAt: timestamp("reviewedAt"),
+  resolvedAt: timestamp("resolvedAt"),
+  returnedAt: timestamp("returnedAt"),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
@@ -147,3 +150,9 @@ export const appSettings = mysqlTable("appSettings", {
   maxPhotosPerRequest: int("maxPhotosPerRequest").default(3).notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
+
+// Adicionar campos de linha do tempo de transições nas solicitações
+// createdAt = criado / sugerido
+// reviewedAt = partiu para análise
+// resolvedAt = foi para manutenção / descarte / concluído
+// returnedAt = voltou para o técnico
