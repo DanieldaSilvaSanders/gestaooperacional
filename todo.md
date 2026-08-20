@@ -920,3 +920,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Cobrir o fluxo com testes e validar isolamento, consistência do estoque e build
 
       
+
+## Correção do erro na exclusão definitiva
+- [x] Corrigir a query de devolução de veículos que falha durante a exclusão do técnico
+- [x] Garantir que a transação reverta tudo em caso de erro e conclua a exclusão somente após devolver todos os itens
+- [x] Reexecutar testes com ferramenta, EPI e veículo vinculados, além de TypeScript e build
+
+      
