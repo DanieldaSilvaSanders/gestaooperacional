@@ -1,4 +1,6 @@
 import type { Express } from "express";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { ENV } from "./env";
 
 export function registerStorageProxy(app: Express) {
@@ -38,8 +40,25 @@ export function registerStorageProxy(app: Express) {
         return;
       }
 
-      res.set("Cache-Control", "no-store");
-      res.redirect(307, url);
+      const assetResp = await fetch(url);
+      if (!assetResp.ok) {
+        const body = await assetResp.text().catch(() => "");
+        console.error(`[StorageProxy] asset error: ${assetResp.status} ${body}`);
+        res.status(assetResp.status).send("Storage asset unavailable");
+        return;
+      }
+
+      res.set("Cache-Control", "private, max-age=300");
+      res.set("Content-Type", assetResp.headers.get("content-type") || "application/octet-stream");
+      const contentLength = assetResp.headers.get("content-length");
+      if (contentLength) res.set("Content-Length", contentLength);
+
+      if (assetResp.body) {
+        await pipeline(Readable.fromWeb(assetResp.body as any), res);
+        return;
+      }
+
+      res.send(Buffer.from(await assetResp.arrayBuffer()));
     } catch (err) {
       console.error("[StorageProxy] failed:", err);
       res.status(502).send("Storage proxy error");

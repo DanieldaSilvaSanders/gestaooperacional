@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { trpc } from "@/lib/trpc";
 import { ImageViewer } from "@/components/ImageViewer";
 import { AlertCircle, CheckCircle2, Clock3, FileText, Filter, Loader2, XCircle } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type StatusFilter = "all" | "pending" | "review" | "approved" | "rejected";
 type TypeFilter = "all" | "maintenance" | "oncall" | "epi" | "tool";
@@ -153,10 +153,33 @@ function Timeline({ request }: { request: any }) {
 
 function RequestCard({ request }: { request: any }) {
   const { reason, photos: reasonPhotos } = extractReason(request.reason);
-  const photos: string[] = (Array.isArray(request.photoUrls) && request.photoUrls.length > 0 ? request.photoUrls : reasonPhotos)
+  const primaryPhotos: string[] = (Array.isArray(request.photoUrls) && request.photoUrls.length > 0 ? request.photoUrls : reasonPhotos)
     .map((photo: unknown) => normalizeRequestPhotoUrl(typeof photo === "string" ? photo : ""))
     .filter((photo: string): photo is string => Boolean(photo));
+  const fallbackPhotos: string[] = (Array.isArray(request.photoFallbackUrls) && request.photoFallbackUrls.length > 0 ? request.photoFallbackUrls : reasonPhotos)
+    .map((photo: unknown) => normalizeRequestPhotoUrl(typeof photo === "string" ? photo : ""))
+    .filter((photo: string): photo is string => Boolean(photo));
+  const [photos, setPhotos] = useState<string[]>(primaryPhotos);
+  const [failedPhotoIndexes, setFailedPhotoIndexes] = useState<Set<number>>(new Set());
   const [fullscreenIndex, setFullscreenIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    setPhotos(primaryPhotos);
+    setFailedPhotoIndexes(new Set());
+  }, [request.id, request.reason, request.photoUrls, request.photoFallbackUrls]);
+
+  const handlePhotoError = (index: number) => {
+    const fallback = fallbackPhotos[index];
+    if (fallback && photos[index] !== fallback) {
+      setPhotos((current) => current.map((photo, photoIndex) => photoIndex === index ? fallback : photo));
+      return;
+    }
+    setFailedPhotoIndexes((current) => {
+      const next = new Set(current);
+      next.add(index);
+      return next;
+    });
+  };
 
   return (
     <Card className="overflow-hidden rounded-2xl border-0 shadow-[0_4px_14px_rgba(26,48,86,.08)]">
@@ -191,18 +214,23 @@ function RequestCard({ request }: { request: any }) {
                   <button
                     key={`${photo}-${index}`}
                     type="button"
-                    onClick={() => setFullscreenIndex(index)}
+                    onClick={() => !failedPhotoIndexes.has(index) && setFullscreenIndex(index)}
                     className="group block h-20 w-20 overflow-hidden rounded-lg border border-[#dfe6f2] bg-[#f8fafd] text-left sm:h-24 sm:w-24"
                     aria-label={`Abrir foto anexada ${index + 1}`}
                   >
-                    <img
-                      src={photo}
-                      alt={`Foto anexada ${index + 1}`}
-                      className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
-                      loading={index < 4 ? "eager" : "lazy"}
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                    />
+                    {failedPhotoIndexes.has(index) ? (
+                      <span className="flex h-full w-full items-center justify-center px-2 text-center text-[10px] font-semibold text-[#8390a7]">Foto indisponível</span>
+                    ) : (
+                      <img
+                        src={photo}
+                        alt={`Foto anexada ${index + 1}`}
+                        className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                        loading="eager"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={() => handlePhotoError(index)}
+                      />
+                    )}
                   </button>
                 ))}
               </div>

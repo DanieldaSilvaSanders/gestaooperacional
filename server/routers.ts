@@ -12,7 +12,7 @@ import { getOverview, listTools, listVehicles, listRequests, getDb } from "./db"
 import { verifyAdminPassword } from "./auth";
 import { adminCredentials, tools, vehicles, maintenances, requests, epis, photos, users, itemLogs, appSettings } from "../drizzle/schema";
 import { onCall } from "../drizzle/schema";
-import { storagePut, storageGetSignedUrl } from "./storage";
+import { storagePut } from "./storage";
 import { findConsecutiveScheduleConflict, normalizeScheduleDay, startOfUtcDay } from "./oncallRules";
 import { isPrimaryManager, managerScope, managerTenantId, resourceScope, teamScope } from "./tenant";
 
@@ -37,6 +37,29 @@ function extractRequestEvidence(reason: string | null | undefined) {
     .filter(Boolean);
   const description = raw.replace(/\[Foto:\s*[^\]]+\]/g, "").trim();
   return { description: description || null, photos };
+}
+
+function normalizeRequestPhotoKey(value: string) {
+  return value
+    .trim()
+    .replace(/^\/+/, "")
+    .replace(/^manus-storage\//, "")
+    .replace(/^storage\//, "");
+}
+
+function resolveRequestPhotoUrl(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  if (/^(https?:\/\/|data:)/i.test(trimmed)) return trimmed;
+
+  const key = normalizeRequestPhotoKey(trimmed);
+  return key ? `/manus-storage/${key}` : "";
+}
+
+async function attachRequestPhotoUrls<T extends { reason: string | null }>(item: T) {
+  const evidence = extractRequestEvidence(item.reason);
+  const photoUrls = evidence.photos.map(resolveRequestPhotoUrl).filter(Boolean);
+  return { ...item, photoUrls };
 }
 
 function isUnavailableStockState(value: string | null | undefined) {
@@ -1630,9 +1653,10 @@ export const appRouter = router({
         countByStatus("review"),
         countByStatus("approved"),
       ]);
+      const itemsWithPhotoUrls = await Promise.all(items.map((item) => attachRequestPhotoUrls(item)));
 
       return {
-        items,
+        items: itemsWithPhotoUrls,
         total,
         page,
         pageSize,

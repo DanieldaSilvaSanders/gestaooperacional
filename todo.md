@@ -936,9 +936,17 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
       
 
 ## Fotos e descrições em Manutenção e Descarte
-- [ ] Exibir a descrição/motivo informado pelo técnico nos cards de Manutenção e Descarte
-- [ ] Exibir as fotos vinculadas ao item nos mesmos cards, com miniaturas e visualização ampliada
-- [ ] Preservar ações de estoque, isolamento por gestor e responsividade
-- [ ] Validar testes, build e visualização em desktop e mobile
+- [x] Exibir a descrição/motivo informado pelo técnico nos cards de Manutenção e Descarte
+- [x] Exibir as fotos vinculadas ao item nos mesmos cards, com miniaturas e visualização ampliada
+- [x] Preservar ações de estoque, isolamento por gestor e responsividade
+- [x] Validar testes, build e visualização em desktop e mobile
+
+      
+
+## Correção definitiva das imagens na aba do técnico
+- [x] Reproduzir o ícone de imagem quebrada em mobile e identificar a URL/rota efetivamente usada pelo navegador
+- [x] Corrigir a entrega/normalização das fotos para que cada miniatura carregue com clareza na aba “Minhas solicitações”
+- [x] Validar PNG, JPEG/JPG, múltiplas fotos, galeria ampliada e estados de erro sem ícone quebrado
+- [x] Testar desktop e mobile, executar Vitest/TypeScript/build e só então publicar
 
       

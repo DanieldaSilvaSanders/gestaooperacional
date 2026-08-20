@@ -10,6 +10,7 @@ vi.mock("./db", () => ({
   listVehicles: vi.fn(),
 }));
 vi.mock("./_core/notification", () => ({ notifyOwner: vi.fn().mockResolvedValue(true) }));
+vi.mock("./storage", () => ({ storagePut: vi.fn() }));
 
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
@@ -58,7 +59,7 @@ describe("requests workflow", () => {
     });
     const caller = appRouter.createCaller(ctx(admin));
     const result = await caller.requests.list({ search: "EPI", status: "pending", type: "epi" });
-    expect(result.items).toEqual([{ id: 3, type: "epi", status: "pending" }]);
+    expect(result.items).toEqual([{ id: 3, type: "epi", status: "pending", photoUrls: [] }]);
   });
 
   it("lista as solicitações do técnico autenticado para a nova área de acompanhamento", async () => {
@@ -78,8 +79,35 @@ describe("requests workflow", () => {
     const caller = appRouter.createCaller(ctx(user));
     const result = await caller.requests.list({ status: "all", type: "all", page: 1, pageSize: 50 });
 
-    expect(result.items).toEqual([{ id: 7, type: "tool", status: "review", technicianId: user.id }]);
+    expect(result.items).toEqual([{ id: 7, type: "tool", status: "review", technicianId: user.id, photoUrls: [] }]);
     expect(where).toHaveBeenCalled();
+  });
+
+  it("entrega URLs same-origin canônicas das fotos anexadas ao técnico", async () => {
+    const offset = vi.fn(async () => [{
+      id: 8,
+      type: "tool",
+      status: "review",
+      technicianId: user.id,
+      reason: "Deu problema [Foto: /manus-storage/1200010/tool/foto.png] [Foto: storage/1200010/tool/foto.jpg]",
+    }]);
+    const limit = vi.fn(() => ({ offset }));
+    const orderBy = vi.fn(() => ({ limit }));
+    const where = vi.fn(() => ({ orderBy, limit }));
+    const leftJoinObj: any = {};
+    leftJoinObj.leftJoin = vi.fn(() => leftJoinObj);
+    leftJoinObj.orderBy = orderBy;
+    leftJoinObj.where = where;
+    leftJoinObj.limit = limit;
+    const leftJoin = vi.fn(() => leftJoinObj);
+    const from = vi.fn(() => ({ leftJoin, where }));
+    mocks.getDb.mockResolvedValue({ select: vi.fn(() => ({ from })) });
+    const caller = appRouter.createCaller(ctx(user));
+    const result = await caller.requests.list({ status: "all", type: "all", page: 1, pageSize: 50 });
+
+    expect(result.items[0]).toEqual(expect.objectContaining({
+      photoUrls: ["/manus-storage/1200010/tool/foto.png", "/manus-storage/1200010/tool/foto.jpg"],
+    }));
   });
 
   it("updates a request and persists the manager response", async () => {
