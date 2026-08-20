@@ -2,8 +2,10 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -105,6 +107,35 @@ function Router() {
 //   to keep consistent foreground/background color across components
 // - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
 
+function FloatingRefreshButton() {
+  const utils = trpc.useUtils();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await utils.invalidate();
+      toast.success("Dados atualizados com sucesso!", { duration: 1500 });
+    } catch {
+      toast.error("Erro ao atualizar dados.");
+    } finally {
+      setTimeout(() => setIsRefreshing(false), 500);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleRefresh}
+      disabled={isRefreshing}
+      className="fixed bottom-5 right-5 z-50 flex items-center gap-1.5 bg-[#10213f] hover:bg-[#159a78] text-white px-3 py-2 rounded-xl shadow-lg border border-white/20 font-medium text-xs transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+      title="Atualizar dados instantaneamente"
+    >
+      <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+      <span>{isRefreshing ? "Atualizando..." : "Atualizar"}</span>
+    </button>
+  );
+}
+
 function App() {
   return (
     <ErrorBoundary>
@@ -115,14 +146,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
-          <button
-            onClick={() => window.location.reload()}
-            className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-[#10213f] hover:bg-[#159a78] text-white px-4 py-3 rounded-2xl shadow-2xl border border-white/20 font-semibold text-xs md:text-sm transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-[0_10px_25px_rgba(0,0,0,0.3)]"
-            title="Atualizar dados da página atual"
-          >
-            <RefreshCw className="h-4 w-4 animate-spin-hover" />
-            <span>Atualizar</span>
-          </button>
+          <FloatingRefreshButton />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

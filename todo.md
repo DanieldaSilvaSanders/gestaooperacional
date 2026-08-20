@@ -860,3 +860,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Botão Flutuante de Atualização
 - [x] Transformar o botão "Atualizar" em um elemento flutuante fixo no canto inferior direito (`fixed bottom-6 right-6 z-50`), garantindo que permaneça visível durante toda a rolagem da página
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Otimização do Botão Flutuante de Atualização
+- [x] Reduzir o tamanho do botão flutuante e implementar atualização rápida em segundo plano (`utils.invalidate()`) para atualizar os dados da tela sem recarregar a página ou alterar a posição de rolagem (mantendo o usuário no meio ou fim da página)
+- [x] Executar testes automatizados Vitest e build de produção com sucesso
