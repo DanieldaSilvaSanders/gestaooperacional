@@ -805,3 +805,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Validar testes automatizados Vitest e build de produção com sucesso
 
 - [x] Exigir foto obrigatória para solicitações de troca de EPI e ferramenta
+
+## Exibição Visual de Fotos em Solicitações para o Gestor
+- [x] Atualizar AdminRequests.tsx para analisar e extrair URLs de fotos anexadas em `[Foto: ...]` na razão da solicitação
+- [x] Renderizar a pré-visualização visual da foto e botão de ampliação no card de solicitações do gestor
+- [x] Executar testes automatizados Vitest e build de produção com sucesso

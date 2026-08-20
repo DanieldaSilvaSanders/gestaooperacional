@@ -176,7 +176,28 @@ function AdminRequestsContent() {
               <Badge className={getTypeColor(req.type)}>{getTypeLabel(req.type)}</Badge>
               <Badge className={getStatusColor(req.status)}>{getStatusLabel(req.status)}</Badge>
             </div>
-            <p className="font-semibold text-sm text-[#17243c]">{req.reason}</p>
+            {(() => {
+              const reasonText = req.reason || "";
+              const match = reasonText.match(/\[Foto:\s*([^\]]+)\]/);
+              const photoUrl = match ? match[1].trim() : null;
+              const cleanReason = reasonText.replace(/\[Foto:\s*[^\]]+\]/, "").trim();
+              return (
+                <div className="space-y-2">
+                  <p className="font-semibold text-sm text-[#17243c]">{cleanReason || reasonText}</p>
+                  {photoUrl && (
+                    <div className="mt-2">
+                      <p className="text-xs font-semibold text-[#8390a7] mb-1">Foto anexada pelo técnico:</p>
+                      <div className="relative w-32 h-32 rounded-lg overflow-hidden border border-[#dfe6f2] bg-[#f8fafd] group">
+                        <img src={photoUrl} alt="Foto da solicitação" className="w-full h-full object-cover group-hover:scale-105 transition" />
+                        <a href={photoUrl} target="_blank" rel="noopener noreferrer" className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-medium transition">
+                          Ampliar
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="text-xs bg-[#e7ebf2] text-[#17243c] px-2 py-0.5 rounded-md font-medium">
                 Item: {req.epiName || req.toolName || (req.vehicleModel ? `${req.vehicleModel} (${req.vehiclePlate})` : null) || req.maintLocation || "Geral"} {req.itemId ? `(ID: ${req.itemId})` : ""}
