@@ -576,6 +576,60 @@ function EpiPhotos({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [captionText, setCaptionText] = useState("");
 
+  const { user } = useAuth();
+  const isTechnician = user?.role === "user";
+
+  if (isTechnician) {
+    return (
+      <div className="space-y-3">
+        <div
+          onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={async (e) => {
+            e.preventDefault();
+            setIsDragging(false);
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+              await onFilesDropped(e.dataTransfer.files);
+            }
+          }}
+          onClick={() => onTriggerUpload(epiId)}
+          className={`border-2 border-dashed rounded-xl p-3 text-center cursor-pointer transition ${
+            isDragging ? "border-[#159a78] bg-[#159a78]/15" : "border-[#e7ebf2] bg-[#f9fafc] hover:border-[#159a78]/40"
+          }`}
+        >
+          <ImageIcon className="h-5 w-5 mx-auto text-[#8390a7] mb-1" />
+          <p className="text-[11px] font-medium text-gray-600">Arraste fotos ou clique para enviar</p>
+          {isUploading && <p className="text-[10px] text-[#159a78] animate-pulse mt-0.5">Compactando...</p>}
+        </div>
+
+        {photos.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-[11px] font-bold text-[#8390a7] uppercase">Fotos enviadas ({photos.length})</p>
+            {photos.map((photo: any) => {
+              const fileName = photo.url ? photo.url.split("/").pop() || "foto_enviada.png" : "foto_enviada.png";
+              return (
+                <div key={photo.id} className="flex items-center justify-between p-2.5 rounded-xl border border-[#e7ebf2] bg-white text-xs text-[#17243c]">
+                  <span className="truncate font-medium">{fileName}</span>
+                  <button
+                    onClick={() => {
+                      if (window.confirm("Deseja realmente excluir esta foto?")) {
+                        deletePhotoMut.mutate({ id: photo.id });
+                      }
+                    }}
+                    disabled={deletePhotoMut.isPending}
+                    className="text-red-600 hover:text-red-800 text-[11px] font-medium ml-2"
+                  >
+                    Excluir
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       {fullscreenIndex !== null && (

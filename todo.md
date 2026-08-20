@@ -787,3 +787,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Download Direto de Imagem no Visualizador
 - [x] Ajustar o botão Baixar no componente ImageViewer.tsx para efetuar o fetch como blob e iniciar o download direto no dispositivo sem sair da página atual
 - [x] Validar testes automatizados Vitest e build de produção com sucesso
+
+## Ajustes de Upload e Galeria de Fotos
+- [x] Ocultar visualização de fotos nos uploads feitos por técnicos, exibindo apenas o nome do arquivo anexado e botão de exclusão
+- [x] Validar testes automatizados Vitest e build de produção com sucesso
