@@ -927,3 +927,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Reexecutar testes com ferramenta, EPI e veículo vinculados, além de TypeScript e build
 
       
+
+## Correção da galeria de fotos do técnico
+- [x] Corrigir o carregamento das fotos anexadas na aba “Minhas solicitações”
+- [x] Exibir miniaturas reais, contador e galeria responsiva como na central do gestor
+- [x] Validar URLs, consulta de fotos, testes e visualização em mobile
+
+      

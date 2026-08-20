@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
+import { ImageViewer } from "@/components/ImageViewer";
 import { AlertCircle, CheckCircle2, Clock3, FileText, Filter, Loader2, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -69,10 +70,20 @@ function formatDate(value: Date | string | null | undefined) {
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("pt-BR");
 }
 
+function normalizeRequestPhotoUrl(value: string | null | undefined) {
+  if (!value) return "";
+  const url = value.trim();
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
+  if (url.startsWith("/manus-storage/")) return url;
+  if (url.startsWith("manus-storage/")) return `/${url}`;
+  if (url.startsWith("storage/")) return `/${url}`;
+  return `/manus-storage/${url.replace(/^\/+/, "")}`;
+}
+
 function extractReason(reason: string | null | undefined) {
   const raw = reason || "Sem descrição informada.";
   const matches = Array.from(raw.matchAll(/\[Foto:\s*([^\]]+)\]/g)) as RegExpExecArray[];
-  const photos = matches.map((match) => match[1].trim()).filter(Boolean);
+  const photos = matches.map((match) => normalizeRequestPhotoUrl(match[1])).filter(Boolean);
   const cleanReason = raw.replace(/\[Foto:\s*[^\]]+\]/g, "").trim();
   return { reason: cleanReason || "Sem descrição informada.", photos };
 }
@@ -141,7 +152,11 @@ function Timeline({ request }: { request: any }) {
 }
 
 function RequestCard({ request }: { request: any }) {
-  const { reason, photos } = extractReason(request.reason);
+  const { reason, photos: reasonPhotos } = extractReason(request.reason);
+  const photos: string[] = (Array.isArray(request.photoUrls) && request.photoUrls.length > 0 ? request.photoUrls : reasonPhotos)
+    .map((photo: unknown) => normalizeRequestPhotoUrl(typeof photo === "string" ? photo : ""))
+    .filter((photo: string): photo is string => Boolean(photo));
+  const [fullscreenIndex, setFullscreenIndex] = useState<number | null>(null);
 
   return (
     <Card className="overflow-hidden rounded-2xl border-0 shadow-[0_4px_14px_rgba(26,48,86,.08)]">
@@ -172,12 +187,34 @@ function RequestCard({ request }: { request: any }) {
             <div>
               <p className="mb-2 text-xs font-semibold text-[#60708d]">Fotos anexadas: {photos.length}</p>
               <div className="flex flex-wrap gap-2">
-                {photos.map((photo, index) => (
-                  <a key={`${photo}-${index}`} href={photo} target="_blank" rel="noreferrer" className="block h-16 w-16 overflow-hidden rounded-lg border border-[#dfe6f2] bg-[#f8fafd] sm:h-20 sm:w-20">
-                    <img src={photo} alt={`Foto anexada ${index + 1}`} className="h-full w-full object-cover transition hover:scale-105" />
-                  </a>
+                {photos.map((photo: string, index: number) => (
+                  <button
+                    key={`${photo}-${index}`}
+                    type="button"
+                    onClick={() => setFullscreenIndex(index)}
+                    className="group block h-20 w-20 overflow-hidden rounded-lg border border-[#dfe6f2] bg-[#f8fafd] text-left sm:h-24 sm:w-24"
+                    aria-label={`Abrir foto anexada ${index + 1}`}
+                  >
+                    <img
+                      src={photo}
+                      alt={`Foto anexada ${index + 1}`}
+                      className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                      loading={index < 4 ? "eager" : "lazy"}
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                    />
+                  </button>
                 ))}
               </div>
+              {fullscreenIndex !== null && photos[fullscreenIndex] && (
+                <ImageViewer
+                  src={photos[fullscreenIndex]}
+                  images={photos}
+                  currentIndex={fullscreenIndex}
+                  onNavigate={setFullscreenIndex}
+                  onClose={() => setFullscreenIndex(null)}
+                />
+              )}
             </div>
           )}
 
