@@ -1,5 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Activity, LayoutDashboard, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Users, ClipboardList, Menu, X, LogOut, Settings } from "lucide-react";
+import { Activity, LayoutDashboard, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Users, ClipboardList, Menu, X, LogOut, Settings, RefreshCw } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { AppLogo } from "@/components/AppLogo";
@@ -60,8 +62,18 @@ export function TopNav() {
           })}
         </nav>
 
-        {/* User Profile & Logout / Mobile Toggle */}
+        {/* User Profile & Logout / Refresh / Mobile Toggle */}
         <div className="flex items-center gap-3 relative">
+          <button
+            onClick={() => {
+              window.location.reload();
+            }}
+            className="flex items-center gap-1.5 bg-[#1c325b] hover:bg-[#2a457a] text-white px-3 py-2 rounded-xl text-xs font-semibold transition border border-[#2a457a] cursor-pointer"
+            title="Atualizar dados da tela atual"
+          >
+            <RefreshCw className="h-3.5 w-3.5 animate-spin-hover" />
+            <span className="hidden sm:inline">Atualizar</span>
+          </button>
           {user && (
             <div className="relative">
               <button

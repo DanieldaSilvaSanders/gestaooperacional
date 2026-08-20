@@ -848,3 +848,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Adicionar painel de configuração na aba de Configurações (`SettingsPage.tsx`) para o gestor ajustar o limite (ex: 5 fotos)
 - [x] Integrar o limite dinâmico em EPIs, ferramentas e veículos (excluindo sobreaviso)
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Botão de Atualizar Dados na Barra de Navegação
+- [x] Adicionar botão "Atualizar" na barra de navegação superior (`TopNav.tsx`) para renovar os dados da tela mantendo o contexto, aba e posição de visualização
+- [x] Executar testes automatizados Vitest e build de produção com sucesso
