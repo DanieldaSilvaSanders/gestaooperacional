@@ -1409,7 +1409,16 @@ export const appRouter = router({
 
       if (input?.search && input.search.trim() !== "") {
         const queryTerm = `%${input.search.trim()}%`;
-        conditions.push(or(like(requests.reason, queryTerm), like(requests.responseNote, queryTerm)));
+        conditions.push(or(
+          like(requests.reason, queryTerm),
+          like(requests.responseNote, queryTerm),
+          like(users.name, queryTerm),
+          like(users.email, queryTerm),
+          like(epis.name, queryTerm),
+          like(tools.name, queryTerm),
+          like(vehicles.model, queryTerm),
+          like(vehicles.plate, queryTerm)
+        ));
       }
 
       if (input?.startDate) {
@@ -1482,7 +1491,16 @@ export const appRouter = router({
       }
       if (input?.search && input.search.trim() !== "") {
         const queryTerm = `%${input.search.trim()}%`;
-        baseConditionsNoStatus.push(or(like(requests.reason, queryTerm), like(requests.responseNote, queryTerm)));
+        baseConditionsNoStatus.push(or(
+          like(requests.reason, queryTerm),
+          like(requests.responseNote, queryTerm),
+          like(users.name, queryTerm),
+          like(users.email, queryTerm),
+          like(epis.name, queryTerm),
+          like(tools.name, queryTerm),
+          like(vehicles.model, queryTerm),
+          like(vehicles.plate, queryTerm)
+        ));
       }
       if (input?.startDate) {
         const start = new Date(input.startDate);

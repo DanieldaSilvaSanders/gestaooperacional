@@ -32,7 +32,7 @@ function AdminRequestsContent() {
   const [responseNote, setResponseNote] = useState("");
   const [selectedRequest, setSelectedRequest] = useState<any>(null);
   const [scheduleForm, setScheduleForm] = useState({ scheduledAt: "", location: "", serviceDescription: "" });
-  const [typeFilter, setTypeFilter] = useState<"all" | "maintenance" | "oncall" | "epi">("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "maintenance" | "oncall" | "epi" | "tool">("all");
   const [activeTab, setActiveTab] = useState<string>("pending");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTechnicianId, setSelectedTechnicianId] = useState<string>("all");
@@ -451,7 +451,7 @@ function AdminRequestsContent() {
           <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t border-[#e7ebf2]">
             <div className="flex flex-wrap gap-2 items-center" role="group" aria-label="Filtrar solicitações por tipo">
               <span className="text-xs font-semibold text-[#8390a7] mr-2">Tipo:</span>
-              {([ ["all", "Todos"], ["maintenance", "Manutenção"], ["oncall", "Sobreaviso"], ["epi", "EPI"] ] as const).map(([value, label]) => (
+              {([ ["all", "Todos"], ["maintenance", "Manutenção"], ["oncall", "Sobreaviso"], ["epi", "EPI"], ["tool", "Ferramenta"] ] as const).map(([value, label]) => (
                 <Button key={value} type="button" size="sm" variant={typeFilter === value ? "default" : "outline"} onClick={() => setTypeFilter(value)} className="rounded-full text-xs">
                   {label}
                 </Button>

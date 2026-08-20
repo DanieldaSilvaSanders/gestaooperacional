@@ -864,3 +864,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Otimização do Botão Flutuante de Atualização
 - [x] Reduzir o tamanho do botão flutuante e implementar atualização rápida em segundo plano (`utils.invalidate()`) para atualizar os dados da tela sem recarregar a página ou alterar a posição de rolagem (mantendo o usuário no meio ou fim da página)
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Ativação e Correção dos Filtros da Central de Solicitações
+- [x] Corrigir a busca por texto no backend (`requests.list` em `routers.ts`) para abranger nome do técnico, EPIs, ferramentas e veículos, além de motivo e resposta
+- [x] Adicionar o filtro de tipo "Ferramenta" (`tool`) na interface de solicitações (`AdminRequests.tsx`)
+- [x] Executar testes automatizados Vitest e build de produção com sucesso
