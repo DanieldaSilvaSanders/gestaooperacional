@@ -320,7 +320,7 @@ export default function Tools() {
                         const base64 = reader.result as string;
                         try {
                           const base64Data = base64.includes(",") ? base64.split(",")[1] : base64;
-                          const res = await uploadPhotoMutation.mutateAsync({ entityType: "maintenance", entityId: requestTool.id, fileName: file.name, mimeType: file.type || "image/jpeg", base64: base64Data, caption: "Foto para solicitação de troca" });
+                          const res = await uploadPhotoMutation.mutateAsync({ entityType: "tool", entityId: requestTool.id, fileName: file.name, mimeType: file.type || "image/jpeg", base64: base64Data, caption: "Foto para solicitação de troca" });
                           if (res?.url) {
                             setRequestPhotoUrl(res.url);
                             toast.success("Foto anexada com sucesso!");

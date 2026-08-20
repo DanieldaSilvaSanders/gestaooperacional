@@ -1649,7 +1649,7 @@ export const appRouter = router({
 
   photos: router({
     upload: protectedProcedure.input(z.object({
-      entityType: z.enum(["vehicle", "maintenance", "epi"]),
+      entityType: z.enum(["vehicle", "maintenance", "epi", "tool"]),
       entityId: z.number().int().positive(),
       fileName: z.string().trim().min(1).max(180).refine(name => !name.includes("/") && !name.includes("\\"), "Nome de arquivo inválido."),
       mimeType: z.string().regex(/^image\//, "Apenas imagens são aceitas."),
@@ -1669,6 +1669,11 @@ export const appRouter = router({
         if (!maintenance) throw new TRPCError({ code: "NOT_FOUND", message: "Manutenção não encontrada." });
         if (!isPrimaryManager(ctx.user) && maintenance.managerId !== managerTenantId(ctx.user)) throw new TRPCError({ code: "FORBIDDEN", message: "Esta manutenção pertence a outra equipe." });
         if (ctx.user.role !== "admin" && maintenance.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode anexar fotos nesta manutenção." });
+      } else if (input.entityType === "tool") {
+        const tool = (await db.select({ managerId: tools.managerId, technicianId: tools.technicianId }).from(tools).where(eq(tools.id, input.entityId)).limit(1))[0];
+        if (!tool) throw new TRPCError({ code: "NOT_FOUND", message: "Ferramenta não encontrada." });
+        if (!isPrimaryManager(ctx.user) && tool.managerId !== managerTenantId(ctx.user)) throw new TRPCError({ code: "FORBIDDEN", message: "Esta ferramenta pertence a outra equipe." });
+        if (ctx.user.role !== "admin" && tool.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode anexar fotos nesta ferramenta." });
       } else {
         const epi = (await db.select({ managerId: epis.managerId, technicianId: epis.technicianId }).from(epis).where(eq(epis.id, input.entityId)).limit(1))[0];
         if (!epi) throw new TRPCError({ code: "NOT_FOUND", message: "EPI não encontrado." });
@@ -1706,7 +1711,7 @@ export const appRouter = router({
       await db.update(photos).set({ caption: input.caption }).where(eq(photos.id, input.id));
       return { success: true };
     }),
-    list: protectedProcedure.input(z.object({ entityType: z.enum(["vehicle", "maintenance", "epi"]), entityId: z.number().int().positive() })).query(async ({ input, ctx }) => {
+    list: protectedProcedure.input(z.object({ entityType: z.enum(["vehicle", "maintenance", "epi", "tool"]), entityId: z.number().int().positive() })).query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return [];
       if (input.entityType === "vehicle") {
@@ -1715,6 +1720,9 @@ export const appRouter = router({
       } else if (input.entityType === "maintenance") {
         const maintenance = (await db.select({ technicianId: maintenances.technicianId }).from(maintenances).where(eq(maintenances.id, input.entityId)).limit(1))[0];
         if (!maintenance || (ctx.user.role !== "admin" && maintenance.technicianId !== ctx.user.id)) return [];
+      } else if (input.entityType === "tool") {
+        const tool = (await db.select({ technicianId: tools.technicianId }).from(tools).where(eq(tools.id, input.entityId)).limit(1))[0];
+        if (!tool || (ctx.user.role !== "admin" && tool.technicianId !== ctx.user.id)) return [];
       } else {
         const epi = (await db.select({ technicianId: epis.technicianId }).from(epis).where(eq(epis.id, input.entityId)).limit(1))[0];
         if (!epi || (ctx.user.role !== "admin" && epi.technicianId !== ctx.user.id)) return [];

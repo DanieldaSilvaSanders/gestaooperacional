@@ -819,3 +819,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Exibição da Descrição do Técnico em Manutenção e Descarte
 - [x] Atualizar os cards de manutenção e descarte em EPIs.tsx para exibir o motivo / descrição deixado pelo técnico junto à miniatura da foto e dados do item
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Correção de Erro de Upload em Solicitações de Ferramentas
+- [x] Adicionar suporte ao entityType `tool` na procedure `photos.upload` e `photos.list` no backend (`server/routers.ts`)
+- [x] Atualizar Tools.tsx para enviar `entityType: "tool"` ao anexar fotos para solicitação de troca/descarte de ferramentas, eliminando o erro "Manutenção não encontrada"
+- [x] Executar testes automatizados Vitest e build de produção com sucesso
