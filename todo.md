@@ -879,3 +879,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Registrar automaticamente data e hora exatas quando o gestor envia para análise (`review`), aprova ou rejeita (`resolvedAt`), mantendo o histórico persistido
 - [x] Exibir na central do gestor a linha do tempo completa (`Criado`, `Em análise`, `Aprovado/Manutenção/Descarte`, `Retornado ao técnico`) com formatação em horário local do Brasil (`pt-BR`)
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Integração do Limite Dinâmico de Fotos nos Formulários
+- [x] Conectar `trpc.settings.get` aos formulários de solicitação de EPIs e ferramentas para ler e respeitar o limite máximo configurado nas configurações (ex: 4 ou 5 fotos)
+- [x] Executar testes automatizados Vitest e build de produção com sucesso

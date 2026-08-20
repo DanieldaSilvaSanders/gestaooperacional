@@ -28,6 +28,9 @@ export default function EPIs() {
   const [searchId, setSearchId] = useState("");
   const [searchText, setSearchText] = useState("");
 
+  const { data: settingsData } = trpc.settings.get.useQuery();
+  const maxPhotosLimit = settingsData?.maxPhotosPerRequest ?? 3;
+
   const { data: users = [] } = trpc.users.list.useQuery(numericRemoteId ? { managerId: numericRemoteId } : undefined);
   const { data: requestsData } = trpc.requests.list.useQuery({ pageSize: 50, ...(numericRemoteId ? { managerId: numericRemoteId } : {}) });
   const requests = requestsData?.items ?? [];
@@ -495,19 +498,25 @@ export default function EPIs() {
               </div>
               <div>
                 <Label className="flex items-center justify-between">
-                  <span>Fotos obrigatórias do item (múltiplas permitidas) <span className="text-red-500">*</span></span>
-                  {swapPhotoUrls.length > 0 && <span className="text-xs text-emerald-600 font-medium">{swapPhotoUrls.length} foto(s) anexada(s) ✓</span>}
+                  <span>Fotos do item (máximo {maxPhotosLimit}, pelo menos 1 obrigatória) <span className="text-red-500">*</span></span>
+                  <span className="text-xs text-[#8390a7] font-medium">{swapPhotoUrls.length}/{maxPhotosLimit} fotos</span>
                 </Label>
                 <div className="mt-1">
                   <Input
                     type="file"
                     accept="image/*"
                     multiple
+                    disabled={swapPhotoUrls.length >= maxPhotosLimit}
                     onChange={async (e) => {
                       const files = Array.from(e.target.files || []);
                       if (files.length === 0 || !selectedEpi) return;
+                      const remainingSlots = maxPhotosLimit - swapPhotoUrls.length;
+                      const filesToProcess = files.slice(0, remainingSlots);
+                      if (files.length > remainingSlots) {
+                        toast.error(`O limite máximo configurado é de ${maxPhotosLimit} fotos por solicitação.`);
+                      }
                       setIsUploading(true);
-                      for (const file of files) {
+                      for (const file of filesToProcess) {
                         try {
                           const base64 = await new Promise<string>((resolve, reject) => {
                             const reader = new FileReader();
@@ -518,7 +527,7 @@ export default function EPIs() {
                           const base64Data = base64.includes(",") ? base64.split(",")[1] : base64;
                           const res = await uploadPhotoMutation.mutateAsync({ entityType: "epi", entityId: selectedEpi.id, fileName: file.name, mimeType: file.type || "image/jpeg", base64: base64Data, caption: "Foto para solicitação de troca" });
                           if (res?.url) {
-                            setSwapPhotoUrls(prev => [...prev, res.url]);
+                            setSwapPhotoUrls(prev => [...prev, res.url].slice(0, maxPhotosLimit));
                           }
                         } catch (err: any) {
                           toast.error(err.message || "Erro ao enviar foto");

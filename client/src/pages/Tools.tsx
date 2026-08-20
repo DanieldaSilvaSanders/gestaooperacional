@@ -28,6 +28,9 @@ export default function Tools() {
   const [searchId, setSearchId] = useState("");
   const [searchText, setSearchText] = useState("");
   const pageSize = isAdmin ? 100 : 10;
+  const { data: settingsData } = trpc.settings.get.useQuery();
+  const maxPhotosLimit = settingsData?.maxPhotosPerRequest ?? 3;
+
   const { data: toolsData, isLoading } = trpc.tools.list.useQuery({ page, pageSize, search: searchText || undefined, searchId: searchId || undefined, ...(numericRemoteId ? { managerId: numericRemoteId } : {}) });
   const toolsList = toolsData?.items ?? [];
   const totalPages = Math.ceil((toolsData?.total ?? 0) / pageSize) || 1;
@@ -306,22 +309,22 @@ export default function Tools() {
               </div>
               <div>
                 <Label className="flex items-center justify-between">
-                  <span>Fotos do item (máximo 3, pelo menos 1 obrigatória) <span className="text-red-500">*</span></span>
-                  <span className="text-xs text-[#8390a7] font-medium">{requestPhotoUrls.length}/3 fotos</span>
+                  <span>Fotos do item (máximo {maxPhotosLimit}, pelo menos 1 obrigatória) <span className="text-red-500">*</span></span>
+                  <span className="text-xs text-[#8390a7] font-medium">{requestPhotoUrls.length}/{maxPhotosLimit} fotos</span>
                 </Label>
                 <div className="mt-1">
                   <Input
                     type="file"
                     accept="image/*"
                     multiple
-                    disabled={requestPhotoUrls.length >= 3}
+                    disabled={requestPhotoUrls.length >= maxPhotosLimit}
                     onChange={async (e) => {
                       const files = Array.from(e.target.files || []);
                       if (files.length === 0 || !requestTool) return;
-                      const remainingSlots = 3 - requestPhotoUrls.length;
+                      const remainingSlots = maxPhotosLimit - requestPhotoUrls.length;
                       const filesToProcess = files.slice(0, remainingSlots);
                       if (files.length > remainingSlots) {
-                        toast.error("O limite máximo é de 3 fotos por solicitação.");
+                        toast.error(`O limite máximo configurado é de ${maxPhotosLimit} fotos por solicitação.`);
                       }
                       setIsUploading(true);
                       for (const file of filesToProcess) {
@@ -335,7 +338,7 @@ export default function Tools() {
                           const base64Data = base64.includes(",") ? base64.split(",")[1] : base64;
                           const res = await uploadPhotoMutation.mutateAsync({ entityType: "tool", entityId: requestTool.id, fileName: file.name, mimeType: file.type || "image/jpeg", base64: base64Data, caption: "Foto para solicitação de troca" });
                           if (res?.url) {
-                            setRequestPhotoUrls(prev => [...prev, res.url].slice(0, 3));
+                            setRequestPhotoUrls(prev => [...prev, res.url].slice(0, maxPhotosLimit));
                           }
                         } catch (err: any) {
                           toast.error(err.message || "Erro ao enviar foto");
