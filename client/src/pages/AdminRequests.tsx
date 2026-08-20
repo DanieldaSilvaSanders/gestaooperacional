@@ -220,7 +220,7 @@ function AdminRequestsContent() {
             {req.createdAt && (
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-blue-500 inline-block flex-shrink-0" />
-                <span><strong className="text-[#10213f]">Criado / Sugerido:</strong> {new Date(req.createdAt).toLocaleString("pt-BR")}</span>
+                <span><strong className="text-[#10213f]">Criado:</strong> {new Date(req.createdAt).toLocaleString("pt-BR")}</span>
               </div>
             )}
             {req.reviewedAt && (

@@ -890,3 +890,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Validar o fluxo em viewport móvel e executar testes Vitest/build antes do checkpoint
 
       
+
+## Ajuste de texto da linha do tempo
+- [x] Alterar o rótulo inicial da linha do tempo de “Criado / Sugerido” para “Criado”
+- [x] Validar testes e build após o ajuste
+
+      
