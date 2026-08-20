@@ -19,4 +19,11 @@ describe("tenant helpers", () => {
     expect(isPrimaryManager(user)).toBe(false);
     expect(managerTenantId(user)).toBe(12);
   });
+
+  it("faz o gestor principal e seus técnicos compartilharem o mesmo tenant de configurações", () => {
+    const manager = { id: 90001, role: "admin" as const, managerId: null, isPrimary: true };
+    const technician = { id: 960013, role: "user" as const, managerId: 90001, isPrimary: false };
+    expect(managerTenantId(manager)).toBe(managerTenantId(technician));
+    expect(managerTenantId(technician)).toBe(90001);
+  });
 });

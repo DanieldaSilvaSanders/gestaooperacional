@@ -883,3 +883,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Integração do Limite Dinâmico de Fotos nos Formulários
 - [x] Conectar `trpc.settings.get` aos formulários de solicitação de EPIs e ferramentas para ler e respeitar o limite máximo configurado nas configurações (ex: 4 ou 5 fotos)
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Correção reportada pelo técnico: limite dinâmico de fotos
+- [x] Corrigir o formulário de solicitação exibido ao técnico, que ainda mostra o limite fixo de 3 fotos em vez do valor salvo nas configurações do gestor
+- [x] Garantir que o limite usado pelo técnico corresponda ao gestor responsável pelo seu perfil, incluindo contador, seleção múltipla, bloqueio e mensagens de erro
+- [x] Validar o fluxo em viewport móvel e executar testes Vitest/build antes do checkpoint
+
+      

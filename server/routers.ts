@@ -440,19 +440,19 @@ export const appRouter = router({
     get: protectedProcedure.query(async ({ ctx }) => {
       const db = await getDb();
       if (!db) return { maxPhotosPerRequest: 3 };
-      const mId = ctx.user.isPrimary ? null : (ctx.user.managerId ?? ctx.user.id);
-      const row = (await db.select().from(appSettings).where(mId ? eq(appSettings.managerId, mId) : eq(appSettings.managerId, 0)).limit(1))[0];
+      const mId = managerTenantId(ctx.user);
+      const row = (await db.select().from(appSettings).where(eq(appSettings.managerId, mId)).limit(1))[0];
       return { maxPhotosPerRequest: row ? row.maxPhotosPerRequest : 3 };
     }),
     update: adminProcedure.input(z.object({ maxPhotosPerRequest: z.number().int().min(1).max(10) })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível." });
-      const mId = ctx.user.isPrimary ? null : (ctx.user.managerId ?? ctx.user.id);
-      const existing = (await db.select().from(appSettings).where(mId ? eq(appSettings.managerId, mId) : eq(appSettings.managerId, 0)).limit(1))[0];
+      const mId = managerTenantId(ctx.user);
+      const existing = (await db.select().from(appSettings).where(eq(appSettings.managerId, mId)).limit(1))[0];
       if (existing) {
         await db.update(appSettings).set({ maxPhotosPerRequest: input.maxPhotosPerRequest, updatedAt: new Date() }).where(eq(appSettings.id, existing.id));
       } else {
-        await db.insert(appSettings).values({ managerId: mId ?? 0, maxPhotosPerRequest: input.maxPhotosPerRequest });
+        await db.insert(appSettings).values({ managerId: mId, maxPhotosPerRequest: input.maxPhotosPerRequest });
       }
       return { success: true as const };
     }),
