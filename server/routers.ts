@@ -312,61 +312,48 @@ export const appRouter = router({
       const db = await getDb();
       if (!db) return { success: false as const, message: "Banco de dados indisponível." };
       if (input.id === ctx.user.id) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "O gestor atual não pode remover a própria conta." });
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A conta atualmente conectada não pode ser excluída." });
       }
+
       const targetScope = teamScope(ctx.user, users.managerId);
       const userRecord = (await db.select().from(users).where(targetScope ? and(eq(users.id, input.id), targetScope) : eq(users.id, input.id)).limit(1))[0];
       if (!userRecord) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado." });
-
-      const result = await db.update(users).set({ active: false }).where(eq(users.id, input.id));
-      if (!result[0].affectedRows) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado." });
-
-      const techName = userRecord.name || `Técnico #${input.id}`;
-      const returnNote = `Disponível. Retornou do estoque do técnico ${techName} (conta excluída).`;
-
-      // 1. Return tools assigned to this technician
-      const assignedTools = await db.select({ id: tools.id }).from(tools).where(eq(tools.technicianId, input.id));
-      for (const t of assignedTools) {
-        await db.update(tools).set({ technicianId: null, status: "Disponível", condition: "Disponível", notes: returnNote }).where(eq(tools.id, t.id));
-        await db.insert(itemLogs).values({
-          managerId: managerTenantId(ctx.user),
-          itemType: "tool",
-          itemId: t.id,
-          technicianId: input.id,
-          action: "Retorno por conta excluída",
-          note: returnNote,
-        });
+      if (userRecord.role !== "user") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A exclusão definitiva está disponível somente para técnicos." });
       }
 
-      // 2. Return EPIs assigned to this technician
-      const assignedEpis = await db.select({ id: epis.id }).from(epis).where(eq(epis.technicianId, input.id));
-      for (const e of assignedEpis) {
-        await db.update(epis).set({ technicianId: null, status: "Disponível", note: returnNote }).where(eq(epis.id, e.id));
-        await db.insert(itemLogs).values({
-          managerId: managerTenantId(ctx.user),
-          itemType: "epi",
-          itemId: e.id,
-          technicianId: input.id,
-          action: "Retorno por conta excluída",
-          note: returnNote,
-        });
-      }
+      const technicianName = userRecord.name || `Técnico #${input.id}`;
+      const stockManagerId = userRecord.managerId ?? managerTenantId(ctx.user);
+      const returnNote = `Disponível. Retornou do estoque do técnico ${technicianName} (conta excluída).`;
+      const stockScope = (managerColumn: any, technicianColumn: any) => and(eq(managerColumn, stockManagerId), eq(technicianColumn, input.id));
 
-      // 3. Return vehicles assigned to this technician
-      const assignedVehicles = await db.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.technicianId, input.id));
-      for (const v of assignedVehicles) {
-        await db.update(vehicles).set({ technicianId: null, notes: returnNote }).where(eq(vehicles.id, v.id));
-        await db.insert(itemLogs).values({
-          managerId: managerTenantId(ctx.user),
-          itemType: "vehicle",
-          itemId: v.id,
-          technicianId: input.id,
-          action: "Retorno por conta excluída",
-          note: returnNote,
-        });
-      }
+      await db.transaction(async (tx: any) => {
+        const assignedTools = await tx.select({ id: tools.id }).from(tools).where(stockScope(tools.managerId, tools.technicianId));
+        for (const tool of assignedTools) {
+          await tx.update(tools).set({ technicianId: null, status: "Disponível", condition: "Disponível", notes: returnNote }).where(and(eq(tools.id, tool.id), eq(tools.managerId, stockManagerId)));
+          await tx.insert(itemLogs).values({ managerId: stockManagerId, itemType: "tool", itemId: tool.id, technicianId: input.id, action: "Retorno por exclusão de usuário", note: returnNote });
+        }
 
-      await db.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "user", itemId: input.id, technicianId: null, action: "Usuário removido e itens devolvidos", note: `Itens de ${techName} retornaram ao estoque.` });
+        const assignedEpis = await tx.select({ id: epis.id }).from(epis).where(stockScope(epis.managerId, epis.technicianId));
+        for (const epi of assignedEpis) {
+          await tx.update(epis).set({ technicianId: null, status: "Disponível", note: returnNote }).where(and(eq(epis.id, epi.id), eq(epis.managerId, stockManagerId)));
+          await tx.insert(itemLogs).values({ managerId: stockManagerId, itemType: "epi", itemId: epi.id, technicianId: input.id, action: "Retorno por exclusão de usuário", note: returnNote });
+        }
+
+        const assignedVehicles = await tx.select({ id: vehicles.id }).from(vehicles).where(stockScope(vehicles.managerId, vehicles.technicianId));
+        for (const vehicle of assignedVehicles) {
+          await tx.update(vehicles).set({ technicianId: null, notes: returnNote }).where(and(eq(vehicles.id, vehicle.id), eq(vehicles.managerId, stockManagerId)));
+          await tx.insert(itemLogs).values({ managerId: stockManagerId, itemType: "vehicle", itemId: vehicle.id, technicianId: input.id, action: "Retorno por exclusão de usuário", note: returnNote });
+        }
+
+        await tx.insert(itemLogs).values({ managerId: stockManagerId, itemType: "user", itemId: input.id, technicianId: input.id, action: "Usuário excluído e itens devolvidos", note: returnNote });
+        await tx.delete(adminCredentials).where(eq(adminCredentials.userId, input.id));
+        const deletedUser = await tx.delete(users).where(and(eq(users.id, input.id), eq(users.managerId, stockManagerId)));
+        if (!deletedUser[0]?.affectedRows) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado para exclusão." });
+        }
+      });
+
       return { success: true as const };
     }),
     activity: protectedProcedure.input(z.object({

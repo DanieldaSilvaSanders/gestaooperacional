@@ -911,3 +911,12 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Validar testes, build e visual mobile após a remoção
 
       
+
+## Exclusão definitiva de técnico e devolução de estoque
+- [x] Trocar o texto do botão “Remover” para “Excluir” na gestão de usuários
+- [x] Exigir uma segunda confirmação explícita antes da exclusão definitiva
+- [x] Excluir permanentemente o usuário e devolver EPIs, ferramentas e veículos vinculados ao estoque do gestor
+- [x] Registrar observação e histórico com o nome do técnico excluído em cada item devolvido
+- [x] Cobrir o fluxo com testes e validar isolamento, consistência do estoque e build
+
+      

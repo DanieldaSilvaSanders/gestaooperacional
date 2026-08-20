@@ -129,11 +129,11 @@ function AdminUsersContent() {
 
   const deleteUser = trpc.users.delete.useMutation({
     onSuccess: async () => {
-      toast.success("Usuário removido da equipe.");
+      toast.success("Usuário excluído definitivamente e itens devolvidos ao estoque.");
       setDeletingUser(null);
       await refreshUsers();
     },
-    onError: (error) => toast.error(error.message || "Não foi possível remover o usuário."),
+      onError: (error) => toast.error(error.message || "Não foi possível excluir o usuário."),
   });
 
   const isSaving = createUser.isPending || updateUser.isPending;
@@ -297,7 +297,7 @@ function AdminUsersContent() {
                       </td>
                       <td className="px-6 py-5"><Badge className={item.role === "admin" ? "bg-[#f7eadf] text-[#925528]" : "bg-[#e8f0e8] text-[#3f5b4b]"}>{item.role === "admin" ? "Gestor" : "Técnico"}</Badge></td>
                       <td className="px-6 py-5"><div className={`inline-flex items-center gap-2 text-xs font-semibold ${active ? "text-[#3f7255]" : "text-[#8b9a91]"}`}>{active ? <CheckCircle2 className="h-4 w-4" /> : <Clock3 className="h-4 w-4" />}{active ? "Ativo" : "Inativo"}</div></td>
-                      <td className="px-6 py-5"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" onClick={() => openEdit(item)}><Edit2 className="mr-2 h-3.5 w-3.5" /> Editar</Button><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" disabled={setActive.isPending || isCurrentUser} onClick={() => setActive.mutate({ id: item.id, active: !active })}>{active ? <UserRoundX className="mr-2 h-3.5 w-3.5" /> : <RotateCcw className="mr-2 h-3.5 w-3.5" />}{active ? "Desativar" : "Reativar"}</Button><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#eed4ce] text-[#9a4d3b] hover:bg-[#fff5f2]" disabled={deleteUser.isPending || isCurrentUser} onClick={() => setDeletingUser(item)}><Trash2 className="mr-2 h-3.5 w-3.5" /> Remover</Button></div></td>
+                      <td className="px-6 py-5"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" onClick={() => openEdit(item)}><Edit2 className="mr-2 h-3.5 w-3.5" /> Editar</Button><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" disabled={setActive.isPending || isCurrentUser} onClick={() => setActive.mutate({ id: item.id, active: !active })}>{active ? <UserRoundX className="mr-2 h-3.5 w-3.5" /> : <RotateCcw className="mr-2 h-3.5 w-3.5" />}{active ? "Desativar" : "Reativar"}</Button>{item.role === "user" && <Button size="sm" variant="outline" className="h-9 rounded-lg border-[#eed4ce] text-[#9a4d3b] hover:bg-[#fff5f2]" disabled={deleteUser.isPending || isCurrentUser} onClick={() => setDeletingUser(item)}><Trash2 className="mr-2 h-3.5 w-3.5" /> Excluir</Button>}</div></td>
                     </tr></Fragment>;
                   })}</tbody>
                 </table>
@@ -309,7 +309,7 @@ function AdminUsersContent() {
 
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>{formData.role === "admin" ? "Novo gestor" : "Novo técnico"}</DialogTitle><DialogDescription>{formData.role === "admin" ? "Crie um gestor com acesso total e uma equipe própria." : "Adicione um técnico à equipe selecionada."}</DialogDescription></DialogHeader>{renderForm("create")}</DialogContent></Dialog>
       <Dialog open={Boolean(editingUser)} onOpenChange={(open) => !open && setEditingUser(null)}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Editar usuário</DialogTitle><DialogDescription>Atualize os dados e o status de acesso de {editingUser?.name || "este usuário"}.</DialogDescription></DialogHeader>{renderForm("edit")}</DialogContent></Dialog>
-      <AlertDialog open={Boolean(deletingUser)} onOpenChange={(open) => !open && setDeletingUser(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remover usuário da equipe?</AlertDialogTitle><AlertDialogDescription>O acesso será desativado e o usuário deixará de aparecer como ativo. Registros históricos serão preservados.</AlertDialogDescription></AlertDialogHeader><div className="flex justify-end gap-3"><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction className="bg-[#9a4d3b] hover:bg-[#803e31]" onClick={() => deletingUser && deleteUser.mutate({ id: deletingUser.id })}>Remover usuário</AlertDialogAction></div></AlertDialogContent></AlertDialog>
+      <AlertDialog open={Boolean(deletingUser)} onOpenChange={(open) => !open && setDeletingUser(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Confirmar exclusão definitiva?</AlertDialogTitle><AlertDialogDescription>O técnico <strong>{deletingUser?.name || "selecionado"}</strong> será excluído permanentemente. As credenciais serão apagadas e todos os EPIs, ferramentas e veículos vinculados voltarão ao estoque do gestor com uma observação de devolução. Esta ação não pode ser desfeita.</AlertDialogDescription></AlertDialogHeader><div className="flex justify-end gap-3"><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction className="bg-[#9a4d3b] hover:bg-[#803e31]" disabled={deleteUser.isPending} onClick={() => deletingUser && deleteUser.mutate({ id: deletingUser.id })}>{deleteUser.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}Excluir definitivamente</AlertDialogAction></div></AlertDialogContent></AlertDialog>
 
       {/* Modal para Revelar Senha Mediante Confirmação do Gestor */}
       <Dialog open={!!revealingUser} onOpenChange={(open) => { if (!open) setRevealingUser(null); }}>
