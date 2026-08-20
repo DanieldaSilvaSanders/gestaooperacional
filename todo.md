@@ -795,3 +795,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Opção de Legenda nas Fotos do Técnico
 - [x] Adicionar campo de legenda editável abaixo de cada arquivo enviado no perfil do técnico em EPIPhotos
 - [x] Validar testes automatizados Vitest e build de produção com sucesso
+
+## Identificação Sequencial a Partir de 0
+- [x] Atualizar exibição visual de IDs de ferramentas, EPIs e veículos para iniciar em #0 e crescer sequencialmente por ordem de criação
+- [x] Validar testes automatizados Vitest e build de produção com sucesso
