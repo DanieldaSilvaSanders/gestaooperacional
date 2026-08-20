@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { formatDateOnly } from "@/lib/dateUtils";
 import { TopNav } from "@/components/TopNav";
+import { ImageViewer } from "@/components/ImageViewer";
 import { toast } from "sonner";
 import { ChevronLeft, CheckCircle2, XCircle, Clock, Eye } from "lucide-react";
 import { useState } from "react";
@@ -37,6 +38,7 @@ function AdminRequestsContent() {
   const [selectedTechnicianId, setSelectedTechnicianId] = useState<string>("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
 
   const usersQuery = trpc.users.list.useQuery(undefined, { retry: false });
   const allUsers = usersQuery.data ?? [];
@@ -570,6 +572,13 @@ function AdminRequestsContent() {
               <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(p + 1, totalPages))} disabled={!requestsData?.hasNextPage && page >= totalPages}>Próxima</Button>
             </div>
           </div>
+        )}
+        {fullscreenImage && (
+          <ImageViewer
+            src={fullscreenImage}
+            captions={["Foto da solicitação"]}
+            onClose={() => setFullscreenImage(null)}
+          />
         )}
       </div>
     </div>

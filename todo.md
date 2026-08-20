@@ -828,3 +828,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Botão de Download de Foto nas Solicitações do Gestor
 - [x] Adicionar botão "Baixar foto" nos cards de solicitação em AdminRequests.tsx para download direto do anexo enviado pelo técnico
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Visualizador em Tela Cheia (ImageViewer) nas Solicitações do Gestor
+- [x] Integrar o componente ImageViewer em AdminRequests.tsx ao clicar nas fotos anexadas pelas solicitações
+- [x] Garantir suporte a botões de download direto, visualização do original e exibição de legendas idêntico ao padrão dos EPIs
+- [x] Executar testes automatizados Vitest e build de produção com sucesso
