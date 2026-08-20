@@ -934,3 +934,11 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Validar URLs, consulta de fotos, testes e visualização em mobile
 
       
+
+## Fotos e descrições em Manutenção e Descarte
+- [ ] Exibir a descrição/motivo informado pelo técnico nos cards de Manutenção e Descarte
+- [ ] Exibir as fotos vinculadas ao item nos mesmos cards, com miniaturas e visualização ampliada
+- [ ] Preservar ações de estoque, isolamento por gestor e responsividade
+- [ ] Validar testes, build e visualização em desktop e mobile
+
+      

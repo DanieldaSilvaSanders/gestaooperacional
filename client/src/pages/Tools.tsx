@@ -12,6 +12,7 @@ import { trpc } from "@/lib/trpc";
 import { TopNav } from "@/components/TopNav";
 import { ChevronLeft, Eye, EyeOff, MessageSquarePlus, Pencil, Plus, Trash2, Wrench, History } from "lucide-react";
 import { ItemLogsModal } from "@/components/ItemLogsModal";
+import { StockRequestEvidence } from "@/components/StockRequestEvidence";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -119,11 +120,12 @@ export default function Tools() {
                 <CardContent className="p-4 space-y-3">
                   {maintenanceTools.map((tool: any) => (
                     <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p>
                         <p className="text-xs text-[#60708d]">
                           {tool.lastTechnicianName ? `Técnico anterior: ${tool.lastTechnicianName}` : "Sem técnico vinculado"}
                         </p>
+                        <StockRequestEvidence request={tool.stockRequest} />
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         {renderReturnToTechnician(tool)}
@@ -141,7 +143,11 @@ export default function Tools() {
                 <CardContent className="p-4 space-y-3">
                   {discardedTools.map((tool: any) => (
                     <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
-                      <div><p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p>
+                        <p className="text-xs text-[#60708d]">Sem técnico vinculado</p>
+                        <StockRequestEvidence request={tool.stockRequest} />
+                      </div>
                       <div className="flex flex-wrap items-center gap-2">
                         {renderReturnToTechnician(tool)}
                         <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button>

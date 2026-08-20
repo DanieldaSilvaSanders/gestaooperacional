@@ -19,6 +19,26 @@ import { isPrimaryManager, managerScope, managerTenantId, resourceScope, teamSco
 const STOCK_STATES = ["Disponível", "Manutenção", "Descarte"] as const;
 type StockState = (typeof STOCK_STATES)[number];
 
+type RequestEvidence = {
+  id: number;
+  status: string;
+  resolutionDestination: string | null;
+  description: string | null;
+  photos: string[];
+  responseNote: string | null;
+  createdAt: Date | null;
+  technicianName: string | null;
+};
+
+function extractRequestEvidence(reason: string | null | undefined) {
+  const raw = reason || "";
+  const photos = Array.from(raw.matchAll(/\[Foto:\s*([^\]]+)\]/g))
+    .map(match => match[1].trim())
+    .filter(Boolean);
+  const description = raw.replace(/\[Foto:\s*[^\]]+\]/g, "").trim();
+  return { description: description || null, photos };
+}
+
 function isUnavailableStockState(value: string | null | undefined) {
   return value === "Manutenção" || value === "Descarte";
 }
@@ -528,12 +548,58 @@ export const appRouter = router({
         }
       }
 
-      const items = rows.map(r => ({
-        ...r,
-        privateNote: ctx.user.role === "admin" ? (r.privateNote ?? "Nota") : null,
-        lastTechnicianName: lastTechMap.get(r.id)?.name || null,
-        lastTechnicianId: lastTechMap.get(r.id)?.id || null,
-      }));
+      const requestEvidenceMap = new Map<number, RequestEvidence[]>();
+      if (toolIds.length > 0) {
+        const requestRows = await db.select({
+          id: requests.id,
+          itemId: requests.itemId,
+          status: requests.status,
+          resolutionDestination: requests.resolutionDestination,
+          reason: requests.reason,
+          responseNote: requests.responseNote,
+          createdAt: requests.createdAt,
+          technicianName: users.name,
+        })
+          .from(requests)
+          .leftJoin(users, eq(requests.technicianId, users.id))
+          .where(and(
+            eq(requests.managerId, targetManagerId ?? managerTenantId(ctx.user)),
+            eq(requests.itemType, "tool"),
+            inArray(requests.itemId, toolIds),
+          ))
+          .orderBy(desc(requests.createdAt));
+
+        for (const request of requestRows) {
+          if (!request.itemId) continue;
+          const evidence = extractRequestEvidence(request.reason);
+          const list = requestEvidenceMap.get(request.itemId) ?? [];
+          list.push({
+            id: request.id,
+            status: request.status,
+            resolutionDestination: request.resolutionDestination,
+            description: evidence.description,
+            photos: evidence.photos,
+            responseNote: request.responseNote,
+            createdAt: request.createdAt,
+            technicianName: request.technicianName,
+          });
+          requestEvidenceMap.set(request.itemId, list);
+        }
+      }
+
+      const items = rows.map(r => {
+        const stockState = r.technicianId && r.technicianId > 0 ? "Em uso" : (r.condition === "Manutenção" || r.condition === "Descarte" ? r.condition : "Disponível");
+        const candidates = requestEvidenceMap.get(r.id) ?? [];
+        const destination = stockState === "Manutenção" ? "manutencao" : stockState === "Descarte" ? "descarte" : null;
+        const stockRequest = candidates.find(request => request.status === "approved" && request.resolutionDestination === destination) ?? candidates[0] ?? null;
+        return {
+          ...r,
+          privateNote: ctx.user.role === "admin" ? (r.privateNote ?? "Nota") : null,
+          lastTechnicianName: lastTechMap.get(r.id)?.name || null,
+          lastTechnicianId: lastTechMap.get(r.id)?.id || null,
+          stockRequest,
+        };
+      });
       return {
         items,
         total,
@@ -1212,11 +1278,57 @@ export const appRouter = router({
         }
       }
 
-      const items = itemsRaw.map(r => ({
-        ...r,
-        lastTechnicianName: lastTechMapEpi.get(r.id)?.name || null,
-        lastTechnicianId: lastTechMapEpi.get(r.id)?.id || null,
-      }));
+      const requestEvidenceMapEpi = new Map<number, RequestEvidence[]>();
+      if (epiIds.length > 0) {
+        const requestRows = await db.select({
+          id: requests.id,
+          itemId: requests.itemId,
+          status: requests.status,
+          resolutionDestination: requests.resolutionDestination,
+          reason: requests.reason,
+          responseNote: requests.responseNote,
+          createdAt: requests.createdAt,
+          technicianName: users.name,
+        })
+          .from(requests)
+          .leftJoin(users, eq(requests.technicianId, users.id))
+          .where(and(
+            eq(requests.managerId, targetManagerId ?? managerTenantId(ctx.user)),
+            eq(requests.itemType, "epi"),
+            inArray(requests.itemId, epiIds),
+          ))
+          .orderBy(desc(requests.createdAt));
+
+        for (const request of requestRows) {
+          if (!request.itemId) continue;
+          const evidence = extractRequestEvidence(request.reason);
+          const list = requestEvidenceMapEpi.get(request.itemId) ?? [];
+          list.push({
+            id: request.id,
+            status: request.status,
+            resolutionDestination: request.resolutionDestination,
+            description: evidence.description,
+            photos: evidence.photos,
+            responseNote: request.responseNote,
+            createdAt: request.createdAt,
+            technicianName: request.technicianName,
+          });
+          requestEvidenceMapEpi.set(request.itemId, list);
+        }
+      }
+
+      const items = itemsRaw.map(r => {
+        const stockState = r.technicianId && r.technicianId > 0 ? "Em uso" : (r.status === "Manutenção" || r.status === "Descarte" ? r.status : "Disponível");
+        const candidates = requestEvidenceMapEpi.get(r.id) ?? [];
+        const destination = stockState === "Manutenção" ? "manutencao" : stockState === "Descarte" ? "descarte" : null;
+        const stockRequest = candidates.find(request => request.status === "approved" && request.resolutionDestination === destination) ?? candidates[0] ?? null;
+        return {
+          ...r,
+          lastTechnicianName: lastTechMapEpi.get(r.id)?.name || null,
+          lastTechnicianId: lastTechMapEpi.get(r.id)?.id || null,
+          stockRequest,
+        };
+      });
 
       return {
         items,
