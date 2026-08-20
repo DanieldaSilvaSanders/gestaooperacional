@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { TopNav } from "@/components/TopNav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
@@ -52,6 +53,7 @@ export default function TechnicianRelation() {
   const isManager = user?.role === "admin";
   const technicians = isManager ? usersList.filter((u: any) => u.role === "user") : usersList.filter((u: any) => u.id === user?.id);
   const [selectedTechId, setSelectedTechId] = useState<number | null>(null);
+  const [epiSearchTerm, setEpiSearchTerm] = useState("");
 
   const activeTech = technicians.find((t: any) => t.id === selectedTechId) || technicians[0] || usersList.find((u: any) => u.id === user?.id);
   const techId = activeTech?.id;
@@ -313,22 +315,46 @@ export default function TechnicianRelation() {
                     )}
 
                     {isAdmin && (
-                      <div className="pt-3 border-t border-[#e7ebf2]">
-                        <p className="text-xs font-semibold text-[#8390a7] mb-2">Vincular EPI disponível:</p>
-                        <select
-                          className="w-full h-9 px-3 text-xs rounded-xl border border-[#e7ebf2] bg-white text-[#17243c]"
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            if (val) updateEpiMut.mutate({ id: val, technicianId: activeTech.id });
-                            e.target.value = "";
-                          }}
-                          defaultValue=""
-                        >
-                          <option value="" disabled>Selecione EPI...</option>
-                          {episList.filter((e: any) => !e.technicianId || e.technicianId === 0).map((e: any) => (
-                            <option key={e.id} value={e.id}>{e.name} ({e.status})</option>
-                          ))}
-                        </select>
+                      <div className="pt-3 border-t border-[#e7ebf2] space-y-2">
+                        <p className="text-xs font-semibold text-[#8390a7]">Vincular EPI disponível:</p>
+                        <Input
+                          placeholder="Pesquisar por nome ou CA..."
+                          value={epiSearchTerm}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEpiSearchTerm(e.target.value)}
+                          className="h-8 text-xs rounded-xl"
+                        />
+                        <div className="max-h-40 overflow-y-auto space-y-1 border border-[#e7ebf2] rounded-xl p-1 bg-white">
+                          {episList
+                            .filter((e: any) => (!e.technicianId || e.technicianId === 0) && (
+                              e.name.toLowerCase().includes(epiSearchTerm.toLowerCase()) ||
+                              (e.caNumber && e.caNumber.toLowerCase().includes(epiSearchTerm.toLowerCase()))
+                            ))
+                            .length === 0 ? (
+                              <p className="text-[11px] text-[#8390a7] text-center py-2">Nenhum EPI encontrado.</p>
+                            ) : (
+                              episList
+                                .filter((e: any) => (!e.technicianId || e.technicianId === 0) && (
+                                  e.name.toLowerCase().includes(epiSearchTerm.toLowerCase()) ||
+                                  (e.caNumber && e.caNumber.toLowerCase().includes(epiSearchTerm.toLowerCase()))
+                                ))
+                                .map((e: any) => (
+                                  <div
+                                    key={e.id}
+                                    onClick={() => {
+                                      updateEpiMut.mutate({ id: e.id, technicianId: activeTech.id });
+                                      setEpiSearchTerm("");
+                                    }}
+                                    className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs transition-colors"
+                                  >
+                                    <div>
+                                      <span className="font-semibold text-[#17243c]">{e.name}</span>
+                                      {e.caNumber && <span className="text-[11px] text-[#8390a7] ml-2">CA: {e.caNumber}</span>}
+                                    </div>
+                                    <span className="text-[10px] text-[#159a78] font-medium bg-emerald-50 px-2 py-0.5 rounded-md">Vincular</span>
+                                  </div>
+                                ))
+                            )}
+                        </div>
                       </div>
                     )}
                   </CardContent>

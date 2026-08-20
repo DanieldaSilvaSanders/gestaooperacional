@@ -778,3 +778,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Atualizar a página de EPIs (EPIs.tsx) para permitir cadastrar/editar o CA e exibi-lo nos cards
 - [x] Ajustar a página de Relação por Técnico (TechnicianRelation.tsx) para exibir EPIs vinculados como "Em uso no estoque do técnico"
 - [x] Validar testes automatizados Vitest, build de produção e salvar checkpoint final
+
+## Busca de EPI por Nome ou CA na Relação por Técnico
+- [x] Adicionar input de busca por nome ou CA na seção de vincular EPI da página TechnicianRelation.tsx
+- [x] Exibir listagem filtrada com o nome do EPI e o número do CA ao lado para seleção e vínculo instantâneo
+- [x] Validar testes automatizados Vitest e build de produção com sucesso
