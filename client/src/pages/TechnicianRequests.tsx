@@ -5,9 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
-import { AlertCircle, CheckCircle2, Clock3, FileText, Filter, Loader2, RefreshCw, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock3, FileText, Filter, Loader2, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 
 type StatusFilter = "all" | "pending" | "review" | "approved" | "rejected";
 type TypeFilter = "all" | "maintenance" | "oncall" | "epi" | "tool";
@@ -231,15 +230,6 @@ export default function TechnicianRequests() {
     setPage(1);
   };
 
-  const refresh = async () => {
-    try {
-      await requestsQuery.refetch();
-      toast.success("Solicitações atualizadas", { duration: 1500 });
-    } catch {
-      toast.error("Não foi possível atualizar as solicitações.");
-    }
-  };
-
   if (loading) {
     return <div className="min-h-screen bg-[#f5f7fb]" />;
   }
@@ -261,16 +251,10 @@ export default function TechnicianRequests() {
     <div className="min-h-screen bg-[#f5f7fb] text-[#17243c]">
       <TopNav />
       <main className="mx-auto max-w-[1200px] space-y-6 px-4 py-6 sm:px-6 md:py-10">
-        <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1456d9]">Acompanhamento</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Minhas solicitações</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#60708d]">Acompanhe o andamento dos pedidos enviados ao gestor e consulte cada etapa do atendimento.</p>
-          </div>
-          <Button onClick={refresh} disabled={requestsQuery.isFetching} variant="outline" className="w-full rounded-xl border-[#dfe6f2] bg-white text-[#1456d9] hover:bg-[#f0f5ff] sm:w-auto">
-            <RefreshCw className={`mr-2 h-4 w-4 ${requestsQuery.isFetching ? "animate-spin" : ""}`} />
-            Atualizar
-          </Button>
+        <section>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1456d9]">Acompanhamento</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Minhas solicitações</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#60708d]">Acompanhe o andamento dos pedidos enviados ao gestor e consulte cada etapa do atendimento.</p>
         </section>
 
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4">

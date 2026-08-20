@@ -905,3 +905,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Cobrir isolamento por técnico com Vitest e validar a interface em desktop e mobile
 
       
+
+## Remoção do botão Atualizar na aba do técnico
+- [x] Remover o botão “Atualizar” do cabeçalho da aba “Minhas solicitações”
+- [x] Validar testes, build e visual mobile após a remoção
+
+      
