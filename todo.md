@@ -838,3 +838,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Atualizar o modal de solicitação em EPIs.tsx para aceitar upload de múltiplos arquivos simultaneamente (`multiple` no input de arquivo)
 - [x] Atualizar AdminRequests.tsx para extrair e renderizar todas as fotos anexadas pelo técnico em galeria navegável com visualização e download em tela cheia
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Limite de até 3 Fotos por Solicitação
+- [x] Limitar os formulários de solicitação de troca de EPIs (EPIs.tsx) e ferramentas (Tools.tsx) a no máximo 3 fotos por pedido, com contador indicador e validação de limite
+- [x] Executar testes automatizados Vitest e build de produção com sucesso

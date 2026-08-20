@@ -44,7 +44,7 @@ export default function Tools() {
   const addObsMut = trpc.tools.addObservation.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setObsId(null); toast.success("Observação adicionada"); } });
   const setStockStateMut = trpc.tools.setStockState.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Estado do estoque atualizado"); }, onError: (err) => toast.error(err.message) });
   const returnToolMut = trpc.tools.returnToTechnician.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Ferramenta devolvida ao técnico"); }, onError: (err) => toast.error(err.message) });
-  const requestSwapMut = trpc.tools.requestSwap.useMutation({ onSuccess: () => { toast.success("Solicitação enviada ao gestor"); setRequestTool(null); setRequestReason(""); setRequestPhotoUrl(""); }, onError: (err) => toast.error(err.message) });
+  const requestSwapMut = trpc.tools.requestSwap.useMutation({ onSuccess: () => { toast.success("Solicitação enviada ao gestor"); setRequestTool(null); setRequestReason(""); setRequestPhotoUrls([]); }, onError: (err) => toast.error(err.message) });
   const uploadPhotoMutation = trpc.photos.upload.useMutation({ onError: (err) => toast.error(err.message) });
 
   const [showCreate, setShowCreate] = useState(false);
@@ -55,7 +55,8 @@ export default function Tools() {
   const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
   const [requestTool, setRequestTool] = useState<any>(null);
   const [requestReason, setRequestReason] = useState("");
-  const [requestPhotoUrl, setRequestPhotoUrl] = useState("");
+  const [requestPhotoUrls, setRequestPhotoUrls] = useState<string[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
   const [selectedToolTechnicians, setSelectedToolTechnicians] = useState<Record<number, string>>({});
 
   const activeTechnicians = usersList.filter((u: any) => u.role === "user" && u.active !== false);
@@ -294,8 +295,8 @@ export default function Tools() {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={requestTool !== null} onOpenChange={(open) => { if (!open) { setRequestTool(null); setRequestReason(""); setRequestPhotoUrl(""); } }}>
-          <DialogContent className="sm:max-w-md rounded-2xl">
+        <Dialog open={requestTool !== null} onOpenChange={(open) => { if (!open) { setRequestTool(null); setRequestReason(""); setRequestPhotoUrls([]); } }}>
+          <DialogContent className="sm:max-w-md rounded-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Solicitar troca / descarte</DialogTitle></DialogHeader>
             <p className="text-sm text-[#60708d]">Ferramenta #{requestTool?.id} — {requestTool?.name}</p>
             <div className="space-y-4 mt-2">
@@ -305,42 +306,65 @@ export default function Tools() {
               </div>
               <div>
                 <Label className="flex items-center justify-between">
-                  <span>Foto obrigatória do item <span className="text-red-500">*</span></span>
-                  {requestPhotoUrl && <span className="text-xs text-emerald-600 font-medium">Foto anexada ✓</span>}
+                  <span>Fotos do item (máximo 3, pelo menos 1 obrigatória) <span className="text-red-500">*</span></span>
+                  <span className="text-xs text-[#8390a7] font-medium">{requestPhotoUrls.length}/3 fotos</span>
                 </Label>
                 <div className="mt-1">
                   <Input
                     type="file"
                     accept="image/*"
+                    multiple
+                    disabled={requestPhotoUrls.length >= 3}
                     onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = async () => {
-                        const base64 = reader.result as string;
+                      const files = Array.from(e.target.files || []);
+                      if (files.length === 0 || !requestTool) return;
+                      const remainingSlots = 3 - requestPhotoUrls.length;
+                      const filesToProcess = files.slice(0, remainingSlots);
+                      if (files.length > remainingSlots) {
+                        toast.error("O limite máximo é de 3 fotos por solicitação.");
+                      }
+                      setIsUploading(true);
+                      for (const file of filesToProcess) {
                         try {
+                          const base64 = await new Promise<string>((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result as string);
+                            reader.onerror = reject;
+                            reader.readAsDataURL(file);
+                          });
                           const base64Data = base64.includes(",") ? base64.split(",")[1] : base64;
                           const res = await uploadPhotoMutation.mutateAsync({ entityType: "tool", entityId: requestTool.id, fileName: file.name, mimeType: file.type || "image/jpeg", base64: base64Data, caption: "Foto para solicitação de troca" });
                           if (res?.url) {
-                            setRequestPhotoUrl(res.url);
-                            toast.success("Foto anexada com sucesso!");
+                            setRequestPhotoUrls(prev => [...prev, res.url].slice(0, 3));
                           }
                         } catch (err: any) {
                           toast.error(err.message || "Erro ao enviar foto");
                         }
-                      };
-                      reader.readAsDataURL(file);
+                      }
+                      setIsUploading(false);
+                      toast.success("Foto(s) anexada(s) com sucesso!");
                     }}
                   />
                 </div>
-                {requestPhotoUrl && (
-                  <div className="mt-2 relative w-20 h-20 rounded-lg overflow-hidden border border-[#dfe6f2]">
-                    <img src={requestPhotoUrl} alt="Foto da troca" className="w-full h-full object-cover" />
+                {requestPhotoUrls.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {requestPhotoUrls.map((url, idx) => (
+                      <div key={idx} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[#dfe6f2] group">
+                        <img src={url} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setRequestPhotoUrls(prev => prev.filter((_, i) => i !== idx))}
+                          className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-0.5 text-[10px] w-5 h-5 flex items-center justify-center opacity-80 hover:opacity-100"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
-              <Button disabled={!requestReason.trim() || !requestPhotoUrl || requestSwapMut.isPending} onClick={() => requestTool && requestSwapMut.mutate({ toolId: requestTool.id, reason: `${requestReason.trim()}${requestPhotoUrl ? ` [Foto: ${requestPhotoUrl}]` : ""}` })} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white font-semibold">
-                {requestSwapMut.isPending ? "Enviando..." : "Enviar solicitação"}
+              <Button disabled={!requestReason.trim() || requestPhotoUrls.length === 0 || requestSwapMut.isPending || isUploading} onClick={() => requestTool && requestSwapMut.mutate({ toolId: requestTool.id, reason: `${requestReason.trim()}${requestPhotoUrls.map(u => ` [Foto: ${u}]`).join("")}` })} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white font-semibold">
+                {isUploading ? "Enviando fotos..." : requestSwapMut.isPending ? "Enviando..." : "Enviar solicitação"}
               </Button>
             </div>
           </DialogContent>
