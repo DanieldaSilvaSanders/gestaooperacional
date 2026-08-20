@@ -833,3 +833,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Integrar o componente ImageViewer em AdminRequests.tsx ao clicar nas fotos anexadas pelas solicitações
 - [x] Garantir suporte a botões de download direto, visualização do original e exibição de legendas idêntico ao padrão dos EPIs
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Múltiplas Fotos em Solicitações de Troca/Descarte
+- [x] Atualizar o modal de solicitação em EPIs.tsx para aceitar upload de múltiplos arquivos simultaneamente (`multiple` no input de arquivo)
+- [x] Atualizar AdminRequests.tsx para extrair e renderizar todas as fotos anexadas pelo técnico em galeria navegável com visualização e download em tela cheia
+- [x] Executar testes automatizados Vitest e build de produção com sucesso

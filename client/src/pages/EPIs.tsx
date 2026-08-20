@@ -68,7 +68,7 @@ export default function EPIs() {
   const [obsEpi, setObsEpi] = useState<any>(null);
   const [obsText, setObsText] = useState("");
   const [swapReason, setSwapReason] = useState("");
-  const [swapPhotoUrl, setSwapPhotoUrl] = useState("");
+  const [swapPhotoUrls, setSwapPhotoUrls] = useState<string[]>([]);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [photoEpiId, setPhotoEpiId] = useState<number | null>(null);
   const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
@@ -196,7 +196,7 @@ export default function EPIs() {
       toast.success("Solicitação enviada ao gestor com sucesso");
       setShowSwapDialog(false);
       setSwapReason("");
-      setSwapPhotoUrl("");
+      setSwapPhotoUrls([]);
       setSelectedEpi(null);
       refetchEpis();
     },
@@ -479,8 +479,8 @@ export default function EPIs() {
         </Dialog>
 
         {/* Modal Solicitar Troca / Descarte */}
-        <Dialog open={showSwapDialog} onOpenChange={setShowSwapDialog}>
-          <DialogContent className="sm:max-w-md rounded-2xl">
+        <Dialog open={showSwapDialog} onOpenChange={(open) => { if (!open) { setShowSwapDialog(false); setSwapReason(""); setSwapPhotoUrls([]); } }}>
+          <DialogContent className="sm:max-w-md rounded-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Solicitar Troca / Manutenção — {selectedEpi?.name}</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
               <div>
@@ -489,42 +489,59 @@ export default function EPIs() {
               </div>
               <div>
                 <Label className="flex items-center justify-between">
-                  <span>Foto obrigatória do item <span className="text-red-500">*</span></span>
-                  {swapPhotoUrl && <span className="text-xs text-emerald-600 font-medium">Foto anexada ✓</span>}
+                  <span>Fotos obrigatórias do item (múltiplas permitidas) <span className="text-red-500">*</span></span>
+                  {swapPhotoUrls.length > 0 && <span className="text-xs text-emerald-600 font-medium">{swapPhotoUrls.length} foto(s) anexada(s) ✓</span>}
                 </Label>
-                <div className="mt-1 flex items-center gap-3">
+                <div className="mt-1">
                   <Input
                     type="file"
                     accept="image/*"
+                    multiple
                     onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = async () => {
-                        const base64 = reader.result as string;
+                      const files = Array.from(e.target.files || []);
+                      if (files.length === 0 || !selectedEpi) return;
+                      setIsUploading(true);
+                      for (const file of files) {
                         try {
+                          const base64 = await new Promise<string>((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result as string);
+                            reader.onerror = reject;
+                            reader.readAsDataURL(file);
+                          });
                           const base64Data = base64.includes(",") ? base64.split(",")[1] : base64;
                           const res = await uploadPhotoMutation.mutateAsync({ entityType: "epi", entityId: selectedEpi.id, fileName: file.name, mimeType: file.type || "image/jpeg", base64: base64Data, caption: "Foto para solicitação de troca" });
                           if (res?.url) {
-                            setSwapPhotoUrl(res.url);
-                            toast.success("Foto anexada com sucesso!");
+                            setSwapPhotoUrls(prev => [...prev, res.url]);
                           }
                         } catch (err: any) {
                           toast.error(err.message || "Erro ao enviar foto");
                         }
-                      };
-                      reader.readAsDataURL(file);
+                      }
+                      setIsUploading(false);
+                      toast.success("Foto(s) anexada(s) com sucesso!");
                     }}
                   />
                 </div>
-                {swapPhotoUrl && (
-                  <div className="mt-2 relative w-20 h-20 rounded-lg overflow-hidden border border-[#dfe6f2]">
-                    <img src={swapPhotoUrl} alt="Foto da troca" className="w-full h-full object-cover" />
+                {swapPhotoUrls.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {swapPhotoUrls.map((url, idx) => (
+                      <div key={idx} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[#dfe6f2] group">
+                        <img src={url} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setSwapPhotoUrls(prev => prev.filter((_, i) => i !== idx))}
+                          className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-0.5 text-[10px] w-5 h-5 flex items-center justify-center opacity-80 hover:opacity-100"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
-              <Button onClick={() => selectedEpi && requestSwapMutation.mutate({ epiId: selectedEpi.id, reason: `${swapReason}${swapPhotoUrl ? ` [Foto: ${swapPhotoUrl}]` : ""}` })} disabled={!swapReason.trim() || !swapPhotoUrl || requestSwapMutation.isPending} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white font-semibold">
-                {requestSwapMutation.isPending ? "Enviando..." : "Enviar solicitação"}
+              <Button onClick={() => selectedEpi && requestSwapMutation.mutate({ epiId: selectedEpi.id, reason: `${swapReason}${swapPhotoUrls.map(u => ` [Foto: ${u}]`).join("")}` })} disabled={!swapReason.trim() || swapPhotoUrls.length === 0 || requestSwapMutation.isPending || isUploading} className="w-full rounded-xl bg-[#d38b13] hover:bg-[#b87710] text-white font-semibold">
+                {isUploading ? "Enviando fotos..." : requestSwapMutation.isPending ? "Enviando..." : "Enviar solicitação"}
               </Button>
             </div>
           </DialogContent>
