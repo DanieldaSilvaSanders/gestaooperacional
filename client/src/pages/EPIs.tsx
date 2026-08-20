@@ -40,6 +40,22 @@ export default function EPIs() {
   const availableEpis = epis.filter((epi: any) => getStockState(epi) !== "Manutenção" && getStockState(epi) !== "Descarte");
   const maintenanceEpis = epis.filter((epi: any) => getStockState(epi) === "Manutenção");
   const discardedEpis = epis.filter((epi: any) => getStockState(epi) === "Descarte");
+
+  // Subcomponente para exibir a foto do EPI nas seções de manutenção/descarte
+  const EpiStockPhoto = ({ epiId }: { epiId: number }) => {
+    const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "epi", entityId: epiId });
+    if (photos.length === 0) return null;
+    const photo = photos[0];
+    const url = photo.url.startsWith("http") || photo.url.startsWith("data:") || photo.url.startsWith("/manus-storage/") ? photo.url : `/manus-storage/${photo.url.replace(/^\/+/, "")}`;
+    return (
+      <div className="relative w-14 h-14 rounded-lg overflow-hidden border border-[#dfe6f2] bg-[#f8fafd] flex-shrink-0 group">
+        <img src={url} alt="Foto do EPI" className="w-full h-full object-cover group-hover:scale-105 transition" />
+        <a href={url} target="_blank" rel="noopener noreferrer" className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-[10px] font-medium transition">
+          Ver
+        </a>
+      </div>
+    );
+  };
   const filteredEpis = availableEpis;
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -215,11 +231,14 @@ export default function EPIs() {
                 <CardContent className="p-4 space-y-3">
                   {maintenanceEpis.map((epi: any) => (
                     <div key={epi.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
-                      <div>
-                        <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p>
-                        <p className="text-xs text-[#60708d]">
-                          {epi.lastTechnicianName ? `Técnico anterior: ${epi.lastTechnicianName}` : "Sem técnico vinculado"}
-                        </p>
+                      <div className="flex items-center gap-3">
+                        <EpiStockPhoto epiId={epi.id} />
+                        <div>
+                          <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p>
+                          <p className="text-xs text-[#60708d]">
+                            {epi.lastTechnicianName ? `Técnico anterior: ${epi.lastTechnicianName}` : "Sem técnico vinculado"}
+                          </p>
+                        </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         {renderReturnToTechnician(epi)}
@@ -237,7 +256,13 @@ export default function EPIs() {
                 <CardContent className="p-4 space-y-3">
                   {discardedEpis.map((epi: any) => (
                     <div key={epi.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
-                      <div><p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p><p className="text-xs text-[#60708d]">Sem técnico vinculado</p></div>
+                      <div className="flex items-center gap-3">
+                        <EpiStockPhoto epiId={epi.id} />
+                        <div>
+                          <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p>
+                          <p className="text-xs text-[#60708d]">Sem técnico vinculado</p>
+                        </div>
+                      </div>
                       <div className="flex flex-wrap items-center gap-2">
                         {renderReturnToTechnician(epi)}
                         <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMutation.mutate({ id: epi.id, state: "Disponível" })}>Retornar ao disponível</Button>

@@ -810,3 +810,8 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Atualizar AdminRequests.tsx para analisar e extrair URLs de fotos anexadas em `[Foto: ...]` na razão da solicitação
 - [x] Renderizar a pré-visualização visual da foto e botão de ampliação no card de solicitações do gestor
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Miniaturas de Fotos nas Seções de Manutenção e Descarte
+- [x] Criar componente EpiStockPhoto para consultar e exibir miniaturas de fotos nos cards de manutenção e descarte em EPIs.tsx
+- [x] Adicionar link de ampliação "Ver" com abertura em nova aba para inspeção visual do item pelo gestor
+- [x] Executar testes automatizados Vitest e build de produção com sucesso
