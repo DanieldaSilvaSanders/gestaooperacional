@@ -1,0 +1,1 @@
+ALTER TABLE `epis` ADD `caNumber` varchar(64);

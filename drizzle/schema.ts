@@ -98,6 +98,7 @@ export const epis = mysqlTable("epis", {
   id: int("id").autoincrement().primaryKey(),
   managerId: int("managerId"),
   name: varchar("name", { length: 160 }).notNull(),
+  caNumber: varchar("caNumber", { length: 64 }),
   status: varchar("status", { length: 80 }).default("Em uso").notNull(),
   technicianId: int("technicianId"),
   note: text("note"),

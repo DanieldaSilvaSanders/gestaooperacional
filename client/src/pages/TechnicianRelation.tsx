@@ -266,9 +266,12 @@ export default function TechnicianRelation() {
                           return (
                             <div key={epi.id} className="p-3 rounded-xl border border-[#e7ebf2] bg-[#f9fafc] space-y-2">
                               <div className="flex items-center justify-between gap-3">
-                                <div>
+                                  <div>
                                   <p className="font-semibold text-xs text-[#17243c]">{epi.name}</p>
-                                  <Badge className="mt-1 text-[10px] rounded-full">{epi.status}</Badge>
+                                  {epi.caNumber && (
+                                    <p className="text-[11px] text-[#8390a7]">CA: {epi.caNumber}</p>
+                                  )}
+                                  <Badge className="mt-1 text-[10px] rounded-full bg-blue-100 text-blue-800 hover:bg-blue-100">Em uso no estoque do técnico</Badge>
                                 </div>
                                 {isAdmin && (
                                   <Button

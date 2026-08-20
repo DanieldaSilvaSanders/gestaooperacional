@@ -46,9 +46,9 @@ export default function EPIs() {
   const [showSwapDialog, setShowSwapDialog] = useState(false);
   const [selectedEpi, setSelectedEpi] = useState<any>(null);
   const [selectedTechnicianId, setSelectedTechnicianId] = useState<string>("");
-  const [formData, setFormData] = useState({ name: "", status: "Disponível" });
+  const [formData, setFormData] = useState({ name: "", caNumber: "", status: "Disponível" });
   const [editEpi, setEditEpi] = useState<any>(null);
-  const [editForm, setEditForm] = useState({ name: "", technicianId: 0, note: "", status: "Em uso" });
+  const [editForm, setEditForm] = useState({ name: "", caNumber: "", technicianId: 0, note: "", status: "Em uso" });
   const [obsEpi, setObsEpi] = useState<any>(null);
   const [obsText, setObsText] = useState("");
   const [swapReason, setSwapReason] = useState("");
@@ -109,7 +109,7 @@ export default function EPIs() {
     onSuccess: () => {
       toast.success("EPI cadastrado com sucesso");
       setShowCreateDialog(false);
-      setFormData({ name: "", status: "Disponível" });
+      setFormData({ name: "", caNumber: "", status: "Disponível" });
       setSelectedTechnicianId("");
       refetchEpis();
     },
@@ -357,10 +357,10 @@ export default function EPIs() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => {
-                              setEditEpi(epi);
-                              setEditForm({ name: epi.name, technicianId: epi.technicianId || 0, note: epi.note || "", status: getStockState(epi) });
-                            }}
+                  onClick={() => {
+                    setEditEpi(epi);
+                    setEditForm({ name: epi.name, caNumber: epi.caNumber || "", technicianId: epi.technicianId || 0, note: epi.note || "", status: epi.status });
+                  }}
                             className="rounded-xl text-xs h-8 px-2.5 text-[#1456d9] border-[#1456d9]/30 hover:bg-[#1456d9]/10"
                             title="Editar / Vincular Técnico"
                           >
@@ -429,6 +429,10 @@ export default function EPIs() {
                 <Input className="mt-1" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="Ex: Capacete de Segurança" />
               </div>
               <div>
+                <Label>Número do CA (Certificado de Aprovação)</Label>
+                <Input className="mt-1" value={formData.caNumber} onChange={e => setFormData({ ...formData, caNumber: e.target.value })} placeholder="Ex: CA 12345" />
+              </div>
+              <div>
                 <Label>Vincular a Técnico (Opcional)</Label>
                 <Select value={selectedTechnicianId} onValueChange={setSelectedTechnicianId}>
                   <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione o técnico..." /></SelectTrigger>
@@ -438,7 +442,7 @@ export default function EPIs() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button onClick={() => createEpiMutation.mutate({ name: formData.name, status: formData.status, technicianId: selectedTechnicianId && selectedTechnicianId !== "0" ? Number(selectedTechnicianId) : undefined })} disabled={!formData.name.trim() || createEpiMutation.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
+              <Button onClick={() => createEpiMutation.mutate({ name: formData.name, caNumber: formData.caNumber, status: formData.status, technicianId: selectedTechnicianId && selectedTechnicianId !== "0" ? Number(selectedTechnicianId) : undefined })} disabled={!formData.name.trim() || createEpiMutation.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
                 {createEpiMutation.isPending ? "Cadastrando..." : "Cadastrar EPI"}
               </Button>
             </div>
@@ -483,6 +487,10 @@ export default function EPIs() {
                 <Input className="mt-1" value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} />
               </div>
               <div>
+                <Label>Número do CA (Certificado de Aprovação)</Label>
+                <Input className="mt-1" value={editForm.caNumber} onChange={e => setEditForm({ ...editForm, caNumber: e.target.value })} placeholder="Ex: CA 12345" />
+              </div>
+              <div>
                 <Label>Estado do estoque</Label>
                 <Select value={editForm.status} onValueChange={status => setEditForm(f => ({ ...f, status }))}>
                   <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
@@ -498,7 +506,7 @@ export default function EPIs() {
                 <Label>Observações</Label>
                 <Textarea className="mt-1" value={editForm.note} onChange={e => setEditForm({ ...editForm, note: e.target.value })} rows={3} placeholder="Estado de conservação, observações..." />
               </div>
-              <Button onClick={() => editEpi && updateEpiMutation.mutate({ id: editEpi.id, name: editForm.name, technicianId: editForm.technicianId, note: editForm.note, status: editForm.technicianId > 0 ? "Em uso" : editForm.status })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+              <Button onClick={() => editEpi && updateEpiMutation.mutate({ id: editEpi.id, name: editForm.name, caNumber: editForm.caNumber, technicianId: editForm.technicianId, note: editForm.note, status: editForm.technicianId > 0 ? "Em uso" : editForm.status })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
                 {updateEpiMutation.isPending ? "Salvando..." : "Salvar alterações"}
               </Button>
             </div>

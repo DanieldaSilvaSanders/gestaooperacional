@@ -71,6 +71,13 @@
       "when": 1786728781556,
       "tag": "0009_dashing_groot",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1787226723063,
+      "tag": "0010_black_swordsman",
+      "breakpoints": true
     }
   ]
 }

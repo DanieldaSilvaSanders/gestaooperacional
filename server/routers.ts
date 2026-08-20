@@ -1220,6 +1220,7 @@ export const appRouter = router({
     create: adminProcedure.input(z.object({
       technicianId: z.number().optional(),
       name: z.string().min(2),
+      caNumber: z.string().optional(),
       status: z.string().optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -1231,6 +1232,7 @@ export const appRouter = router({
         managerId: managerTenantId(ctx.user),
         technicianId: techId,
         name: input.name,
+        caNumber: input.caNumber || null,
         status: defaultStatus,
         note: null,
       });
@@ -1254,7 +1256,7 @@ export const appRouter = router({
       }
       return { success: true };
     }),
-    update: protectedProcedure.input(z.object({ id: z.number(), name: z.string().min(2).optional(), technicianId: z.number().optional(), note: z.string().optional(), status: z.string().optional() })).mutation(async ({ input, ctx }) => {
+    update: protectedProcedure.input(z.object({ id: z.number(), name: z.string().min(2).optional(), caNumber: z.string().optional(), technicianId: z.number().optional(), note: z.string().optional(), status: z.string().optional() })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const scope = resourceScope(ctx.user, epis.managerId, epis.technicianId);

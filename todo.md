@@ -771,3 +771,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] O campo `note` foi corrigido na tabela `epis` dentro da rotina de exclusão de usuários, eliminando qualquer falha de consulta SQL.
 - [x] Agora, a exclusão de um técnico desvincula e retorna perfeitamente todas as ferramentas, EPIs e veículos para o estoque do gestor como disponíveis, registrando a nota de retorno e o log de auditoria.
 - [x] Testes automatizados Vitest e build de produção executados e aprovados com sucesso.
+
+## Adicionar Campo CA nos EPIs e Corrigir Status "Em uso"
+- [x] Adicionar coluna caNumber na tabela epis em drizzle/schema.ts e gerar migração
+- [x] Atualizar o backend e rotas tRPC de EPIs para incluir e persistir o CA
+- [x] Atualizar a página de EPIs (EPIs.tsx) para permitir cadastrar/editar o CA e exibi-lo nos cards
+- [x] Ajustar a página de Relação por Técnico (TechnicianRelation.tsx) para exibir EPIs vinculados como "Em uso no estoque do técnico"
+- [x] Validar testes automatizados Vitest, build de produção e salvar checkpoint final
