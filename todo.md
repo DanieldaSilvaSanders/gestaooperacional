@@ -799,3 +799,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Identificação Sequencial a Partir de 0
 - [x] Atualizar exibição visual de IDs de ferramentas, EPIs e veículos para iniciar em #0 e crescer sequencialmente por ordem de criação
 - [x] Validar testes automatizados Vitest e build de produção com sucesso
+
+## Exibição do CA ao Lado do ID nos EPIs
+- [x] Atualizar o cabeçalho dos cards de EPI em EPIs.tsx para exibir o CA ao lado do ID visual (ex: ID: #0 · CA: 12.345)
+- [x] Validar testes automatizados Vitest e build de produção com sucesso

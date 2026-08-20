@@ -284,7 +284,7 @@ export default function EPIs() {
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div>
-                        <span className="text-xs font-bold text-[#8390a7]">ID: #{epis.indexOf(epi)}</span>
+                        <span className="text-xs font-bold text-[#8390a7]">ID: #{epis.indexOf(epi)} {epi.caNumber ? `· CA: ${epi.caNumber}` : ""}</span>
                         <CardTitle className="text-lg font-bold text-[#10213f] mt-0.5">{epi.name}</CardTitle>
                       </div>
                       <Badge className={`rounded-full text-[11px] font-semibold ${getStockState(epi) === "Em uso" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
