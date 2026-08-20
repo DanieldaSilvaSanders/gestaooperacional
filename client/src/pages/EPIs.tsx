@@ -56,7 +56,13 @@ export default function EPIs() {
       </div>
     );
   };
-  const filteredEpis = availableEpis;
+
+  const filteredEpis = availableEpis.filter((epi: any, idx: number) => {
+    const visualIdStr = String(idx);
+    const nameMatch = searchText.trim() === "" || epi.name.toLowerCase().includes(searchText.toLowerCase()) || (epi.caNumber && epi.caNumber.toLowerCase().includes(searchText.toLowerCase()));
+    const idMatch = searchId.trim() === "" || visualIdStr === searchId.trim() || String(epi.id).includes(searchId.trim());
+    return nameMatch && idMatch;
+  });
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showSwapDialog, setShowSwapDialog] = useState(false);

@@ -852,3 +852,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Botão de Atualizar Dados na Barra de Navegação
 - [x] Adicionar botão "Atualizar" na barra de navegação superior (`TopNav.tsx`) para renovar os dados da tela mantendo o contexto, aba e posição de visualização
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Ativação e Correção das Abas de Pesquisa em EPIs
+- [x] Corrigir a filtragem em tempo real na página de EPIs (`EPIs.tsx`) para combinar a busca por ID visual/numérico e nome/CA do EPI instantaneamente
+- [x] Executar testes automatizados Vitest e build de produção com sucesso
