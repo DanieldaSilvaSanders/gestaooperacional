@@ -140,3 +140,10 @@ export const onCall = mysqlTable("onCall", {
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+
+export const appSettings = mysqlTable("appSettings", {
+  id: int("id").autoincrement().primaryKey(),
+  managerId: int("managerId"),
+  maxPhotosPerRequest: int("maxPhotosPerRequest").default(3).notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});

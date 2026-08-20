@@ -842,3 +842,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Limite de até 3 Fotos por Solicitação
 - [x] Limitar os formulários de solicitação de troca de EPIs (EPIs.tsx) e ferramentas (Tools.tsx) a no máximo 3 fotos por pedido, com contador indicador e validação de limite
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Configuração de Limite de Fotos por Solicitação
+- [x] Criar tabela `appSettings` e rotas tRPC (`settings.get`, `settings.update`) para gerenciar o limite máximo de fotos por requisição
+- [x] Adicionar painel de configuração na aba de Configurações (`SettingsPage.tsx`) para o gestor ajustar o limite (ex: 5 fotos)
+- [x] Integrar o limite dinâmico em EPIs, ferramentas e veículos (excluindo sobreaviso)
+- [x] Executar testes automatizados Vitest e build de produção com sucesso

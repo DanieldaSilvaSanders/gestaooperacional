@@ -10,7 +10,7 @@ import { ENV } from "./_core/env";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { getOverview, listTools, listVehicles, listRequests, getDb } from "./db";
 import { verifyAdminPassword } from "./auth";
-import { adminCredentials, tools, vehicles, maintenances, requests, epis, photos, users, itemLogs } from "../drizzle/schema";
+import { adminCredentials, tools, vehicles, maintenances, requests, epis, photos, users, itemLogs, appSettings } from "../drizzle/schema";
 import { onCall } from "../drizzle/schema";
 import { storagePut, storageGetSignedUrl } from "./storage";
 import { findConsecutiveScheduleConflict, normalizeScheduleDay, startOfUtcDay } from "./oncallRules";
@@ -433,6 +433,28 @@ export const appRouter = router({
       if (!targetCred) throw new TRPCError({ code: "NOT_FOUND", message: "Credencial do usuário não encontrada." });
 
       return { success: true as const, password: targetCred.plainPassword || "Senha não disponível (foi definida em versão anterior)" };
+    }),
+  }),
+
+  settings: router({
+    get: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return { maxPhotosPerRequest: 3 };
+      const mId = ctx.user.isPrimary ? null : (ctx.user.managerId ?? ctx.user.id);
+      const row = (await db.select().from(appSettings).where(mId ? eq(appSettings.managerId, mId) : eq(appSettings.managerId, 0)).limit(1))[0];
+      return { maxPhotosPerRequest: row ? row.maxPhotosPerRequest : 3 };
+    }),
+    update: adminProcedure.input(z.object({ maxPhotosPerRequest: z.number().int().min(1).max(10) })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível." });
+      const mId = ctx.user.isPrimary ? null : (ctx.user.managerId ?? ctx.user.id);
+      const existing = (await db.select().from(appSettings).where(mId ? eq(appSettings.managerId, mId) : eq(appSettings.managerId, 0)).limit(1))[0];
+      if (existing) {
+        await db.update(appSettings).set({ maxPhotosPerRequest: input.maxPhotosPerRequest, updatedAt: new Date() }).where(eq(appSettings.id, existing.id));
+      } else {
+        await db.insert(appSettings).values({ managerId: mId ?? 0, maxPhotosPerRequest: input.maxPhotosPerRequest });
+      }
+      return { success: true as const };
     }),
   }),
 
