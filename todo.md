@@ -856,3 +856,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 ## Ativação e Correção das Abas de Pesquisa em EPIs
 - [x] Corrigir a filtragem em tempo real na página de EPIs (`EPIs.tsx`) para combinar a busca por ID visual/numérico e nome/CA do EPI instantaneamente
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Botão Flutuante de Atualização
+- [x] Transformar o botão "Atualizar" em um elemento flutuante fixo no canto inferior direito (`fixed bottom-6 right-6 z-50`), garantindo que permaneça visível durante toda a rolagem da página
+- [x] Executar testes automatizados Vitest e build de produção com sucesso

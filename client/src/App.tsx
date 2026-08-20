@@ -3,6 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
+import { RefreshCw } from "lucide-react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -114,6 +115,14 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
+          <button
+            onClick={() => window.location.reload()}
+            className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-[#10213f] hover:bg-[#159a78] text-white px-4 py-3 rounded-2xl shadow-2xl border border-white/20 font-semibold text-xs md:text-sm transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-[0_10px_25px_rgba(0,0,0,0.3)]"
+            title="Atualizar dados da página atual"
+          >
+            <RefreshCw className="h-4 w-4 animate-spin-hover" />
+            <span>Atualizar</span>
+          </button>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
