@@ -187,11 +187,37 @@ function AdminRequestsContent() {
                   {photoUrl && (
                     <div className="mt-2">
                       <p className="text-xs font-semibold text-[#8390a7] mb-1">Foto anexada pelo técnico:</p>
-                      <div className="relative w-32 h-32 rounded-lg overflow-hidden border border-[#dfe6f2] bg-[#f8fafd] group">
-                        <img src={photoUrl} alt="Foto da solicitação" className="w-full h-full object-cover group-hover:scale-105 transition" />
-                        <a href={photoUrl} target="_blank" rel="noopener noreferrer" className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-medium transition">
-                          Ampliar
-                        </a>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="relative w-32 h-32 rounded-lg overflow-hidden border border-[#dfe6f2] bg-[#f8fafd] group">
+                          <img src={photoUrl} alt="Foto da solicitação" className="w-full h-full object-cover group-hover:scale-105 transition" />
+                          <a href={photoUrl} target="_blank" rel="noopener noreferrer" className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-medium transition">
+                            Ampliar
+                          </a>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs border-[#1456d9] text-[#1456d9] hover:bg-[#1456d9]/10 gap-1.5"
+                          onClick={async () => {
+                            try {
+                              const res = await fetch(photoUrl);
+                              const blob = await res.blob();
+                              const blobUrl = window.URL.createObjectURL(blob);
+                              const link = document.createElement("a");
+                              link.href = blobUrl;
+                              link.download = `solicitacao_${req.id}_foto.jpg`;
+                              document.body.appendChild(link);
+                              link.click();
+                              document.body.removeChild(link);
+                              window.URL.revokeObjectURL(blobUrl);
+                              toast.success("Download da foto iniciado!");
+                            } catch {
+                              window.open(photoUrl, "_blank");
+                            }
+                          }}
+                        >
+                          Baixar foto
+                        </Button>
                       </div>
                     </div>
                   )}

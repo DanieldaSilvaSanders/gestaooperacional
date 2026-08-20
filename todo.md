@@ -824,3 +824,7 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Adicionar suporte ao entityType `tool` na procedure `photos.upload` e `photos.list` no backend (`server/routers.ts`)
 - [x] Atualizar Tools.tsx para enviar `entityType: "tool"` ao anexar fotos para solicitação de troca/descarte de ferramentas, eliminando o erro "Manutenção não encontrada"
 - [x] Executar testes automatizados Vitest e build de produção com sucesso
+
+## Botão de Download de Foto nas Solicitações do Gestor
+- [x] Adicionar botão "Baixar foto" nos cards de solicitação em AdminRequests.tsx para download direto do anexo enviado pelo técnico
+- [x] Executar testes automatizados Vitest e build de produção com sucesso
