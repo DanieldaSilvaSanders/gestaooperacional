@@ -978,3 +978,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Testar edição, fotos, formatos, limites e visualização mobile antes do checkpoint
 
       
+
+## Correção da galeria móvel e fallback nominal
+- [x] Auditar por que as imagens anexadas aparecem indisponíveis no celular
+- [x] Garantir que a galeria carregue imagens same-origin com fallback e retry seguros
+- [x] Exibir o nome real de cada arquivo quando a imagem não puder ser carregada
+- [x] Manter o modal de edição, exclusão e limite dinâmico de fotos funcionando
+- [x] Validar desktop/mobile, testes e build antes de publicar

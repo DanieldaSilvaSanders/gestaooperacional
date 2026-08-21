@@ -13,3 +13,9 @@ Com sessão autenticada de técnico, a solicitação pendente real #600001 mostr
 O modal de edição da solicitação #600001 abriu corretamente em sessão real de técnico. Ele exibiu a descrição atual, as três miniaturas reais com controles de exclusão, contador 3/3, seletor de imagens e os botões Cancelar/Salvar alterações. Nenhuma foto apareceu como ícone quebrado no modal.
 
 No teste visual, remover uma foto no modal mudou o contador de 3/3 para 2/3 e habilitou o seletor de arquivos; em seguida, o cancelamento fechou o modal e restaurou a solicitação real com as três fotos intactas. Nenhuma alteração de banco foi salva durante esse teste.
+
+Após a nova correção, o domínio publicado foi aberto sem a sessão autenticada do técnico e permaneceu no estado de carregamento/shell de autenticação; isso não permite usar o domínio público para inspecionar solicitações reais sem novo login. A validação funcional autenticada deve continuar no preview do projeto, onde a sessão de técnico já foi validada anteriormente.
+
+Na prévia autenticada do técnico após a correção, a solicitação pendente #600001 passou a exibir as duas imagens JPEG atuais como miniaturas reais no card, sem o bloco “Foto indisponível”. A sessão carregou normalmente após aguardar a inicialização; o contador permaneceu consistente com os anexos existentes.
+
+No modal autenticado, foi simulada uma falha de carregamento em uma miniatura sem alterar o banco. O componente encontrou o anexo e acionou o fallback nominal previsto; a próxima inspeção visual deve confirmar o texto renderizado no lugar da imagem.

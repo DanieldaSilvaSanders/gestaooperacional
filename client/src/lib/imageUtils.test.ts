@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IMAGE_FILE_ACCEPT, detectImageMimeType } from "./imageUtils";
+import { getImageFileName, IMAGE_FILE_ACCEPT, detectImageMimeType } from "./imageUtils";
 
 describe("image upload format detection", () => {
   it("normalizes the non-standard image/jpg MIME type to image/jpeg", () => {
@@ -16,5 +16,15 @@ describe("image upload format detection", () => {
     expect(IMAGE_FILE_ACCEPT).toContain(".jpg");
     expect(IMAGE_FILE_ACCEPT).toContain(".jpeg");
     expect(IMAGE_FILE_ACCEPT).toContain(".png");
+  });
+
+  it("extracts the readable file name from storage URLs and removes query strings", () => {
+    expect(getImageFileName("/manus-storage/960013/tool/1787347683831-minha%20foto.jpg?retry=1", 0)).toBe("minha foto.jpg");
+    expect(getImageFileName("https://cdn.example.com/uploads/foto.png#preview", 1)).toBe("foto.png");
+  });
+
+  it("uses a stable fallback name when the attachment has no usable path", () => {
+    expect(getImageFileName("data:image/jpeg;base64,abc", 2)).toBe("foto_anexada_3.jpg");
+    expect(getImageFileName(null, 0)).toBe("foto_anexada_1.jpg");
   });
 });

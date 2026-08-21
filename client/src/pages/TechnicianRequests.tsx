@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 import { ImageViewer } from "@/components/ImageViewer";
-import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
+import { getImageFileName, IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
 import { toast } from "sonner";
 import { AlertCircle, CheckCircle2, Clock3, FileText, Filter, Loader2, Pencil, Trash2, Upload, XCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -197,6 +197,7 @@ function RequestEditDialog({
   const [reason, setReason] = useState("");
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [failedPhotoIndexes, setFailedPhotoIndexes] = useState<Set<number>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const entityType = requestPhotoEntityType(request);
   const canAttachPhotos = Boolean(entityType && request?.itemId);
@@ -206,6 +207,7 @@ function RequestEditDialog({
     const extracted = extractReason(request.reason);
     setReason(extracted.reason === "Sem descrição informada." ? "" : extracted.reason);
     setPhotoUrls(extracted.photos);
+    setFailedPhotoIndexes(new Set());
     setIsUploading(false);
   }, [open, request]);
 
@@ -306,7 +308,13 @@ function RequestEditDialog({
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {photoUrls.map((url, index) => (
                   <div key={`${url}-${index}`} className="group relative aspect-square overflow-hidden rounded-xl border border-[#dfe6f2] bg-[#f8fafd]">
-                    <img src={url} alt={`Foto anexada ${index + 1}`} className="h-full w-full object-contain p-1" loading="eager" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+                    {failedPhotoIndexes.has(index) ? (
+                      <div className="flex h-full w-full items-center justify-center p-2 text-center">
+                        <span className="max-w-full break-words text-[10px] font-semibold leading-4 text-[#60708d]" title={getImageFileName(url, index)}>{getImageFileName(url, index)}</span>
+                      </div>
+                    ) : (
+                      <img src={url} alt={`Foto anexada ${index + 1}`} className="h-full w-full object-contain p-1" loading="eager" decoding="async" onError={() => setFailedPhotoIndexes((current) => new Set(current).add(index))} />
+                    )}
                     <button
                       type="button"
                       aria-label={`Excluir foto ${index + 1}`}
@@ -341,6 +349,7 @@ function RequestCard({ request, onEdit }: { request: any; onEdit: (request: any)
     .map((photo: unknown) => normalizeRequestPhotoUrl(typeof photo === "string" ? photo : ""))
     .filter((photo: string): photo is string => Boolean(photo));
   const [photos, setPhotos] = useState<string[]>(primaryPhotos);
+  const photoNames = photos.map((photo, index) => getImageFileName(photo, index));
   const [failedPhotoIndexes, setFailedPhotoIndexes] = useState<Set<number>>(new Set());
   const [retriedPhotoIndexes, setRetriedPhotoIndexes] = useState<Set<number>>(new Set());
   const [fullscreenIndex, setFullscreenIndex] = useState<number | null>(null);
@@ -411,10 +420,10 @@ function RequestCard({ request, onEdit }: { request: any; onEdit: (request: any)
                     type="button"
                     onClick={() => failedPhotoIndexes.has(index) ? window.open(photo, "_blank", "noopener,noreferrer") : setFullscreenIndex(index)}
                     className="group block h-24 w-24 overflow-hidden rounded-xl border border-[#dfe6f2] bg-[#f8fafd] text-left sm:h-28 sm:w-28"
-                    aria-label={`Abrir foto anexada ${index + 1}`}
+                    aria-label={`Abrir ${photoNames[index] || `foto anexada ${index + 1}`}`}
                   >
                     {failedPhotoIndexes.has(index) ? (
-                      <span className="flex h-full w-full flex-col items-center justify-center gap-1 px-2 text-center text-[10px] font-semibold text-[#8390a7]"><span>Foto indisponível</span><span className="text-[9px] text-[#1456d9] underline">Abrir original</span></span>
+                      <span className="flex h-full w-full items-center justify-center px-2 text-center text-[10px] font-semibold leading-4 text-[#60708d]" title={photoNames[index]}>{photoNames[index]}</span>
                     ) : (
                       <img
                         src={photo}
@@ -433,6 +442,7 @@ function RequestCard({ request, onEdit }: { request: any; onEdit: (request: any)
                 <ImageViewer
                   src={photos[fullscreenIndex]}
                   images={photos}
+                  fileNames={photoNames}
                   currentIndex={fullscreenIndex}
                   onNavigate={setFullscreenIndex}
                   onClose={() => setFullscreenIndex(null)}

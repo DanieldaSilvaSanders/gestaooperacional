@@ -31,6 +31,36 @@ export function detectImageMimeType(file: Pick<File, "type" | "name">): string |
 export const IMAGE_FILE_ACCEPT = IMAGE_EXTENSIONS.map((extension) => `.${extension}`).join(",");
 
 /**
+ * Obtém um nome legível para um anexo mesmo quando o backend só persiste a URL.
+ * Os caminhos do armazenamento podem conter timestamp, pastas, query string ou caracteres codificados.
+ */
+export function getImageFileName(value: string | null | undefined, fallbackIndex = 0): string {
+  const fallback = `foto_anexada_${fallbackIndex + 1}.jpg`;
+  if (!value) return fallback;
+
+  const decodeSegment = (segment: string | undefined) => {
+    if (!segment) return "";
+    try {
+      return decodeURIComponent(segment).trim();
+    } catch {
+      return segment.trim();
+    }
+  };
+
+  try {
+    const rawUrl = value.trim();
+    if (!rawUrl || rawUrl.startsWith("data:")) return fallback;
+    const parsed = new URL(rawUrl, "https://storage.local");
+    const decoded = decodeSegment(parsed.pathname.split("/").filter(Boolean).pop());
+    return decoded.replace(/^\d{12,}-/, "") || fallback;
+  } catch {
+    const withoutQuery = value.split(/[?#]/, 1)[0];
+    const decoded = decodeSegment(withoutQuery.split("/").filter(Boolean).pop());
+    return decoded.replace(/^\d{12,}-/, "") || fallback;
+  }
+}
+
+/**
  * Comprime uma imagem File redimensionando para maxDimension e convertendo para JPEG/WebP com qualidade ajustada.
  */
 export async function compressImage(file: File, maxDimension = 1600, quality = 0.85): Promise<File> {

@@ -1,16 +1,18 @@
 import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, X, ExternalLink, Download } from "lucide-react";
+import { getImageFileName } from "@/lib/imageUtils";
 
 interface ImageViewerProps {
   src: string | null;
   images?: string[];
+  fileNames?: string[];
   captions?: string[];
   currentIndex?: number;
   onClose: () => void;
   onNavigate?: (index: number) => void;
 }
 
-export function ImageViewer({ src, images = [], captions = [], currentIndex = 0, onClose, onNavigate }: ImageViewerProps) {
+export function ImageViewer({ src, images = [], fileNames = [], captions = [], currentIndex = 0, onClose, onNavigate }: ImageViewerProps) {
   const [activeIdx, setActiveIdx] = useState(currentIndex);
 
   useEffect(() => {
@@ -20,6 +22,7 @@ export function ImageViewer({ src, images = [], captions = [], currentIndex = 0,
   const list = images.length > 0 ? images : src ? [src] : [];
   const currentSrc = list[activeIdx] || src;
   const currentCaption = captions[activeIdx] || "";
+  const currentFileName = fileNames[activeIdx] || getImageFileName(currentSrc, activeIdx);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -41,11 +44,16 @@ export function ImageViewer({ src, images = [], captions = [], currentIndex = 0,
 
   const [imgError, setImgError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [failedThumbnailIndexes, setFailedThumbnailIndexes] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     setImgError(false);
     setIsLoading(true);
   }, [currentSrc]);
+
+  useEffect(() => {
+    setFailedThumbnailIndexes(new Set());
+  }, [list.join("|")]);
 
   if (!currentSrc) return null;
 
@@ -146,8 +154,9 @@ export function ImageViewer({ src, images = [], captions = [], currentIndex = 0,
         )}
 
         {imgError ? (
-          <div className="text-center p-8 bg-white/10 rounded-xl text-white">
-            <p className="text-sm font-semibold mb-2">Não foi possível carregar a imagem em tela cheia.</p>
+          <div className="max-w-sm rounded-xl bg-white/10 p-8 text-center text-white">
+            <p className="mb-2 text-sm font-semibold">Não foi possível carregar a imagem em tela cheia.</p>
+            <p className="mb-3 break-words text-xs font-medium text-white/80" title={currentFileName}>{currentFileName}</p>
             <a href={currentSrc} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">
               Abrir arquivo original em nova aba
             </a>
@@ -198,7 +207,11 @@ export function ImageViewer({ src, images = [], captions = [], currentIndex = 0,
                 idx === activeIdx ? "border-blue-500 scale-105" : "border-transparent opacity-60 hover:opacity-100"
               }`}
             >
-              <img src={imgUrl} alt={`Miniatura ${idx + 1}`} className="w-full h-full object-cover" />
+              {failedThumbnailIndexes.has(idx) ? (
+                <span className="flex h-full w-full items-center justify-center p-1 text-center text-[8px] font-semibold leading-3 text-white/90" title={fileNames[idx] || getImageFileName(imgUrl, idx)}>{fileNames[idx] || getImageFileName(imgUrl, idx)}</span>
+              ) : (
+                <img src={imgUrl} alt={fileNames[idx] || `Miniatura ${idx + 1}`} className="h-full w-full object-cover" onError={() => setFailedThumbnailIndexes((current) => new Set(current).add(idx))} />
+              )}
             </button>
           ))}
         </div>
