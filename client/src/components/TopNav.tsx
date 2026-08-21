@@ -1,8 +1,12 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Activity, LayoutDashboard, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Users, ClipboardList, Menu, X, LogOut, Settings, RefreshCw } from "lucide-react";
+import { Activity, LayoutDashboard, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Users, ClipboardList, Menu, X, LogOut, Settings, RefreshCw, KeyRound, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useLocation } from "wouter";
 import { AppLogo } from "@/components/AppLogo";
 import { isTechnicianRole, roleLabel } from "@shared/userRoles";
@@ -14,6 +18,31 @@ export function TopNav() {
   const isPrimaryManager = isAdmin && user?.isPrimary === true;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [passwordFields, setPasswordFields] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const changePassword = trpc.users.changeOwnPassword.useMutation({
+    onSuccess: () => {
+      toast.success("Senha alterada com sucesso. Entre novamente usando a nova senha.");
+      setPasswordFields({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setChangePasswordOpen(false);
+      logout();
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  const openChangePassword = () => {
+    setPasswordFields({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    setChangePasswordOpen(true);
+  };
+
+  const submitPasswordChange = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (passwordFields.newPassword !== passwordFields.confirmPassword) {
+      toast.error("A confirmação da nova senha não confere.");
+      return;
+    }
+    changePassword.mutate(passwordFields);
+  };
 
   const navItems = [
     { label: "Visão Geral", path: "/", icon: LayoutDashboard },
@@ -96,6 +125,14 @@ export function TopNav() {
                       <Settings className="h-3.5 w-3.5 text-[#d9f36a]" /> Configurações
                     </button>
                   )}
+                  {isTechnicianRole(user?.role) && (
+                    <button
+                      onClick={() => { setProfileDropdownOpen(false); openChangePassword(); }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-white/80 hover:bg-white/10 transition text-left"
+                    >
+                      <KeyRound className="h-3.5 w-3.5 text-[#d9f36a]" /> Trocar senha
+                    </button>
+                  )}
                   <button
                     onClick={() => { setProfileDropdownOpen(false); logout(); }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-400 hover:bg-red-500/10 transition text-left"
@@ -141,21 +178,64 @@ export function TopNav() {
               );
             })}
           </div>
-          <div className="pt-3 border-t border-[#1c325b] flex items-center justify-between">
+          <div className="pt-3 border-t border-[#1c325b] flex items-center justify-between gap-2">
             {user && (
-              <span className="text-xs text-[#a0aec0]">
+              <span className="min-w-0 text-xs text-[#a0aec0]">
                 Logado como <strong className="text-white">{user.name || user.email}</strong> ({roleLabel(user.role)})
               </span>
             )}
-            <button
-              onClick={() => logout()}
-              className="flex items-center gap-1.5 bg-red-500/10 text-red-400 px-3 py-1.5 rounded-xl text-xs font-semibold"
-            >
-              <LogOut className="h-3.5 w-3.5" /> Sair
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {isTechnicianRole(user?.role) && (
+                <button
+                  onClick={() => { setMobileMenuOpen(false); openChangePassword(); }}
+                  className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-white"
+                >
+                  <KeyRound className="h-3.5 w-3.5 text-[#d9f36a]" /> Senha
+                </button>
+              )}
+              <button
+                onClick={() => logout()}
+                className="flex items-center gap-1.5 bg-red-500/10 text-red-400 px-3 py-1.5 rounded-xl text-xs font-semibold"
+              >
+                <LogOut className="h-3.5 w-3.5" /> Sair
+              </button>
+            </div>
           </div>
         </div>
       )}
+
+      <Dialog open={changePasswordOpen} onOpenChange={setChangePasswordOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Trocar minha senha</DialogTitle>
+            <DialogDescription>
+              Informe a senha atual e defina uma nova senha para o seu acesso de {roleLabel(user?.role)}.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitPasswordChange} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="current-operational-password">Senha atual</Label>
+              <Input id="current-operational-password" type="password" autoComplete="current-password" value={passwordFields.currentPassword} onChange={(event) => setPasswordFields({ ...passwordFields, currentPassword: event.target.value })} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-operational-password">Nova senha</Label>
+              <Input id="new-operational-password" type="password" autoComplete="new-password" minLength={4} maxLength={128} value={passwordFields.newPassword} onChange={(event) => setPasswordFields({ ...passwordFields, newPassword: event.target.value })} required />
+              <p className="text-xs text-muted-foreground">Use pelo menos 4 caracteres.</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="confirm-operational-password">Confirmar nova senha</Label>
+              <Input id="confirm-operational-password" type="password" autoComplete="new-password" minLength={4} maxLength={128} value={passwordFields.confirmPassword} onChange={(event) => setPasswordFields({ ...passwordFields, confirmPassword: event.target.value })} required />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setChangePasswordOpen(false)} disabled={changePassword.isPending}>Cancelar</Button>
+              <Button type="submit" disabled={changePassword.isPending || !passwordFields.currentPassword || !passwordFields.newPassword || !passwordFields.confirmPassword}>
+                {changePassword.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
+                Alterar senha
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }

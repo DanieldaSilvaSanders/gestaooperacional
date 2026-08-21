@@ -131,6 +131,57 @@ describe("users administration permissions", () => {
     expect(insertValues).toHaveBeenCalledWith(expect.objectContaining({ itemType: "vehicle", note: expect.stringContaining("Técnico Excluído") }));
     expect(deleteWhere).toHaveBeenCalledTimes(2);
   });
+
+  it.each(["user", "auxiliar_tecnico", "tecnico_infra"] as const)("permite que %s troque a própria senha", async (role) => {
+    const { hash } = await import("bcrypt");
+    const updates: any[] = [];
+    const credential = { userId: 7, login: "tecnico", passwordHash: await hash("senha-atual", 4), plainPassword: "senha-atual" };
+    const db = {
+      select: () => ({ from: () => ({ where: () => ({ limit: async () => [credential] }) }) }),
+      transaction: async (callback: (tx: any) => Promise<unknown>) => callback({
+        update: () => ({ set: (values: any) => { updates.push(values); return { where: async () => [{ affectedRows: 1 }] }; } }),
+        insert: () => ({ values: async (values: any) => { updates.push({ audit: values }); return []; } }),
+      }),
+    };
+    getDbMock.mockResolvedValue(db);
+    const caller = appRouter.createCaller(context(role));
+
+    await expect(caller.users.changeOwnPassword({ currentPassword: "senha-atual", newPassword: "senha-nova", confirmPassword: "senha-nova" })).resolves.toEqual({ success: true });
+    expect(updates).toContainEqual(expect.objectContaining({ passwordHash: expect.stringMatching(/^\$2/), plainPassword: "senha-nova" }));
+    expect(updates).toContainEqual(expect.objectContaining({ audit: expect.objectContaining({ action: "Senha alterada pelo próprio usuário", technicianId: 7 }) }));
+  });
+
+  it("recusa a troca de senha quando a senha atual está incorreta", async () => {
+    const { hash } = await import("bcrypt");
+    getDbMock.mockResolvedValue({
+      select: () => ({ from: () => ({ where: () => ({ limit: async () => [{ userId: 7, passwordHash: await hash("senha-correta", 4) }] }) }) }),
+    });
+    const caller = appRouter.createCaller(context("auxiliar_tecnico"));
+
+    await expect(caller.users.changeOwnPassword({ currentPassword: "senha-errada", newPassword: "senha-nova", confirmPassword: "senha-nova" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("bloqueia gestores de usar a mutação destinada a perfis operacionais", async () => {
+    const caller = appRouter.createCaller(context("admin"));
+    await expect(caller.users.changeOwnPassword({ currentPassword: "qualquer", newPassword: "senha-nova", confirmPassword: "senha-nova" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("mantém a visualização protegida da senha nova pelo gestor", async () => {
+    const { hash } = await import("bcrypt");
+    const rows = [
+      [{ userId: 1, passwordHash: await hash("senha-do-gestor", 4) }],
+      [{ role: "user", isPrimary: false }],
+      [{ id: 7 }],
+      [{ userId: 7, plainPassword: "senha-nova" }],
+    ];
+    let selectCount = 0;
+    getDbMock.mockResolvedValue({
+      select: () => ({ from: () => ({ where: () => ({ limit: async () => rows[selectCount++] ?? [] }) }) }),
+    });
+    const caller = appRouter.createCaller(context("admin"));
+
+    await expect(caller.users.revealPassword({ userId: 7, managerPassword: "senha-do-gestor" })).resolves.toMatchObject({ success: true, password: "senha-nova" });
+  });
 });
 
       

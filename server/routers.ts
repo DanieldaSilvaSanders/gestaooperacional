@@ -288,6 +288,41 @@ export const appRouter = router({
         .where(teamFilter ? and(eq(users.active, true), teamFilter, inArray(users.role, TECHNICIAN_ROLES)) : and(eq(users.active, true), inArray(users.role, TECHNICIAN_ROLES)))
         .orderBy(users.name);
     }),
+    changeOwnPassword: protectedProcedure.input(z.object({
+      currentPassword: z.string().min(1, "Informe a senha atual."),
+      newPassword: z.string().trim().min(4, "A nova senha deve ter pelo menos 4 caracteres.").max(128, "A nova senha é muito longa."),
+      confirmPassword: z.string().min(1, "Confirme a nova senha."),
+    })).mutation(async ({ input, ctx }) => {
+      if (!isTechnicianRole(ctx.user.role)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "A troca de senha por conta própria está disponível somente para usuários operacionais." });
+      }
+      if (input.newPassword !== input.confirmPassword) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A confirmação da nova senha não confere." });
+      }
+      if (input.currentPassword === input.newPassword) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A nova senha deve ser diferente da senha atual." });
+      }
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível." });
+      const credential = (await db.select().from(adminCredentials).where(eq(adminCredentials.userId, ctx.user.id)).limit(1))[0];
+      if (!credential) throw new TRPCError({ code: "NOT_FOUND", message: "Credencial do usuário não encontrada." });
+      const isCurrentPasswordValid = await verifyAdminPassword(input.currentPassword, credential.passwordHash);
+      if (!isCurrentPasswordValid) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "A senha atual está incorreta." });
+      }
+      const { hash } = await import("bcrypt");
+      const passwordHash = await hash(input.newPassword, 10);
+      const now = new Date();
+      await db.transaction(async (tx: any) => {
+        const updated = await tx.update(adminCredentials).set({ passwordHash, plainPassword: input.newPassword, updatedAt: now }).where(eq(adminCredentials.userId, ctx.user.id));
+        if (!updated[0]?.affectedRows) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Credencial do usuário não encontrada." });
+        }
+        await tx.update(users).set({ updatedAt: now }).where(eq(users.id, ctx.user.id));
+        await tx.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "user", itemId: ctx.user.id, technicianId: ctx.user.id, action: "Senha alterada pelo próprio usuário", note: "Senha operacional atualizada pelo usuário." });
+      });
+      return { success: true as const };
+    }),
     create: adminProcedure.input(z.object({
       name: z.string().trim().min(2, "Informe o nome completo."),
       login: z.string().trim().min(2, "Informe o login de acesso."),

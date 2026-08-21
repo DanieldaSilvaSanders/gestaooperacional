@@ -960,3 +960,12 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Atualizar sessão, navegação, permissões e testes para todos os perfis
 
       
+
+## Troca de senha pelos perfis operacionais
+- [x] Permitir que Técnico, Auxiliar Técnico e Técnico Infra alterem a própria senha informando a senha atual
+- [x] Validar nova senha, confirmação e impedir alteração sem autenticação da senha vigente
+- [x] Manter o gestor autorizado a visualizar a senha atual pelo fluxo protegido existente
+- [x] Encerrar a sessão atual após a troca e exigir a nova senha no próximo acesso
+- [x] Adicionar testes de autorização, troca de senha, visualização pelo gestor e validação mobile
+
+      
