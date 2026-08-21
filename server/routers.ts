@@ -14,7 +14,7 @@ import { adminCredentials, tools, vehicles, maintenances, requests, epis, photos
 import { onCall } from "../drizzle/schema";
 import { storagePut } from "./storage";
 import { findConsecutiveScheduleConflict, normalizeScheduleDay, startOfUtcDay } from "./oncallRules";
-import { isPrimaryManager, managerScope, managerTenantId, resourceScope, teamScope } from "./tenant";
+import { isPrimaryManager, isTechnicianRole, managerScope, managerTenantId, resourceScope, teamScope, TECHNICIAN_ROLES } from "./tenant";
 
 const STOCK_STATES = ["Disponível", "Manutenção", "Descarte"] as const;
 type StockState = (typeof STOCK_STATES)[number];
@@ -81,10 +81,65 @@ async function ensureTeamTechnician(db: any, user: any, technicianId: number) {
   const teamFilter = teamScope(user, users.managerId);
   const technician = (await db.select({ id: users.id, role: users.role, active: users.active }).from(users).where(
     teamFilter
-      ? and(eq(users.id, technicianId), eq(users.role, "user"), eq(users.active, true), teamFilter)
-      : and(eq(users.id, technicianId), eq(users.role, "user"), eq(users.active, true)),
+      ? and(eq(users.id, technicianId), inArray(users.role, TECHNICIAN_ROLES), eq(users.active, true), teamFilter)
+      : and(eq(users.id, technicianId), inArray(users.role, TECHNICIAN_ROLES), eq(users.active, true)),
   ).limit(1))[0];
   if (!technician) throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione um técnico ativo da sua equipe." });
+}
+
+async function copyManagerSettings(tx: any, fromManagerId: number, toManagerId: number) {
+  if (fromManagerId === toManagerId) return;
+  const source = (await tx.select().from(appSettings).where(eq(appSettings.managerId, fromManagerId)).limit(1))[0];
+  if (!source) return;
+  const target = (await tx.select({ id: appSettings.id }).from(appSettings).where(eq(appSettings.managerId, toManagerId)).limit(1))[0];
+  if (!target) {
+    await tx.insert(appSettings).values({ managerId: toManagerId, maxPhotosPerRequest: source.maxPhotosPerRequest });
+  }
+}
+
+async function transferTeamToManager(tx: any, fromManagerId: number, toManagerId: number) {
+  if (fromManagerId === toManagerId) return;
+  await tx.update(users).set({ managerId: toManagerId }).where(eq(users.managerId, fromManagerId));
+  await tx.update(tools).set({ managerId: toManagerId }).where(eq(tools.managerId, fromManagerId));
+  await tx.update(epis).set({ managerId: toManagerId }).where(eq(epis.managerId, fromManagerId));
+  await tx.update(vehicles).set({ managerId: toManagerId }).where(eq(vehicles.managerId, fromManagerId));
+  await tx.update(maintenances).set({ managerId: toManagerId }).where(eq(maintenances.managerId, fromManagerId));
+  await tx.update(requests).set({ managerId: toManagerId }).where(eq(requests.managerId, fromManagerId));
+  await tx.update(onCall).set({ managerId: toManagerId }).where(eq(onCall.managerId, fromManagerId));
+  await tx.update(photos).set({ managerId: toManagerId }).where(eq(photos.managerId, fromManagerId));
+  await tx.update(itemLogs).set({ managerId: toManagerId }).where(eq(itemLogs.managerId, fromManagerId));
+  await copyManagerSettings(tx, fromManagerId, toManagerId);
+}
+
+async function transferTechnicianToManager(tx: any, technicianId: number, fromManagerId: number, toManagerId: number) {
+  if (fromManagerId === toManagerId) return;
+
+  const assignedTools = await tx.select({ id: tools.id }).from(tools).where(and(eq(tools.managerId, fromManagerId), eq(tools.technicianId, technicianId)));
+  const assignedEpis = await tx.select({ id: epis.id }).from(epis).where(and(eq(epis.managerId, fromManagerId), eq(epis.technicianId, technicianId)));
+  const assignedVehicles = await tx.select({ id: vehicles.id }).from(vehicles).where(and(eq(vehicles.managerId, fromManagerId), eq(vehicles.technicianId, technicianId)));
+  const assignedMaintenances = await tx.select({ id: maintenances.id }).from(maintenances).where(and(eq(maintenances.managerId, fromManagerId), eq(maintenances.technicianId, technicianId)));
+
+  await tx.update(tools).set({ managerId: toManagerId }).where(and(eq(tools.managerId, fromManagerId), eq(tools.technicianId, technicianId)));
+  await tx.update(epis).set({ managerId: toManagerId }).where(and(eq(epis.managerId, fromManagerId), eq(epis.technicianId, technicianId)));
+  await tx.update(vehicles).set({ managerId: toManagerId }).where(and(eq(vehicles.managerId, fromManagerId), eq(vehicles.technicianId, technicianId)));
+  await tx.update(maintenances).set({ managerId: toManagerId }).where(and(eq(maintenances.managerId, fromManagerId), eq(maintenances.technicianId, technicianId)));
+  await tx.update(requests).set({ managerId: toManagerId }).where(and(eq(requests.managerId, fromManagerId), eq(requests.technicianId, technicianId)));
+  await tx.update(onCall).set({ managerId: toManagerId }).where(and(eq(onCall.managerId, fromManagerId), eq(onCall.technicianId, technicianId)));
+
+  const photoScopes = [
+    ["tool", assignedTools.map((row: { id: number }) => row.id)],
+    ["epi", assignedEpis.map((row: { id: number }) => row.id)],
+    ["vehicle", assignedVehicles.map((row: { id: number }) => row.id)],
+    ["maintenance", assignedMaintenances.map((row: { id: number }) => row.id)],
+  ] as const;
+  for (const [entityType, entityIds] of photoScopes) {
+    if (entityIds.length) {
+      await tx.update(photos).set({ managerId: toManagerId }).where(and(eq(photos.managerId, fromManagerId), eq(photos.entityType, entityType), inArray(photos.entityId, entityIds)));
+      await tx.update(itemLogs).set({ managerId: toManagerId }).where(and(eq(itemLogs.managerId, fromManagerId), eq(itemLogs.itemType, entityType), inArray(itemLogs.itemId, entityIds)));
+    }
+  }
+  await tx.update(itemLogs).set({ managerId: toManagerId }).where(and(eq(itemLogs.managerId, fromManagerId), eq(itemLogs.technicianId, technicianId)));
+  await copyManagerSettings(tx, fromManagerId, toManagerId);
 }
 
 export const appRouter = router({
@@ -230,7 +285,7 @@ export const appRouter = router({
         return list.map(u => ({ ...u, hasCredential: credMap.has(u.id), credentialLogin: credMap.get(u.id) || u.email || "—" }));
       }
       return db.select({ id: users.id, name: users.name, email: users.email, role: users.role, managerId: users.managerId }).from(users)
-        .where(teamFilter ? and(eq(users.active, true), teamFilter, eq(users.role, "user")) : and(eq(users.active, true), eq(users.role, "user")))
+        .where(teamFilter ? and(eq(users.active, true), teamFilter, inArray(users.role, TECHNICIAN_ROLES)) : and(eq(users.active, true), inArray(users.role, TECHNICIAN_ROLES)))
         .orderBy(users.name);
     }),
     create: adminProcedure.input(z.object({
@@ -239,13 +294,13 @@ export const appRouter = router({
       password: z.string().trim().min(4, "A senha deve ter pelo menos 4 caracteres."),
       email: z.string().trim().email("Informe um email válido.").optional().or(z.literal("")),
       phone: z.string().trim().max(40).optional(),
-      role: z.enum(["user", "admin"]).default("user"),
+      role: z.enum(["admin", "user", "auxiliar_tecnico", "tecnico_infra"]).default("user"),
     })).mutation(async ({ input, ctx }) => {
-      const db = await getDb();
-      if (!db) return { success: false as const, message: "Banco de dados indisponível." };
       if (input.role === "admin" && !isPrimaryManager(ctx.user)) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor principal (admin) pode criar novos gestores." });
       }
+      const db = await getDb();
+      if (!db) return { success: false as const, message: "Banco de dados indisponível." };
       const loginClean = input.login.toLowerCase().trim();
       const existingLogin = await db.select({ id: adminCredentials.id }).from(adminCredentials).where(or(eq(adminCredentials.login, loginClean), eq(adminCredentials.email, loginClean))).limit(1);
       if (existingLogin[0]) {
@@ -276,7 +331,7 @@ export const appRouter = router({
         passwordHash,
         plainPassword: input.password,
       });
-      await db.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "user", itemId: newUserId, technicianId: input.role === "user" ? newUserId : null, action: input.role === "admin" ? "Gestor criado" : "Técnico criado", note: input.name });
+      await db.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "user", itemId: newUserId, technicianId: isTechnicianRole(input.role) ? newUserId : null, action: input.role === "admin" ? "Gestor criado" : "Usuário operacional criado", note: input.name });
       return { success: true as const, id: newUserId };
     }),
     update: adminProcedure.input(z.object({
@@ -286,7 +341,7 @@ export const appRouter = router({
       password: z.string().trim().min(4, "A senha deve ter pelo menos 4 caracteres.").optional().or(z.literal("")),
       email: z.string().trim().email("Informe um email válido.").optional().or(z.literal("")),
       phone: z.string().trim().max(40).optional(),
-      role: z.enum(["user", "admin"]).optional(),
+      role: z.enum(["admin", "user", "auxiliar_tecnico", "tecnico_infra"]).optional(),
       active: z.boolean().optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
@@ -302,6 +357,12 @@ export const appRouter = router({
       if (input.id === ctx.user.id && input.active === false) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "O gestor atual não pode desativar a própria conta." });
       }
+      if (input.id === ctx.user.id && input.role && input.role !== "admin") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "O usuário gestor atual não pode remover o próprio acesso administrativo." });
+      }
+      if (current.role === "admin" && input.role && input.role !== "admin" && !isPrimaryManager(ctx.user)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor principal pode alterar o perfil de outro gestor." });
+      }
       const email = input.email ? input.email.toLowerCase() : undefined;
       const loginClean = input.login ? input.login.toLowerCase().trim() : undefined;
 
@@ -312,28 +373,44 @@ export const appRouter = router({
         }
       }
 
-      const { id, password, login: _login, ...patch } = input;
+      const { id, password, login: _login, role: requestedRole, ...patch } = input;
       const updateValues: any = { ...patch };
       if (email !== undefined) updateValues.email = email || null;
-      await db.update(users).set(updateValues).where(eq(users.id, id));
+      if (requestedRole) updateValues.role = requestedRole;
 
-      if (loginClean || (password && password.length >= 4)) {
-        const existingCred = (await db.select().from(adminCredentials).where(eq(adminCredentials.userId, id)).limit(1))[0];
-        const newLogin = loginClean || existingCred?.login || current.email || `user${id}`;
-        if (password && password.length >= 4) {
-          const { hash } = await import("bcrypt");
-          const passwordHash = await hash(password, 10);
-          if (existingCred) {
-            await db.update(adminCredentials).set({ login: newLogin, passwordHash, plainPassword: password }).where(eq(adminCredentials.userId, id));
-          } else {
-            await db.insert(adminCredentials).values({ userId: id, login: newLogin, passwordHash, plainPassword: password });
-          }
-        } else if (loginClean && existingCred) {
-          await db.update(adminCredentials).set({ login: newLogin }).where(eq(adminCredentials.userId, id));
+      await db.transaction(async (tx: any) => {
+        const currentTenantId = current.managerId ?? current.id;
+        const actingTenantId = managerTenantId(ctx.user);
+        const roleChanged = Boolean(requestedRole && requestedRole !== current.role);
+        if (roleChanged && current.role === "admin" && requestedRole !== "admin") {
+          await transferTeamToManager(tx, currentTenantId, actingTenantId);
+          updateValues.managerId = actingTenantId;
+        } else if (roleChanged && current.role !== "admin" && requestedRole === "admin") {
+          await transferTechnicianToManager(tx, id, currentTenantId, id);
+          updateValues.managerId = null;
+          updateValues.isPrimary = false;
         }
-      }
 
-      await db.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "user", itemId: input.id, technicianId: current.role === "user" ? input.id : null, action: "Usuário atualizado", note: current.name ?? null });
+        await tx.update(users).set(updateValues).where(eq(users.id, id));
+
+        if (loginClean || (password && password.length >= 4)) {
+          const existingCred = (await tx.select().from(adminCredentials).where(eq(adminCredentials.userId, id)).limit(1))[0];
+          const newLogin = loginClean || existingCred?.login || current.email || `user${id}`;
+          if (password && password.length >= 4) {
+            const { hash } = await import("bcrypt");
+            const passwordHash = await hash(password, 10);
+            if (existingCred) {
+              await tx.update(adminCredentials).set({ login: newLogin, passwordHash, plainPassword: password }).where(eq(adminCredentials.userId, id));
+            } else {
+              await tx.insert(adminCredentials).values({ userId: id, login: newLogin, passwordHash, plainPassword: password });
+            }
+          } else if (loginClean && existingCred) {
+            await tx.update(adminCredentials).set({ login: newLogin }).where(eq(adminCredentials.userId, id));
+          }
+        }
+
+        await tx.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "user", itemId: input.id, technicianId: isTechnicianRole(requestedRole ?? current.role) ? input.id : null, action: roleChanged ? "Perfil do usuário alterado" : "Usuário atualizado", note: current.name ?? null });
+      });
       return { success: true as const };
     }),
     setActive: adminProcedure.input(z.object({
@@ -361,8 +438,8 @@ export const appRouter = router({
       const targetScope = teamScope(ctx.user, users.managerId);
       const userRecord = (await db.select().from(users).where(targetScope ? and(eq(users.id, input.id), targetScope) : eq(users.id, input.id)).limit(1))[0];
       if (!userRecord) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não encontrado." });
-      if (userRecord.role !== "user") {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "A exclusão definitiva está disponível somente para técnicos." });
+      if (!isTechnicianRole(userRecord.role)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A exclusão definitiva está disponível somente para usuários operacionais." });
       }
 
       const technicianName = userRecord.name || `Técnico #${input.id}`;
@@ -733,7 +810,7 @@ export const appRouter = router({
       const current = (await db.select().from(tools).where(scope ? and(eq(tools.id, input.id), scope) : eq(tools.id, input.id)).limit(1))[0];
       if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Ferramenta não encontrada." });
       const technician = (await db.select({ id: users.id, role: users.role, active: users.active }).from(users).where(eq(users.id, input.technicianId)).limit(1))[0];
-      if (!technician || technician.role !== "user" || technician.active === false) throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione um técnico ativo válido." });
+      if (!technician || !isTechnicianRole(technician.role) || technician.active === false) throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione um profissional operacional ativo válido." });
       const note = input.note?.trim();
       const transitionNote = `Retornado ao técnico #${input.technicianId}${note ? `: ${note}` : ""}`;
       const publicNote = current.publicNote ? `${current.publicNote}\n---\n${transitionNote}` : transitionNote;
@@ -1460,7 +1537,7 @@ export const appRouter = router({
       const current = (await db.select().from(epis).where(scope ? and(eq(epis.id, input.id), scope) : eq(epis.id, input.id)).limit(1))[0];
       if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "EPI não encontrado." });
       const technician = (await db.select({ id: users.id, role: users.role, active: users.active }).from(users).where(eq(users.id, input.technicianId)).limit(1))[0];
-      if (!technician || technician.role !== "user" || technician.active === false) throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione um técnico ativo válido." });
+      if (!technician || !isTechnicianRole(technician.role) || technician.active === false) throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione um profissional operacional ativo válido." });
       const note = input.note?.trim();
       const transitionNote = `Retornado ao técnico #${input.technicianId}${note ? `: ${note}` : ""}`;
       const updatedNote = current.note ? `${current.note}\n---\n${transitionNote}` : transitionNote;

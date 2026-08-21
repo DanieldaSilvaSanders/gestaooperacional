@@ -950,3 +950,13 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Testar desktop e mobile, executar Vitest/TypeScript/build e só então publicar
 
       
+
+## Perfis adicionais e conversão de usuários
+- [x] Adicionar o perfil Auxiliar Técnico ao cadastro e à edição de usuários
+- [x] Adicionar o perfil Técnico da Infraestrutura / Técnico Infra ao cadastro e à edição de usuários
+- [x] Permitir a alteração controlada entre Técnico, Auxiliar Técnico e Técnico Infra
+- [x] Permitir promover um usuário para Gestor somente com autorização administrativa e escopo próprio
+- [x] Garantir que o novo gestor tenha acesso ao estoque, sobreaviso, técnicos e cadastros da própria equipe sem misturar dados de outros gestores
+- [x] Atualizar sessão, navegação, permissões e testes para todos os perfis
+
+      

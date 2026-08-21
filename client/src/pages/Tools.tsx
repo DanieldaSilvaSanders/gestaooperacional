@@ -14,6 +14,7 @@ import { ChevronLeft, Eye, EyeOff, MessageSquarePlus, Pencil, Plus, Trash2, Wren
 import { ItemLogsModal } from "@/components/ItemLogsModal";
 import { StockRequestEvidence } from "@/components/StockRequestEvidence";
 import { useState } from "react";
+import { isTechnicianRole } from "@shared/userRoles";
 import { toast } from "sonner";
 
 export default function Tools() {
@@ -63,7 +64,7 @@ export default function Tools() {
   const [isUploading, setIsUploading] = useState(false);
   const [selectedToolTechnicians, setSelectedToolTechnicians] = useState<Record<number, string>>({});
 
-  const activeTechnicians = usersList.filter((u: any) => u.role === "user" && u.active !== false);
+  const activeTechnicians = usersList.filter((u: any) => isTechnicianRole(u.role) && u.active !== false);
   const renderReturnToTechnician = (tool: any) => {
     const selectedTechnicianId = selectedToolTechnicians[tool.id] ?? "";
     return isAdmin ? (
@@ -231,7 +232,7 @@ export default function Tools() {
                             className="h-8 px-2 text-xs rounded-lg border border-[#e7ebf2] bg-white text-[#17243c]"
                           >
                             <option value="0">Sem técnico (Retirar)</option>
-                            {usersList.filter((u: any) => u.role === "user").map((u: any) => (
+                            {usersList.filter((u: any) => isTechnicianRole(u.role)).map((u: any) => (
                               <option key={u.id} value={u.id}>{u.name || u.email}</option>
                             ))}
                           </select>
@@ -276,7 +277,7 @@ export default function Tools() {
                 <div><Label>Técnico responsável</Label>
                   <Select value={String(form.technicianId || "")} onValueChange={v => setForm(f => ({ ...f, technicianId: Number(v) }))}>
                     <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione" /></SelectTrigger>
-                    <SelectContent>{usersList.filter((u: any) => u.role === "user").map((u: any) => <SelectItem key={u.id} value={String(u.id)}>{u.name || u.email}</SelectItem>)}</SelectContent>
+                    <SelectContent>{usersList.filter((u: any) => isTechnicianRole(u.role)).map((u: any) => <SelectItem key={u.id} value={String(u.id)}>{u.name || u.email}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
               )}
@@ -403,7 +404,7 @@ export default function Tools() {
                     className="w-full h-10 px-3 mt-1 text-sm rounded-xl border border-[#e7ebf2] bg-white text-[#17243c]"
                   >
                     <option value="0">Sem técnico (Desvincular)</option>
-                    {usersList.filter((u: any) => u.role === "user").map((u: any) => (
+                    {usersList.filter((u: any) => isTechnicianRole(u.role)).map((u: any) => (
                       <option key={u.id} value={u.id}>{u.name}</option>
                     ))}
                   </select>

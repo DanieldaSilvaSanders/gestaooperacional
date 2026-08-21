@@ -8,6 +8,7 @@ import { trpc } from "@/lib/trpc";
 import { ImageViewer } from "@/components/ImageViewer";
 import { AlertCircle, CheckCircle2, Clock3, FileText, Filter, Loader2, XCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { isTechnicianRole } from "@shared/userRoles";
 
 type StatusFilter = "all" | "pending" | "review" | "approved" | "rejected";
 type TypeFilter = "all" | "maintenance" | "oncall" | "epi" | "tool";
@@ -272,7 +273,7 @@ export default function TechnicianRequests() {
     page,
     pageSize: 50,
   }, {
-    enabled: !loading && user?.role === "user",
+    enabled: !loading && isTechnicianRole(user?.role),
     refetchOnWindowFocus: true,
   });
 
@@ -299,7 +300,7 @@ export default function TechnicianRequests() {
     return <div className="min-h-screen bg-[#f5f7fb]" />;
   }
 
-  if (!user || user.role !== "user") {
+  if (!user || !isTechnicianRole(user.role)) {
     return (
       <div className="min-h-screen bg-[#f5f7fb] text-[#17243c]">
         <TopNav />

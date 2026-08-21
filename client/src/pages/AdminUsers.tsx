@@ -15,6 +15,7 @@ import { ArrowLeft, CheckCircle2, Clock3, Edit2, Eye, EyeOff, Loader2, Plus, Rot
 import { Fragment, FormEvent, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { roleLabel, type UserRole } from "@shared/userRoles";
 
 type ManagedUser = {
   id: number;
@@ -23,7 +24,7 @@ type ManagedUser = {
   credentialLogin?: string | null;
   email: string | null;
   phone?: string | null;
-  role: "user" | "admin";
+  role: UserRole;
   managerId?: number | null;
   isPrimary?: boolean | null;
   active?: boolean | null;
@@ -36,7 +37,7 @@ type UserForm = {
   password: string;
   email: string;
   phone: string;
-  role: "user" | "admin";
+  role: UserRole;
   active: boolean;
 };
 
@@ -56,7 +57,7 @@ function AdminUsersContent() {
   const utils = trpc.useUtils();
   const usersQuery = trpc.users.list.useQuery(undefined, { retry: false });
   const users = (usersQuery.data ?? []) as ManagedUser[];
-  const technicians = useMemo(() => users.filter((item) => item.role === "user"), [users]);
+  const technicians = useMemo(() => users.filter((item) => item.role !== "admin"), [users]);
   const managers = useMemo(() => [...users.filter((item) => item.role === "admin")].sort((a, b) => Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary)) || (a.name || "").localeCompare(b.name || "")), [users]);
   const displayUsers = useMemo(() => [...managers, ...technicians], [managers, technicians]);
 
@@ -79,7 +80,7 @@ function AdminUsersContent() {
   });
 
   const resetForm = () => setFormData(emptyForm);
-  const openCreate = (role: "user" | "admin" = "user") => {
+  const openCreate = (role: UserRole = "user") => {
     setFormData({ ...emptyForm, role });
     setShowCreateDialog(true);
   };
@@ -102,7 +103,7 @@ function AdminUsersContent() {
 
   const createUser = trpc.users.create.useMutation({
     onSuccess: async () => {
-      toast.success(formData.role === "admin" ? "Gestor cadastrado com sucesso." : "Técnico cadastrado com sucesso.");
+      toast.success(formData.role === "admin" ? "Gestor cadastrado com sucesso." : `${roleLabel(formData.role)} cadastrado com sucesso.`);
       setShowCreateDialog(false);
       resetForm();
       await refreshUsers();
@@ -167,6 +168,7 @@ function AdminUsersContent() {
 
   const isTargetingAdmin = formData.role === "admin";
   const canManageCredentials = currentUser?.isPrimary || !isTargetingAdmin;
+  const canChangeRole = Boolean(currentUser?.isPrimary || !isTargetingAdmin);
 
   const renderForm = (mode: "create" | "edit") => (
     <form onSubmit={mode === "create" ? handleCreate : handleUpdate} className="space-y-5">
@@ -212,19 +214,22 @@ function AdminUsersContent() {
           <Label htmlFor={`${mode}-phone`}>Telefone</Label>
           <Input id={`${mode}-phone`} autoComplete="tel" placeholder="(11) 99999-9999" value={formData.phone} onChange={(event) => setFormData({ ...formData, phone: event.target.value })} />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-2 sm:col-span-2">
           <Label>Perfil de acesso</Label>
-          {currentUser?.isPrimary ? (
-            <Select value={formData.role} onValueChange={(value: "user" | "admin") => setFormData({ ...formData, role: value })}>
+          {canChangeRole ? (
+            <Select value={formData.role} onValueChange={(value: UserRole) => setFormData({ ...formData, role: value })}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
+                {currentUser?.isPrimary && <SelectItem value="admin">Gestor</SelectItem>}
                 <SelectItem value="user">Técnico</SelectItem>
-                <SelectItem value="admin">Gestor</SelectItem>
+                <SelectItem value="auxiliar_tecnico">Auxiliar Técnico</SelectItem>
+                <SelectItem value="tecnico_infra">Técnico Infra</SelectItem>
               </SelectContent>
             </Select>
           ) : (
-            <Input value="Técnico" disabled className="bg-slate-100 text-slate-700 font-medium" />
+            <Input value={roleLabel(formData.role)} disabled className="bg-slate-100 text-slate-700 font-medium" />
           )}
+          <p className="text-xs text-slate-500">O Gestor tem acesso administrativo completo à própria equipe; os demais perfis permanecem operacionais.</p>
         </div>
         {mode === "edit" && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2">
@@ -238,7 +243,7 @@ function AdminUsersContent() {
       </div>
       <Button type="submit" disabled={isSaving} className="w-full bg-[#3f5b4b] text-white hover:bg-[#31483c]">
         {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : mode === "create" ? <Plus className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-        {isSaving ? "Salvando..." : mode === "create" ? (formData.role === "admin" ? "Cadastrar gestor" : "Cadastrar técnico") : "Salvar alterações"}
+        {isSaving ? "Salvando..." : mode === "create" ? `Cadastrar ${roleLabel(formData.role).toLowerCase()}` : "Salvar alterações"}
       </Button>
     </form>
   );
@@ -287,7 +292,7 @@ function AdminUsersContent() {
                     const firstManagerId = managers[0]?.id;
                     const firstTechnicianId = technicians[0]?.id;
                     const isGroupStart = item.id === firstManagerId || item.id === firstTechnicianId;
-                    const groupLabel = item.role === "admin" ? "Gestores" : "Técnicos";
+                    const groupLabel = item.role === "admin" ? "Gestores" : "Equipe operacional";
                     return <Fragment key={item.id}>{isGroupStart && <tr className="bg-[#f7f8f4]"><td colSpan={5} className="px-6 py-3 text-xs font-bold uppercase tracking-[0.15em] text-[#6c7c73]">{groupLabel}</td></tr>}<tr className="border-b border-[#f0f2ed] transition-colors hover:bg-[#fcfdfb]">
                       <td className="px-6 py-5"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9eee8] font-semibold text-[#3f5b4b]">{(item.name?.trim().charAt(0) || "?").toUpperCase()}</div><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-[#25352f]">{item.name || "Sem nome"}</p>{item.isPrimary && <Badge className="bg-[#e8eefc] text-[#315bb6]">Principal</Badge>}</div><p className="text-xs text-[#8b9a91]">ID #{item.id}</p></div></div></td>
                       <td className="px-6 py-5">
@@ -295,9 +300,9 @@ function AdminUsersContent() {
                         <p className="mt-1 text-xs text-[#53665b]">Email: {item.email || "Não informado"}</p>
                         <p className="mt-0.5 text-xs text-[#8b9a91]">{item.phone || "Telefone não informado"}</p>
                       </td>
-                      <td className="px-6 py-5"><Badge className={item.role === "admin" ? "bg-[#f7eadf] text-[#925528]" : "bg-[#e8f0e8] text-[#3f5b4b]"}>{item.role === "admin" ? "Gestor" : "Técnico"}</Badge></td>
+                      <td className="px-6 py-5"><Badge className={item.role === "admin" ? "bg-[#f7eadf] text-[#925528]" : "bg-[#e8f0e8] text-[#3f5b4b]"}>{roleLabel(item.role)}</Badge></td>
                       <td className="px-6 py-5"><div className={`inline-flex items-center gap-2 text-xs font-semibold ${active ? "text-[#3f7255]" : "text-[#8b9a91]"}`}>{active ? <CheckCircle2 className="h-4 w-4" /> : <Clock3 className="h-4 w-4" />}{active ? "Ativo" : "Inativo"}</div></td>
-                      <td className="px-6 py-5"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" onClick={() => openEdit(item)}><Edit2 className="mr-2 h-3.5 w-3.5" /> Editar</Button><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" disabled={setActive.isPending || isCurrentUser} onClick={() => setActive.mutate({ id: item.id, active: !active })}>{active ? <UserRoundX className="mr-2 h-3.5 w-3.5" /> : <RotateCcw className="mr-2 h-3.5 w-3.5" />}{active ? "Desativar" : "Reativar"}</Button>{item.role === "user" && <Button size="sm" variant="outline" className="h-9 rounded-lg border-[#eed4ce] text-[#9a4d3b] hover:bg-[#fff5f2]" disabled={deleteUser.isPending || isCurrentUser} onClick={() => setDeletingUser(item)}><Trash2 className="mr-2 h-3.5 w-3.5" /> Excluir</Button>}</div></td>
+                      <td className="px-6 py-5"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" onClick={() => openEdit(item)}><Edit2 className="mr-2 h-3.5 w-3.5" /> Editar</Button><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" disabled={setActive.isPending || isCurrentUser} onClick={() => setActive.mutate({ id: item.id, active: !active })}>{active ? <UserRoundX className="mr-2 h-3.5 w-3.5" /> : <RotateCcw className="mr-2 h-3.5 w-3.5" />}{active ? "Desativar" : "Reativar"}</Button>{item.role !== "admin" && <Button size="sm" variant="outline" className="h-9 rounded-lg border-[#eed4ce] text-[#9a4d3b] hover:bg-[#fff5f2]" disabled={deleteUser.isPending || isCurrentUser} onClick={() => setDeletingUser(item)}><Trash2 className="mr-2 h-3.5 w-3.5" /> Excluir</Button>}</div></td>
                     </tr></Fragment>;
                   })}</tbody>
                 </table>
@@ -307,8 +312,8 @@ function AdminUsersContent() {
         </Card>
       </div>
 
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>{formData.role === "admin" ? "Novo gestor" : "Novo técnico"}</DialogTitle><DialogDescription>{formData.role === "admin" ? "Crie um gestor com acesso total e uma equipe própria." : "Adicione um técnico à equipe selecionada."}</DialogDescription></DialogHeader>{renderForm("create")}</DialogContent></Dialog>
-      <Dialog open={Boolean(editingUser)} onOpenChange={(open) => !open && setEditingUser(null)}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Editar usuário</DialogTitle><DialogDescription>Atualize os dados e o status de acesso de {editingUser?.name || "este usuário"}.</DialogDescription></DialogHeader>{renderForm("edit")}</DialogContent></Dialog>
+      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Novo {roleLabel(formData.role).toLowerCase()}</DialogTitle><DialogDescription>{formData.role === "admin" ? "Crie um gestor com acesso total e uma equipe própria." : "Adicione um profissional à equipe selecionada."}</DialogDescription></DialogHeader>{renderForm("create")}</DialogContent></Dialog>
+      <Dialog open={Boolean(editingUser)} onOpenChange={(open) => !open && setEditingUser(null)}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Editar {roleLabel(editingUser?.role).toLowerCase()}</DialogTitle><DialogDescription>Atualize os dados e o status de acesso de {editingUser?.name || "este usuário"}.</DialogDescription></DialogHeader>{renderForm("edit")}</DialogContent></Dialog>
       <AlertDialog open={Boolean(deletingUser)} onOpenChange={(open) => !open && setDeletingUser(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Confirmar exclusão definitiva?</AlertDialogTitle><AlertDialogDescription>O técnico <strong>{deletingUser?.name || "selecionado"}</strong> será excluído permanentemente. As credenciais serão apagadas e todos os EPIs, ferramentas e veículos vinculados voltarão ao estoque do gestor com uma observação de devolução. Esta ação não pode ser desfeita.</AlertDialogDescription></AlertDialogHeader><div className="flex justify-end gap-3"><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction className="bg-[#9a4d3b] hover:bg-[#803e31]" disabled={deleteUser.isPending} onClick={() => deletingUser && deleteUser.mutate({ id: deletingUser.id })}>{deleteUser.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}Excluir definitivamente</AlertDialogAction></div></AlertDialogContent></AlertDialog>
 
       {/* Modal para Revelar Senha Mediante Confirmação do Gestor */}

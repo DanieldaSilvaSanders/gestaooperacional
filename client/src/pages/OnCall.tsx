@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { ArrowLeftRight, CalendarDays, ChevronLeft, MessageSquarePlus, Plus, Clock, CheckCircle2, XCircle, AlertCircle, Pencil, Phone, Save, UserPlus, Trash2, ImageIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
+import { isTechnicianRole } from "@shared/userRoles";
 
 export default function OnCall() {
   const { user } = useAuth();
@@ -56,7 +57,7 @@ export default function OnCall() {
   const [replaceCancelModal, setReplaceCancelModal] = useState<{ requestId: number; day: string; currentTechnicianId?: number; scheduleId?: number } | null>(null);
   const [replacementTechnicianId, setReplacementTechnicianId] = useState("");
 
-  const technicians = allUsers.filter((u: any) => u.role === "user");
+  const technicians = allUsers.filter((u: any) => isTechnicianRole(u.role));
   const techMap = Object.fromEntries(allUsers.map((u: any) => [u.id, u.name || `Técnico #${u.id}`]));
   const calendarInputValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   const getTechnicianEdit = (technician: any) => technicianEdits[technician.id] ?? { name: technician.name ?? "", phone: technician.phone ?? "" };
@@ -423,7 +424,7 @@ export default function OnCall() {
                   <Select value={swapForm.swapWithTechnicianId} onValueChange={v => setSwapForm(f => ({ ...f, swapWithTechnicianId: v }))}>
                     <SelectTrigger><SelectValue placeholder="Selecione o colega" /></SelectTrigger>
                     <SelectContent>
-                      {allUsers.filter((u: any) => u.id !== user?.id && u.role === "user").map((t: any) => <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>)}
+                      {allUsers.filter((u: any) => u.id !== user?.id && isTechnicianRole(u.role)).map((t: any) => <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -487,7 +488,7 @@ export default function OnCall() {
                   <Select value={swapForm.swapWithTechnicianId} onValueChange={v => setSwapForm(f => ({ ...f, swapWithTechnicianId: v }))}>
                     <SelectTrigger><SelectValue placeholder="Selecione o colega" /></SelectTrigger>
                     <SelectContent>
-                      {allUsers.filter((u: any) => u.id !== user?.id && u.role === "user").map((t: any) => <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>)}
+                      {allUsers.filter((u: any) => u.id !== user?.id && isTechnicianRole(u.role)).map((t: any) => <SelectItem key={t.id} value={String(t.id)}>{t.name || `Técnico #${t.id}`}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>

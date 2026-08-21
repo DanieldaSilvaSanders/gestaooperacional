@@ -16,6 +16,7 @@ import { ImageViewer } from "@/components/ImageViewer";
 import { useRef, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
+import { isTechnicianRole } from "@shared/userRoles";
 
 export default function EPIs() {
   const { user } = useAuth();
@@ -159,7 +160,7 @@ export default function EPIs() {
     onError: (err) => toast.error(err.message),
   });
 
-  const activeTechnicians = users.filter((u: any) => u.role === "user" && u.active !== false);
+  const activeTechnicians = users.filter((u: any) => isTechnicianRole(u.role) && u.active !== false);
   const renderReturnToTechnician = (epi: any) => {
     const selectedTechnicianId = selectedEpiTechnicians[epi.id] ?? "";
     return isAdmin ? (
@@ -655,7 +656,7 @@ function EpiPhotos({
   const [captionText, setCaptionText] = useState("");
 
   const { user } = useAuth();
-  const isTechnician = user?.role === "user";
+  const isTechnician = isTechnicianRole(user?.role);
 
   if (isTechnician) {
     return (

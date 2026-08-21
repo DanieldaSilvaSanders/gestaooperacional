@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { AppLogo } from "@/components/AppLogo";
+import { isTechnicianRole, roleLabel } from "@shared/userRoles";
 
 export function TopNav() {
   const [location, setLocation] = useLocation();
@@ -16,7 +17,7 @@ export function TopNav() {
 
   const navItems = [
     { label: "Visão Geral", path: "/", icon: LayoutDashboard },
-    ...(user?.role === "user" ? [{ label: "Minhas solicitações", path: "/minhas-solicitacoes", icon: ClipboardList }] : []),
+    ...(isTechnicianRole(user?.role) ? [{ label: "Minhas solicitações", path: "/minhas-solicitacoes", icon: ClipboardList }] : []),
     { label: "Ferramentas", path: "/ferramentas", icon: Wrench },
     { label: "Veículos", path: "/veiculos", icon: CarFront },
     { label: "Sobreaviso", path: "/sobreaviso", icon: CalendarDays },
@@ -76,7 +77,7 @@ export function TopNav() {
                 </div>
                 <div className="text-left">
                   <p className="text-xs font-semibold leading-tight">{user.name || "Usuário"}</p>
-                  <p className="text-[10px] text-[#8390a7] capitalize">{user.role === "admin" ? "Admin" : "Técnico"}</p>
+                  <p className="text-[10px] text-[#8390a7]">{roleLabel(user.role)}</p>
                 </div>
               </button>
 
@@ -143,7 +144,7 @@ export function TopNav() {
           <div className="pt-3 border-t border-[#1c325b] flex items-center justify-between">
             {user && (
               <span className="text-xs text-[#a0aec0]">
-                Logado como <strong className="text-white">{user.name || user.email}</strong> ({user.role})
+                Logado como <strong className="text-white">{user.name || user.email}</strong> ({roleLabel(user.role)})
               </span>
             )}
             <button

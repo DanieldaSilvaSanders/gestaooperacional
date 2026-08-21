@@ -2,6 +2,7 @@ import { BarChart3, Wrench, CarFront, CalendarDays, ShieldCheck, UserRound, Menu
 import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { AppLogo } from "@/components/AppLogo";
+import { isTechnicianRole } from "@shared/userRoles";
 import { useLocation } from "wouter";
 
 const modules = [
@@ -45,6 +46,12 @@ export function MobileAppNav() {
       {open && (
         <div className="absolute left-0 right-0 top-[68px] max-h-[calc(100vh-68px)] overflow-y-auto border-b border-[#1c325b] bg-[#10213f] p-4 text-white shadow-xl">
           <nav className="space-y-2" aria-label="Navegação principal">
+            {isTechnicianRole(user?.role) && (
+              <button onClick={() => navigate("/minhas-solicitacoes")} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-white/80 transition hover:bg-white/10">
+                <BarChart3 className="h-5 w-5 shrink-0" />
+                <span className="whitespace-nowrap">Minhas solicitações</span>
+              </button>
+            )}
             {modules.map(({ label, href, icon: Icon }) => (
               <button key={href} onClick={() => navigate(href)} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-white/80 transition hover:bg-white/10">
                 <Icon className="h-5 w-5 shrink-0" />

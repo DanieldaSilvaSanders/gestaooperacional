@@ -10,7 +10,7 @@ export const users = mysqlTable("users", {
   openId: varchar("openId", { length: 255 }).notNull().unique(),
   name: varchar("name", { length: 255 }),
   email: varchar("email", { length: 255 }),
-  role: mysqlEnum("role", ["admin", "user"]).default("user").notNull(),
+  role: mysqlEnum("role", ["admin", "user", "auxiliar_tecnico", "tecnico_infra"]).default("user").notNull(),
   managerId: int("managerId"),
   isPrimary: boolean("isPrimary").default(false).notNull(),
   loginMethod: varchar("loginMethod", { length: 64 }).default("manus").notNull(),

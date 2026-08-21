@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { isTechnicianRole } from "@shared/userRoles";
 import { ChevronLeft, UserRound, Wrench, CarFront, ShieldCheck, Link2, Unlink } from "lucide-react";
 
 export default function TechnicianRelation() {
@@ -51,7 +52,7 @@ export default function TechnicianRelation() {
   });
 
   const isManager = user?.role === "admin";
-  const technicians = isManager ? usersList.filter((u: any) => u.role === "user") : usersList.filter((u: any) => u.id === user?.id);
+  const technicians = isManager ? usersList.filter((u: any) => isTechnicianRole(u.role)) : usersList.filter((u: any) => u.id === user?.id);
   const [selectedTechId, setSelectedTechId] = useState<number | null>(null);
   const [epiSearchTerm, setEpiSearchTerm] = useState("");
 

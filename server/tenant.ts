@@ -1,5 +1,8 @@
 import { and, eq, SQL } from "drizzle-orm";
 import type { User } from "../drizzle/schema";
+import { TECHNICIAN_ROLES, isTechnicianRole } from "@shared/userRoles";
+
+export { TECHNICIAN_ROLES, isTechnicianRole };
 
 export function isPrimaryManager(user: Pick<User, "role" | "isPrimary">) {
   return user.role === "admin" && user.isPrimary === true;
