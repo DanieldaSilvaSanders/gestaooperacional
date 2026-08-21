@@ -464,3 +464,60 @@ describe("on-call swap workflow", () => {
     expect(update).not.toHaveBeenCalled();
   });
 });
+
+describe("technician request editing", () => {
+  it("edits an owned pending request and preserves canonical photo markers", async () => {
+    const request = { id: 901, type: "tool", itemType: "tool", itemId: 22, technicianId: user.id, managerId: user.managerId, status: "pending", reason: "Descrição antiga [Foto: storage/1/tool/old.jpg]" };
+    const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [{ maxPhotosPerRequest: 2 }]) })) })) });
+    const set = vi.fn(() => ({ where: vi.fn(async () => []) }));
+    mocks.getDb.mockResolvedValue({ select, update: vi.fn(() => ({ set })) });
+
+    const caller = appRouter.createCaller(ctx(user));
+    await caller.requests.update({
+      id: request.id,
+      reason: "  Cabo danificado  ",
+      photoUrls: ["/manus-storage/1/tool/updated.jpg", "storage/1/tool/second.png"],
+    });
+
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({
+      reason: "Cabo danificado [Foto: /manus-storage/1/tool/updated.jpg] [Foto: /manus-storage/1/tool/second.png]",
+      updatedAt: expect.any(Date),
+    }));
+  });
+
+  it("blocks editing a request after the manager starts reviewing it", async () => {
+    const request = { id: 902, type: "epi", itemType: "epi", itemId: 14, technicianId: user.id, managerId: user.managerId, status: "review", reason: "Não editar" };
+    const select = vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) }));
+    const update = vi.fn();
+    mocks.getDb.mockResolvedValue({ select, update });
+
+    const caller = appRouter.createCaller(ctx(user));
+    await expect(caller.requests.update({ id: request.id, reason: "Tentativa" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Somente solicitações pendentes podem ser editadas.",
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("enforces the manager photo limit while editing", async () => {
+    const request = { id: 903, type: "tool", itemType: "tool", itemId: 22, technicianId: user.id, managerId: user.managerId, status: "pending", reason: "Com foto" };
+    const select = vi.fn()
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [request]) })) })) })
+      .mockReturnValueOnce({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [{ maxPhotosPerRequest: 1 }]) })) })) });
+    const update = vi.fn();
+    mocks.getDb.mockResolvedValue({ select, update });
+
+    const caller = appRouter.createCaller(ctx(user));
+    await expect(caller.requests.update({
+      id: request.id,
+      reason: "Duas fotos",
+      photoUrls: ["/manus-storage/1/tool/a.jpg", "/manus-storage/1/tool/b.jpg"],
+    })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "O limite máximo configurado é de 1 fotos por solicitação.",
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+});

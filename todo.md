@@ -969,3 +969,12 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Adicionar testes de autorização, troca de senha, visualização pelo gestor e validação mobile
 
       
+
+## Edição e fotos nas solicitações do técnico
+- [x] Recolocar o botão e o formulário de edição para solicitações ainda pendentes
+- [x] Permitir editar motivo e substituir/adicionar fotos respeitando o limite configurado pelo gestor
+- [x] Corrigir a entrega e a exibição das imagens anexadas no acompanhamento do técnico
+- [x] Preservar isolamento por técnico, status e linha do tempo após a edição
+- [x] Testar edição, fotos, formatos, limites e visualização mobile antes do checkpoint
+
+      

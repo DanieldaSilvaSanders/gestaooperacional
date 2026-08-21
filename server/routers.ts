@@ -1806,6 +1806,55 @@ export const appRouter = router({
       await db.insert(requests).values({ ...input, managerId: managerTenantId(ctx.user), technicianId: ctx.user.id });
       return { success: true };
     }),
+    update: protectedProcedure.input(z.object({
+      id: z.number().int().positive(),
+      reason: z.string().trim().min(2).max(10000),
+      photoUrls: z.array(z.string().trim().min(1).max(2000)).max(10).optional(),
+    })).mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível." });
+
+      const requestScope = resourceScope(ctx.user, requests.managerId, requests.technicianId);
+      const request = (await db.select().from(requests).where(
+        requestScope ? and(eq(requests.id, input.id), requestScope) : eq(requests.id, input.id),
+      ).limit(1))[0];
+      if (!request) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Solicitação não encontrada." });
+      }
+      if (ctx.user.role !== "admin" && (!isTechnicianRole(ctx.user.role) || request.technicianId !== ctx.user.id)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode editar esta solicitação." });
+      }
+      if (request.status !== "pending") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Somente solicitações pendentes podem ser editadas." });
+      }
+
+      const settings = (await db.select({ maxPhotosPerRequest: appSettings.maxPhotosPerRequest })
+        .from(appSettings)
+        .where(eq(appSettings.managerId, managerTenantId(ctx.user)))
+        .limit(1))[0];
+      const maxPhotos = settings?.maxPhotosPerRequest ?? 3;
+      const existingEvidence = extractRequestEvidence(request.reason);
+      const requestedPhotos = input.photoUrls ?? existingEvidence.photos;
+      const normalizedPhotos = requestedPhotos.map(resolveRequestPhotoUrl).filter(Boolean);
+
+      if (requestedPhotos.length !== normalizedPhotos.length) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Uma ou mais fotos anexadas são inválidas." });
+      }
+      if (normalizedPhotos.length > maxPhotos) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `O limite máximo configurado é de ${maxPhotos} fotos por solicitação.` });
+      }
+
+      const requestItemType = request.itemType ?? request.type;
+      if (request.itemId && (requestItemType === "epi" || requestItemType === "tool") && normalizedPhotos.length === 0) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Inclua pelo menos uma foto do item para salvar a solicitação." });
+      }
+
+      const nextReason = `${input.reason.trim()}${normalizedPhotos.map(photo => ` [Foto: ${photo}]`).join("")}`;
+      await db.update(requests).set({ reason: nextReason, updatedAt: new Date() }).where(
+        requestScope ? and(eq(requests.id, input.id), requestScope) : eq(requests.id, input.id),
+      );
+      return { success: true as const, photoCount: normalizedPhotos.length };
+    }),
     updateStatus: adminProcedure.input(z.object({
       id: z.number(),
       status: z.enum(["approved", "rejected", "review"]),
