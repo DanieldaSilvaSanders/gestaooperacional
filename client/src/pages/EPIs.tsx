@@ -56,10 +56,9 @@ export default function EPIs() {
     return counts;
   }, {});
 
-  const filteredEpis = availableEpis.filter((epi: any, idx: number) => {
-    const visualIdStr = String(idx);
-    const nameMatch = searchText.trim() === "" || epi.name.toLowerCase().includes(searchText.toLowerCase()) || (epi.caNumber && epi.caNumber.toLowerCase().includes(searchText.toLowerCase()));
-    const idMatch = searchId.trim() === "" || visualIdStr === searchId.trim() || String(epi.id).includes(searchId.trim());
+  const filteredEpis = availableEpis.filter((epi: any) => {
+    const nameMatch = !searchText || epi.name.toLowerCase().includes(searchText.toLowerCase()) || (epi.caNumber || "").toLowerCase().includes(searchText.toLowerCase());
+    const idMatch = searchId.trim() === "" || String(epi.id).includes(searchId.trim());
     return nameMatch && idMatch && matchesStockFilter(epi);
   });
 
@@ -340,7 +339,7 @@ export default function EPIs() {
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div>
-                        <span className="text-xs font-bold text-[#8390a7]">ID: #{epis.indexOf(epi)} {epi.caNumber ? `· CA: ${epi.caNumber}` : ""}</span>
+                        <span className="text-xs font-bold text-[#8390a7]">ID: #{epi.id} {epi.caNumber ? `· CA: ${epi.caNumber}` : ""}</span>
                         <CardTitle className="text-lg font-bold text-[#10213f] mt-0.5">{epi.name}</CardTitle>
                       </div>
                       <Badge className={`rounded-full text-[11px] font-semibold ${getStockState(epi) === "Em uso" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>

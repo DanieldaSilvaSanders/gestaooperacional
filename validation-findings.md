@@ -35,3 +35,5 @@ Validação combinada: após retornar para “Todos” e pesquisar “martelo”
 Validação mobile dos filtros rápidos: a página de Ferramentas permaneceu legível em 390px, com os botões Todos, Disponível, Em uso, Manutenção e Descarte empilhados em linhas sem sobreposição. A seção de Manutenção continuou separada no topo e a barra de busca ficou acessível logo abaixo, com a tabela preservando rolagem horizontal.
 
 Validação da reorganização: Ferramentas agora mostra a barra de pesquisa e os filtros antes dos cards de Manutenção/Descarte; Veículos mostra pesquisa e condições antes da tabela; EPIs mostra pesquisa e condições antes dos cards. Em 390px, os filtros quebram em linhas legíveis e os resultados permanecem abaixo da barra, sem sobreposição.
+
+Validação dos IDs reais: em Ferramentas, Veículos e EPIs, as listagens passaram a exibir o identificador persistido do item ao lado do nome ou na coluna de ID. No desktop e em 390px, os valores foram renderizados de forma legível, sem depender da posição do item na lista filtrada. A busca por ID continua usando o mesmo campo persistido.

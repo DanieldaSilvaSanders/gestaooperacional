@@ -1016,3 +1016,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Manter as barras de pesquisa no topo e mover resultados/estados para abaixo delas
 - [x] Validar seleção de condição, preservação da rolagem e responsividade
 - [x] Salvar e publicar a reorganização
+
+## Exibição do ID real nas listagens
+- [x] Auditar como Veículos, Ferramentas e EPIs exibem e filtram seus IDs
+- [x] Mostrar o ID real claramente ao lado do nome de cada item
+- [x] Validar busca por ID, desktop, mobile e regressões
+- [x] Salvar e publicar a correção dos IDs

@@ -245,7 +245,7 @@ export default function Tools() {
                     <TableRow key={t.id} className="hover:bg-[#f8fafd] transition">
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold bg-[#e8efff] text-[#1456d9] px-1.5 py-0.5 rounded">ID #{filteredTools.indexOf(t)}</span>
+                          <span className="text-[10px] font-bold bg-[#e8efff] text-[#1456d9] px-1.5 py-0.5 rounded">ID #{t.id}</span>
                           <span>{t.name}</span>
                         </div>
                       </TableCell>
