@@ -183,3 +183,44 @@
     }
   }
 }
+
+
+@layer components {
+  .dialog-surface,
+  .scrollable-surface {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(20, 86, 217, 0.45) transparent;
+  }
+
+  .dialog-surface {
+    resize: both;
+  }
+
+  .dialog-surface::-webkit-scrollbar,
+  .scrollable-surface::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .dialog-surface::-webkit-scrollbar-track,
+  .scrollable-surface::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 999px;
+  }
+
+  .dialog-surface::-webkit-scrollbar-thumb,
+  .scrollable-surface::-webkit-scrollbar-thumb {
+    background: rgba(20, 86, 217, 0.45);
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+  }
+
+  .dialog-surface::-webkit-scrollbar-thumb:hover,
+  .scrollable-surface::-webkit-scrollbar-thumb:hover {
+    background: rgba(20, 86, 217, 0.7);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}

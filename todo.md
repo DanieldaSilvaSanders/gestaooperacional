@@ -1043,3 +1043,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Garantir que observações públicas sejam visíveis aos utilizadores autorizados da equipe
 - [x] Validar permissões, isolamento entre gestores e responsividade
 - [x] Salvar e publicar a funcionalidade de observações
+
+## Rolagem e redimensionamento de telas extensas
+- [x] Auditar modais, painéis e telas extensas que ultrapassam a viewport
+- [x] Aplicar rolagem vertical interna com barra de navegação visível nos casos necessários
+- [x] Permitir redimensionamento controlado das áreas brancas extensas sem quebrar o layout
+- [x] Validar acessibilidade, responsividade e ausência de overflow indevido
+- [x] Executar testes, salvar e publicar a melhoria de navegação
