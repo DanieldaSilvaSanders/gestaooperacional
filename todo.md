@@ -1004,3 +1004,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Corrigir a busca por nome, série e ID para localizar itens existentes
 - [x] Testar busca por nome, ID, série, estado e responsividade
 - [x] Salvar e publicar a correção
+
+## Filtros rápidos de condição em Ferramentas
+- [x] Auditar o estado de estoque e os filtros existentes de Ferramentas
+- [x] Implementar botões de filtro por condição combinados com a busca textual
+- [x] Validar combinação de filtros, permissões e responsividade
+- [x] Salvar e publicar os filtros rápidos

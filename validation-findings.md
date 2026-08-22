@@ -27,3 +27,9 @@ Validação da Relação por Técnico: com sessão de gestor, os cartões de Fer
 Validação mobile em 390x844: os cartões de Ferramentas, Veículos e EPIs empilharam corretamente, cada campo de pesquisa ficou legível e as listas de resultados permaneceram roláveis e utilizáveis. Nenhum vínculo foi alterado durante o teste.
 
 Validação da busca de Ferramentas: na sessão autenticada do técnico, a busca pelo termo “martelo” retornou a ferramenta Martelo no resultado após a normalização case-insensitive no backend. Nenhum dado foi criado, editado ou vinculado durante o teste.
+
+Validação dos filtros rápidos de Ferramentas: na sessão autenticada, o botão “Em uso” exibiu as três ferramentas vinculadas ao técnico; o botão “Disponível” exibiu corretamente o estado vazio com a mensagem de busca, pois não havia ferramenta disponível nesse escopo. Nenhum item foi criado, editado ou vinculado durante a validação.
+
+Validação combinada: após retornar para “Todos” e pesquisar “martelo”, o sistema exibiu a ferramenta Martelo e recalculou os contadores dos filtros para o resultado encontrado. A listagem mostrou o item como “Em uso”, confirmando que busca textual e condição são aplicadas em conjunto.
+
+Validação mobile dos filtros rápidos: a página de Ferramentas permaneceu legível em 390px, com os botões Todos, Disponível, Em uso, Manutenção e Descarte empilhados em linhas sem sobreposição. A seção de Manutenção continuou separada no topo e a barra de busca ficou acessível logo abaixo, com a tabela preservando rolagem horizontal.
