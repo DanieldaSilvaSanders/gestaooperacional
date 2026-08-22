@@ -55,8 +55,10 @@ export function StockRequestEvidence({ request }: { request?: StockRequestEviden
                   src={photo}
                   alt={`Foto da solicitação ${index + 1}`}
                   className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
-                  loading={index < 4 ? "eager" : "lazy"}
+                  loading="lazy"
                   decoding="async"
+                  width={80}
+                  height={80}
                   referrerPolicy="no-referrer"
                 />
               </button>

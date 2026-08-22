@@ -166,6 +166,8 @@ export function ImageViewer({ src, images = [], fileNames = [], captions = [], c
             src={currentSrc}
             alt="Visualização em tela cheia"
             className="max-h-[72vh] max-w-full object-contain rounded-lg shadow-2xl border border-white/10"
+            loading="eager"
+            decoding="async"
             onLoad={() => setIsLoading(false)}
             onError={() => {
               setIsLoading(false);
@@ -210,7 +212,7 @@ export function ImageViewer({ src, images = [], fileNames = [], captions = [], c
               {failedThumbnailIndexes.has(idx) ? (
                 <span className="flex h-full w-full items-center justify-center p-1 text-center text-[8px] font-semibold leading-3 text-white/90" title={fileNames[idx] || getImageFileName(imgUrl, idx)}>{fileNames[idx] || getImageFileName(imgUrl, idx)}</span>
               ) : (
-                <img src={imgUrl} alt={fileNames[idx] || `Miniatura ${idx + 1}`} className="h-full w-full object-cover" onError={() => setFailedThumbnailIndexes((current) => new Set(current).add(idx))} />
+                <img src={imgUrl} alt={fileNames[idx] || `Miniatura ${idx + 1}`} className="h-full w-full object-cover" loading="lazy" decoding="async" width={48} height={48} onError={() => setFailedThumbnailIndexes((current) => new Set(current).add(idx))} />
               )}
             </button>
           ))}

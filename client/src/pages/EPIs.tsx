@@ -524,7 +524,7 @@ export default function EPIs() {
                   <div className="mt-3 flex flex-wrap gap-2">
                     {swapPhotoUrls.map((url, idx) => (
                       <div key={idx} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[#dfe6f2] group">
-                        <img src={url} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                        <img src={url} alt={`Foto ${idx + 1}`} className="h-full w-full object-cover" loading="lazy" decoding="async" width={80} height={80} />
                         <button
                           type="button"
                           onClick={() => setSwapPhotoUrls(prev => prev.filter((_, i) => i !== idx))}
@@ -624,7 +624,10 @@ function EpiPhotos({
   isDragging: boolean;
   setIsDragging: (val: boolean) => void;
 }) {
+  const { user } = useAuth();
+  const isTechnician = isTechnicianRole(user?.role);
   const [fullscreenIndex, setFullscreenIndex] = useState<number | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
   const utils = trpc.useUtils();
   const deletePhotoMut = trpc.photos.delete.useMutation({
     onSuccess: () => {
@@ -633,7 +636,10 @@ function EpiPhotos({
     },
     onError: (err) => toast.error(err.message || "Erro ao excluir foto"),
   });
-  const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "epi", entityId: epiId });
+  const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "epi", entityId: epiId }, {
+    enabled: isTechnician || isExpanded,
+    staleTime: 60_000,
+  });
   const normalizeUrl = (url: string) => {
     if (!url) return "";
     if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
@@ -643,6 +649,11 @@ function EpiPhotos({
   };
   const photoUrls = photos.map((p: any) => normalizeUrl(p.url));
   const photoCaptions = photos.map((p: any) => p.caption || "");
+  const openPhotoSection = () => setIsExpanded(true);
+  const openPhotoUpload = () => {
+    setIsExpanded(true);
+    onTriggerUpload(epiId);
+  };
 
   const updateCaptionMut = trpc.photos.updateCaption.useMutation({
     onSuccess: () => {
@@ -654,9 +665,6 @@ function EpiPhotos({
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [captionText, setCaptionText] = useState("");
-
-  const { user } = useAuth();
-  const isTechnician = isTechnicianRole(user?.role);
 
   if (isTechnician) {
     return (
@@ -745,10 +753,11 @@ function EpiPhotos({
           e.preventDefault();
           setIsDragging(false);
           if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            setIsExpanded(true);
             await onFilesDropped(e.dataTransfer.files);
           }
         }}
-        onClick={() => onTriggerUpload(epiId)}
+        onClick={openPhotoUpload}
         className={`border-2 border-dashed rounded-xl p-3 text-center cursor-pointer transition ${
           isDragging ? "border-[#159a78] bg-[#159a78]/15" : "border-[#e7ebf2] bg-[#f9fafc] hover:border-[#159a78]/40"
         }`}
@@ -758,12 +767,18 @@ function EpiPhotos({
         {isUploading && <p className="text-[10px] text-[#159a78] animate-pulse mt-0.5">Compactando...</p>}
       </div>
 
+      {!isExpanded && (
+        <Button type="button" variant="outline" size="sm" onClick={openPhotoSection} className="w-full rounded-xl border-[#dfe6f2] text-xs text-[#1456d9]">
+          Carregar fotos deste EPI
+        </Button>
+      )}
+
       {photos.length > 0 && (
         <div className="grid grid-cols-1 gap-3">
           {photos.map((photo: any, idx: number) => (
             <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-2">
               <div className="h-32 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer mb-2" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
-                <img src={normalizeUrl(photo.url)} alt="Foto do EPI" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition bg-white" loading="lazy" />
+                <img src={normalizeUrl(photo.url)} alt="Foto do EPI" className="max-h-full max-w-full object-contain rounded hover:scale-105 transition bg-white" loading="lazy" decoding="async" width={320} height={128} />
               </div>
 
               {editingId === photo.id ? (

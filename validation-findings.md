@@ -19,3 +19,5 @@ Após a nova correção, o domínio publicado foi aberto sem a sessão autentica
 Na prévia autenticada do técnico após a correção, a solicitação pendente #600001 passou a exibir as duas imagens JPEG atuais como miniaturas reais no card, sem o bloco “Foto indisponível”. A sessão carregou normalmente após aguardar a inicialização; o contador permaneceu consistente com os anexos existentes.
 
 No modal autenticado, foi simulada uma falha de carregamento em uma miniatura sem alterar o banco. O componente encontrou o anexo e acionou o fallback nominal previsto; a próxima inspeção visual deve confirmar o texto renderizado no lugar da imagem.
+
+Validação móvel em viewport 390x844: a página de EPIs carregou a grade e exibiu o botão “Carregar fotos deste EPI”, confirmando que as fotos não são consultadas/renderizadas automaticamente em todos os cards; a página de veículos manteve tabela responsiva. A rota de solicitações mostrou a proteção de acesso correspondente à sessão usada pelo capturador, sem alterar dados.

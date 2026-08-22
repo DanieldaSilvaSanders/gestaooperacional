@@ -360,7 +360,7 @@ export default function Tools() {
                   <div className="mt-3 flex flex-wrap gap-2">
                     {requestPhotoUrls.map((url, idx) => (
                       <div key={idx} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[#dfe6f2] group">
-                        <img src={url} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                        <img src={url} alt={`Foto ${idx + 1}`} className="h-full w-full object-cover" loading="lazy" decoding="async" width={80} height={80} />
                         <button
                           type="button"
                           onClick={() => setRequestPhotoUrls(prev => prev.filter((_, i) => i !== idx))}

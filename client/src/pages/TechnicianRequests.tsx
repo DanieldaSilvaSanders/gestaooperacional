@@ -313,7 +313,7 @@ function RequestEditDialog({
                         <span className="max-w-full break-words text-[10px] font-semibold leading-4 text-[#60708d]" title={getImageFileName(url, index)}>{getImageFileName(url, index)}</span>
                       </div>
                     ) : (
-                      <img src={url} alt={`Foto anexada ${index + 1}`} className="h-full w-full object-contain p-1" loading="eager" decoding="async" onError={() => setFailedPhotoIndexes((current) => new Set(current).add(index))} />
+                      <img src={url} alt={`Foto anexada ${index + 1}`} className="h-full w-full object-contain p-1" loading="lazy" decoding="async" onError={() => setFailedPhotoIndexes((current) => new Set(current).add(index))} />
                     )}
                     <button
                       type="button"
@@ -429,7 +429,7 @@ function RequestCard({ request, onEdit }: { request: any; onEdit: (request: any)
                         src={photo}
                         alt={`Foto anexada ${index + 1}`}
                         className="h-full w-full object-contain p-1 transition duration-200 group-hover:scale-105"
-                        loading="eager"
+                        loading="lazy"
                         decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => handlePhotoError(index)}

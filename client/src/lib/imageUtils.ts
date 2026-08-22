@@ -138,10 +138,18 @@ export async function compressImage(file: File, maxDimension = 1600, quality = 0
 }
 
 /**
- * Processa uma lista de arquivos File: compacta cada um em paralelo e retorna os arquivos prontos.
+ * Processa os arquivos um por vez para evitar vários Canvas/FileReader pesados disputando
+ * a thread principal ao mesmo tempo. A pausa entre arquivos devolve o controle ao navegador,
+ * mantendo rolagem e toques responsivos em celulares.
  */
 export async function processFilesForUpload(files: FileList | File[]): Promise<File[]> {
   const fileArray = Array.from(files).filter((file) => Boolean(detectImageMimeType(file)));
-  const compressedPromises = fileArray.map((file) => compressImage(file));
-  return Promise.all(compressedPromises);
+  const compressedFiles: File[] = [];
+
+  for (const file of fileArray) {
+    compressedFiles.push(await compressImage(file));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+
+  return compressedFiles;
 }

@@ -335,8 +335,8 @@ function VehicleDetail({
   setIsDragging: (val: boolean) => void;
 }) {
   const [fullscreenIndex, setFullscreenIndex] = useState<number | null>(null);
-  const { data: photos = [] } = trpc.vehicles.getPhotos.useQuery({ vehicleId: vehicle.id });
-  const { data: maintenances = [] } = trpc.vehicles.maintenances.useQuery({ vehicleId: vehicle.id });
+  const { data: photos = [] } = trpc.vehicles.getPhotos.useQuery({ vehicleId: vehicle.id }, { staleTime: 60_000 });
+  const { data: maintenances = [] } = trpc.vehicles.maintenances.useQuery({ vehicleId: vehicle.id }, { staleTime: 60_000 });
   const utils = trpc.useUtils();
   const scheduleMut = trpc.vehicles.scheduleMaintenance.useMutation({ onSuccess: () => { utils.vehicles.maintenances.invalidate(); toast.success("Manutenção agendada"); } });
   const completeMut = trpc.vehicles.completeMaintenance.useMutation({ onSuccess: () => { utils.vehicles.maintenances.invalidate(); toast.success("Manutenção concluída"); } });
@@ -480,6 +480,9 @@ function VehicleDetail({
                     alt={`Foto do veículo ${idx + 1}`}
                     className="h-full w-full object-contain rounded hover:scale-105 transition duration-200 bg-white"
                     loading="lazy"
+                    decoding="async"
+                    width={640}
+                    height={216}
                     onError={(e) => {
                       console.error("Erro ao carregar imagem:", p.url);
                     }}
@@ -590,6 +593,7 @@ function VehicleDetail({
 
 function MaintenancePhotos({ maintenanceId }: { maintenanceId: number }) {
   const [fullscreenIndex, setFullscreenIndex] = useState<number | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
   const utils = trpc.useUtils();
   const deletePhotoMut = trpc.photos.delete.useMutation({
     onSuccess: () => {
@@ -598,51 +602,66 @@ function MaintenancePhotos({ maintenanceId }: { maintenanceId: number }) {
     },
     onError: (err) => toast.error(err.message || "Erro ao excluir foto"),
   });
-  const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "maintenance", entityId: maintenanceId });
+  const { data: photos = [] } = trpc.photos.list.useQuery({ entityType: "maintenance", entityId: maintenanceId }, {
+    enabled: isExpanded,
+    staleTime: 60_000,
+  });
   const photoUrls = photos.map((p: any) => p.url);
 
-  if (photos.length === 0) return null;
   return (
     <div className="mt-3">
-      {fullscreenIndex !== null && (
-        <ImageViewer
-          src={photoUrls[fullscreenIndex]}
-          images={photoUrls}
-          currentIndex={fullscreenIndex}
-          onClose={() => setFullscreenIndex(null)}
-          onNavigate={(idx) => setFullscreenIndex(idx)}
-        />
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        {photos.map((photo: any, idx: number) => (
-          <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-2 shadow-sm">
-            <div className="h-28 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
-              <img
-                src={photo.url}
-                alt={`Foto da manutenção ${idx + 1}`}
-                className="h-full w-full object-cover rounded hover:scale-105 transition duration-200"
-                loading="lazy"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = "none";
-                }}
-              />
-            </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                if (window.confirm("Deseja realmente excluir esta foto?")) {
-                  deletePhotoMut.mutate({ id: photo.id });
-                }
-              }}
-              disabled={deletePhotoMut.isPending}
-              className="absolute top-2 right-2 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
-              title="Excluir foto"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
+      {!isExpanded ? (
+        <Button type="button" variant="outline" size="sm" onClick={() => setIsExpanded(true)} className="rounded-lg text-xs text-[#1456d9]">
+          Carregar fotos da manutenção
+        </Button>
+      ) : photos.length === 0 ? (
+        <p className="text-xs text-[#8390a7]">Nenhuma foto anexada.</p>
+      ) : (
+        <>
+          {fullscreenIndex !== null && (
+            <ImageViewer
+              src={photoUrls[fullscreenIndex]}
+              images={photoUrls}
+              currentIndex={fullscreenIndex}
+              onClose={() => setFullscreenIndex(null)}
+              onNavigate={(idx) => setFullscreenIndex(idx)}
+            />
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            {photos.map((photo: any, idx: number) => (
+              <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-[#e7ebf2] bg-white p-2 shadow-sm">
+                <div className="h-28 w-full flex items-center justify-center bg-[#f5f7fb] rounded-lg overflow-hidden cursor-pointer" onClick={() => setFullscreenIndex(idx)} title="Clique para ver em tela cheia">
+                  <img
+                    src={photo.url}
+                    alt={`Foto da manutenção ${idx + 1}`}
+                    className="h-full w-full object-cover rounded hover:scale-105 transition duration-200"
+                    loading="lazy"
+                    decoding="async"
+                    width={320}
+                    height={112}
+                    onError={(e) => {
+                      (e.target as HTMLElement).style.display = "none";
+                    }}
+                  />
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (window.confirm("Deseja realmente excluir esta foto?")) {
+                      deletePhotoMut.mutate({ id: photo.id });
+                    }
+                  }}
+                  disabled={deletePhotoMut.isPending}
+                  className="absolute top-2 right-2 bg-red-600/90 hover:bg-red-700 text-white p-1.5 rounded-lg shadow transition opacity-90 group-hover:opacity-100"
+                  title="Excluir foto"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
     </div>
   );
 }

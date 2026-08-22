@@ -985,3 +985,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Exibir o nome real de cada arquivo quando a imagem não puder ser carregada
 - [x] Manter o modal de edição, exclusão e limite dinâmico de fotos funcionando
 - [x] Validar desktop/mobile, testes e build antes de publicar
+
+## Otimização de carregamento de imagens
+- [x] Mapear todas as telas e componentes que carregam imagens
+- [x] Aplicar carregamento sob demanda e reduzir trabalho repetido das galerias
+- [x] Otimizar visualizador, miniaturas e comportamento mobile
+- [x] Testar desempenho, imagens, permissões e regressões
+- [x] Salvar e publicar a otimização validada

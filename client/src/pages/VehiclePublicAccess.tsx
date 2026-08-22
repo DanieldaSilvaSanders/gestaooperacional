@@ -70,7 +70,7 @@ export default function VehiclePublicAccess() {
           };
           return (
             <div key={photo.id} className="aspect-video overflow-hidden rounded-lg bg-white border border-[#e7ebf2] p-2 flex items-center justify-center">
-              <img src={normalizeUrl(photo.url)} alt={`Registro do veículo ${vehicle.model}`} className="max-h-full max-w-full object-contain rounded bg-white" loading="lazy" onError={(e) => { (e.target as HTMLElement).style.display = "none"; }} />
+              <img src={normalizeUrl(photo.url)} alt={`Registro do veículo ${vehicle.model}`} className="max-h-full max-w-full object-contain rounded bg-white" loading="lazy" decoding="async" width={640} height={360} onError={(e) => { (e.target as HTMLElement).style.display = "none"; }} />
             </div>
           );
         })}</div>}</CardContent></Card>

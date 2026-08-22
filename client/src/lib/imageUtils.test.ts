@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getImageFileName, IMAGE_FILE_ACCEPT, detectImageMimeType } from "./imageUtils";
+import { getImageFileName, IMAGE_FILE_ACCEPT, detectImageMimeType, processFilesForUpload } from "./imageUtils";
 
 describe("image upload format detection", () => {
   it("normalizes the non-standard image/jpg MIME type to image/jpeg", () => {
@@ -26,5 +26,10 @@ describe("image upload format detection", () => {
   it("uses a stable fallback name when the attachment has no usable path", () => {
     expect(getImageFileName("data:image/jpeg;base64,abc", 2)).toBe("foto_anexada_3.jpg");
     expect(getImageFileName(null, 0)).toBe("foto_anexada_1.jpg");
+  });
+
+  it("filters non-image files before starting the compression pipeline", async () => {
+    const files = await processFilesForUpload([{ name: "documento.pdf", type: "application/pdf" } as File]);
+    expect(files).toEqual([]);
   });
 });

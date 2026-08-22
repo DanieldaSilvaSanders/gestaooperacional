@@ -192,7 +192,7 @@ function AdminRequestsContent() {
                       <div className="flex flex-wrap gap-2">
                         {photoUrls.map((pUrl, idx) => (
                           <div key={idx} className="relative w-24 h-24 rounded-lg overflow-hidden border border-[#dfe6f2] bg-[#f8fafd] group cursor-pointer" onClick={() => setFullscreenImage(pUrl)}>
-                            <img src={pUrl} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover group-hover:scale-105 transition" />
+                            <img src={pUrl} alt={`Foto ${idx + 1}`} className="h-full w-full object-cover group-hover:scale-105 transition" loading="lazy" decoding="async" width={96} height={96} referrerPolicy="no-referrer" />
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-[10px] font-medium transition">
                               Ver #{idx + 1}
                             </div>
