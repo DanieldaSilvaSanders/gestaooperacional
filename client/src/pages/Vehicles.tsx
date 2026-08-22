@@ -16,6 +16,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
+import { ObservationFields, ObservationSummary } from "@/components/ObservationFields";
 
 export default function Vehicles() {
   const { user } = useAuth();
@@ -76,13 +77,13 @@ export default function Vehicles() {
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
-  const [form, setForm] = useState({ technicianId: 0, plate: "", model: "", year: 0, notes: "" });
+  const [form, setForm] = useState({ technicianId: 0, plate: "", model: "", year: 0, notes: "", publicNote: "", privateNote: "" });
   const [noteText, setNoteText] = useState("");
   const [maintText, setMaintText] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const openEdit = (v: any) => { setForm({ technicianId: v.technicianId || 0, plate: v.plate, model: v.model, year: v.year ?? 0, notes: v.notes ?? "" }); setEditId(v.id); };
-  const resetForm = () => setForm({ technicianId: 0, plate: "", model: "", year: 0, notes: "" });
+  const openEdit = (v: any) => { setForm({ technicianId: v.technicianId || 0, plate: v.plate, model: v.model, year: v.year ?? 0, notes: v.notes ?? "", publicNote: v.publicNote ?? "", privateNote: v.privateNote ?? "" }); setEditId(v.id); };
+  const resetForm = () => setForm({ technicianId: 0, plate: "", model: "", year: 0, notes: "", publicNote: "", privateNote: "" });
 
   const processAndUploadFiles = async (files: FileList | File[]) => {
     if (!photoVehicleId) return;
@@ -222,7 +223,9 @@ export default function Vehicles() {
                           {isAssigned ? "Em uso" : "Disponível"}
                         </span>
                       </TableCell>
-                      <TableCell className="text-sm">{assignedUser ? assignedUser.name : <span className="text-[#8390a7]">Nenhum (No estoque)</span>}</TableCell>
+                      <TableCell className="text-sm">{assignedUser ? assignedUser.name : <span className="text-[#8390a7]">Nenhum (No estoque)</span>}
+                          <ObservationSummary publicNote={v.publicNote} legacyNote={v.notes} canViewPrivate={isAdmin} className="mt-2 max-w-xs text-left" />
+                      </TableCell>
                       <TableCell className="text-right space-x-2">
                         <Button size="sm" variant="outline" onClick={() => setDetailId(v.id)} className="rounded-xl text-xs h-8">
                           Detalhes / Fotos
@@ -284,8 +287,8 @@ export default function Vehicles() {
                   </SelectContent>
                 </Select>
               </div>
-              <div><Label>Observações</Label><Textarea className="mt-1" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} placeholder="Estado de conservação, acessórios..." /></div>
-              <Button onClick={() => createMut.mutate({ plate: form.plate, model: form.model, year: form.year || undefined, technicianId: form.technicianId > 0 ? form.technicianId : 0, notes: form.notes || undefined })} disabled={!form.plate || !form.model || createMut.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
+              <ObservationFields publicValue={form.publicNote} privateValue={form.privateNote} onPublicChange={(publicNote) => setForm(f => ({ ...f, publicNote }))} onPrivateChange={(privateNote) => setForm(f => ({ ...f, privateNote }))} showPrivate={isAdmin} publicPlaceholder="Estado de conservação, acessórios e informações para a equipe..." />
+              <Button onClick={() => createMut.mutate({ plate: form.plate, model: form.model, year: form.year || undefined, technicianId: form.technicianId > 0 ? form.technicianId : 0, notes: form.notes || undefined, publicNote: form.publicNote || undefined, privateNote: form.privateNote || undefined })} disabled={!form.plate || !form.model || createMut.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
                 {createMut.isPending ? "Cadastrando..." : "Cadastrar veículo"}
               </Button>
             </div>
@@ -310,8 +313,8 @@ export default function Vehicles() {
                   </SelectContent>
                 </Select>
               </div>
-              <div><Label>Observações</Label><Textarea className="mt-1" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} /></div>
-              <Button onClick={() => editId && updateMut.mutate({ id: editId, plate: form.plate, model: form.model, year: form.year || undefined, technicianId: form.technicianId > 0 ? form.technicianId : undefined, notes: form.notes || undefined })} disabled={updateMut.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
+              <ObservationFields publicValue={form.publicNote} privateValue={form.privateNote} onPublicChange={(publicNote) => setForm(f => ({ ...f, publicNote }))} onPrivateChange={(privateNote) => setForm(f => ({ ...f, privateNote }))} showPrivate={isAdmin} />
+              <Button onClick={() => editId && updateMut.mutate({ id: editId, plate: form.plate, model: form.model, year: form.year || undefined, technicianId: form.technicianId > 0 ? form.technicianId : undefined, notes: form.notes || undefined, publicNote: form.publicNote || undefined, privateNote: form.privateNote || undefined })} disabled={updateMut.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
                 {updateMut.isPending ? "Salvando..." : "Salvar alterações"}
               </Button>
             </div>
@@ -449,21 +452,23 @@ function VehicleDetail({
           <div><span className="text-[#8390a7]">Modelo:</span> <strong>{vehicle.model}</strong></div>
           <div><span className="text-[#8390a7]">Ano:</span> <strong>{vehicle.year || "—"}</strong></div>
         </div>
-        {vehicle.notes && (
-          <div className="mt-3 flex items-start justify-between bg-[#f5f7fb] rounded-xl p-3">
-            <p className="text-sm whitespace-pre-wrap">{vehicle.notes}</p>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-red-600 hover:text-red-700 hover:bg-red-50 text-xs h-7 ml-2 shrink-0"
-              onClick={() => {
-                if (window.confirm("Deseja realmente remover as observações deste veículo?")) {
-                  clearNotesMut.mutate({ id: vehicle.id });
-                }
-              }}
-            >
-              Remover observações
-            </Button>
+        {(vehicle.notes || vehicle.publicNote || vehicle.privateNote) && (
+          <div className="mt-3 flex items-start gap-3 rounded-xl bg-[#f5f7fb] p-3">
+            <ObservationSummary publicNote={vehicle.publicNote} privateNote={vehicle.privateNote} legacyNote={vehicle.notes} canViewPrivate={isAdmin} className="min-w-0 flex-1" />
+            {(vehicle.notes || vehicle.publicNote) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-red-600 hover:bg-red-50 hover:text-red-700 text-xs h-7 shrink-0"
+                onClick={() => {
+                  if (window.confirm("Deseja realmente remover a observação pública deste veículo?")) {
+                    clearNotesMut.mutate({ id: vehicle.id });
+                  }
+                }}
+              >
+                Remover pública
+              </Button>
+            )}
           </div>
         )}
       </div>

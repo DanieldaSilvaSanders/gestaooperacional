@@ -301,15 +301,17 @@ export const appRouter = router({
           managerId: users.managerId,
           isPrimary: users.isPrimary,
           active: users.active,
+          publicNote: users.publicNote,
+          privateNote: users.privateNote,
           createdAt: users.createdAt,
           lastSignedIn: users.lastSignedIn,
         }).from(users);
         const list = await (teamFilter ? query.where(teamFilter) : query).orderBy(users.name);
         const creds = await db.select({ userId: adminCredentials.userId, login: adminCredentials.login, email: adminCredentials.email }).from(adminCredentials);
         const credMap = new Map(creds.map(c => [c.userId, c.login || c.email]));
-        return list.map(u => ({ ...u, hasCredential: credMap.has(u.id), credentialLogin: credMap.get(u.id) || u.email || "—" }));
+        return list.map(u => ({ ...u, privateNote: u.privateNote ?? null, hasCredential: credMap.has(u.id), credentialLogin: credMap.get(u.id) || u.email || "—" }));
       }
-      return db.select({ id: users.id, name: users.name, email: users.email, role: users.role, managerId: users.managerId }).from(users)
+      return db.select({ id: users.id, name: users.name, email: users.email, role: users.role, managerId: users.managerId, publicNote: users.publicNote }).from(users)
         .where(teamFilter ? and(eq(users.active, true), teamFilter, inArray(users.role, TECHNICIAN_ROLES)) : and(eq(users.active, true), inArray(users.role, TECHNICIAN_ROLES)))
         .orderBy(users.name);
     }),
@@ -355,6 +357,8 @@ export const appRouter = router({
       email: z.string().trim().email("Informe um email válido.").optional().or(z.literal("")),
       phone: z.string().trim().max(40).optional(),
       role: z.enum(["admin", "user", "auxiliar_tecnico", "tecnico_infra"]).default("user"),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
     })).mutation(async ({ input, ctx }) => {
       if (input.role === "admin" && !isPrimaryManager(ctx.user)) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor principal (admin) pode criar novos gestores." });
@@ -375,6 +379,8 @@ export const appRouter = router({
         managerId: input.role === "admin" ? null : managerTenantId(ctx.user),
         isPrimary: false,
         active: true,
+        publicNote: input.publicNote?.trim() || null,
+        privateNote: input.privateNote?.trim() || null,
         loginMethod: "gestor",
         lastSignedIn: new Date(),
       });
@@ -403,6 +409,8 @@ export const appRouter = router({
       phone: z.string().trim().max(40).optional(),
       role: z.enum(["admin", "user", "auxiliar_tecnico", "tecnico_infra"]).optional(),
       active: z.boolean().optional(),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false as const, message: "Banco de dados indisponível." };
@@ -433,8 +441,10 @@ export const appRouter = router({
         }
       }
 
-      const { id, password, login: _login, role: requestedRole, ...patch } = input;
+      const { id, password, login: _login, role: requestedRole, publicNote, privateNote, ...patch } = input;
       const updateValues: any = { ...patch };
+      if (publicNote !== undefined) updateValues.publicNote = publicNote.trim() || null;
+      if (privateNote !== undefined) updateValues.privateNote = privateNote.trim() || null;
       if (email !== undefined) updateValues.email = email || null;
       if (requestedRole) updateValues.role = requestedRole;
 
@@ -510,19 +520,19 @@ export const appRouter = router({
       await db.transaction(async (tx: any) => {
         const assignedTools = await tx.select({ id: tools.id }).from(tools).where(stockScope(tools.managerId, tools.technicianId));
         for (const tool of assignedTools) {
-          await tx.update(tools).set({ technicianId: null, status: "Disponível", condition: "Disponível", notes: returnNote }).where(and(eq(tools.id, tool.id), eq(tools.managerId, stockManagerId)));
+          await tx.update(tools).set({ technicianId: null, status: "Disponível", condition: "Disponível", notes: returnNote, publicNote: returnNote }).where(and(eq(tools.id, tool.id), eq(tools.managerId, stockManagerId)));
           await tx.insert(itemLogs).values({ managerId: stockManagerId, itemType: "tool", itemId: tool.id, technicianId: input.id, action: "Retorno por exclusão de usuário", note: returnNote });
         }
 
         const assignedEpis = await tx.select({ id: epis.id }).from(epis).where(stockScope(epis.managerId, epis.technicianId));
         for (const epi of assignedEpis) {
-          await tx.update(epis).set({ technicianId: null, status: "Disponível", note: returnNote }).where(and(eq(epis.id, epi.id), eq(epis.managerId, stockManagerId)));
+          await tx.update(epis).set({ technicianId: null, status: "Disponível", note: returnNote, publicNote: returnNote }).where(and(eq(epis.id, epi.id), eq(epis.managerId, stockManagerId)));
           await tx.insert(itemLogs).values({ managerId: stockManagerId, itemType: "epi", itemId: epi.id, technicianId: input.id, action: "Retorno por exclusão de usuário", note: returnNote });
         }
 
         const assignedVehicles = await tx.select({ id: vehicles.id }).from(vehicles).where(stockScope(vehicles.managerId, vehicles.technicianId));
         for (const vehicle of assignedVehicles) {
-          await tx.update(vehicles).set({ technicianId: null, notes: returnNote }).where(and(eq(vehicles.id, vehicle.id), eq(vehicles.managerId, stockManagerId)));
+          await tx.update(vehicles).set({ technicianId: null, notes: returnNote, publicNote: returnNote }).where(and(eq(vehicles.id, vehicle.id), eq(vehicles.managerId, stockManagerId)));
           await tx.insert(itemLogs).values({ managerId: stockManagerId, itemType: "vehicle", itemId: vehicle.id, technicianId: input.id, action: "Retorno por exclusão de usuário", note: returnNote });
         }
 
@@ -753,7 +763,7 @@ export const appRouter = router({
         return {
           ...r,
           displayId: displayIdMap.get(r.id) ?? null,
-          privateNote: ctx.user.role === "admin" ? (r.privateNote ?? "Nota") : null,
+          privateNote: ctx.user.role === "admin" ? (r.privateNote ?? null) : null,
           lastTechnicianName: lastTechMap.get(r.id)?.name || null,
           lastTechnicianId: lastTechMap.get(r.id)?.id || null,
           stockRequest,
@@ -892,17 +902,27 @@ export const appRouter = router({
     }),
     addObservation: protectedProcedure.input(z.object({
       id: z.number(),
-      note: z.string().min(1),
-    })).mutation(async ({ input, ctx }) => {
+      note: z.string().optional(),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
+    }).refine((value) => Boolean(value.note?.trim() || value.publicNote?.trim() || value.privateNote?.trim()), { message: "Informe uma observação." })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const scope = resourceScope(ctx.user, tools.managerId, tools.technicianId);
       const item = (await db.select().from(tools).where(scope ? and(eq(tools.id, input.id), scope) : eq(tools.id, input.id)).limit(1))[0];
       if (!item) throw new Error("NOT_FOUND");
       if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
+      if (ctx.user.role !== "admin" && input.privateNote !== undefined) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor pode registrar observações privadas." });
+      }
       const existing = item.publicNote ?? "";
-      const updated = existing ? `${existing}\n---\n${ctx.user.name ?? "Técnico"}: ${input.note}` : `${ctx.user.name ?? "Técnico"}: ${input.note}`;
-      await db.update(tools).set({ publicNote: updated }).where(scope ? and(eq(tools.id, input.id), scope) : eq(tools.id, input.id));
+      const submittedPublic = input.publicNote !== undefined ? input.publicNote.trim() : null;
+      const updatedPublic = submittedPublic !== null
+        ? submittedPublic
+        : (input.note ? (existing ? `${existing}\n---\n${ctx.user.name ?? "Técnico"}: ${input.note.trim()}` : `${ctx.user.name ?? "Técnico"}: ${input.note.trim()}`) : existing);
+      const updateValues: Record<string, unknown> = { publicNote: updatedPublic || null };
+      if (ctx.user.role === "admin" && input.privateNote !== undefined) updateValues.privateNote = input.privateNote.trim() || null;
+      await db.update(tools).set(updateValues).where(scope ? and(eq(tools.id, input.id), scope) : eq(tools.id, input.id));
       return { success: true };
     }),
     delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input, ctx }) => {
@@ -952,7 +972,11 @@ export const appRouter = router({
         ? await baseQuery.where(whereClause).orderBy(desc(vehicles.createdAt)).limit(pageSize).offset(offset)
         : await baseQuery.orderBy(desc(vehicles.createdAt)).limit(pageSize).offset(offset);
 
-      const itemsWithDisplayId = items.map((item) => ({ ...item, displayId: displayIdMap.get(item.id) ?? null }));
+      const itemsWithDisplayId = items.map((item) => ({
+        ...item,
+        displayId: displayIdMap.get(item.id) ?? null,
+        privateNote: ctx.user.role === "admin" ? (item.privateNote ?? null) : null,
+      }));
       return {
         items: itemsWithDisplayId,
         total,
@@ -973,6 +997,7 @@ export const appRouter = router({
         model: vehicles.model,
         year: vehicles.year,
         notes: vehicles.notes,
+        publicNote: vehicles.publicNote,
       }).from(vehicles).where(eq(vehicles.accessToken, input.token)).limit(1))[0];
       if (!vehicle) throw new TRPCError({ code: "NOT_FOUND", message: "Veículo não encontrado ou token expirado." });
 
@@ -1005,12 +1030,21 @@ export const appRouter = router({
       model: z.string().min(2),
       year: z.number().optional(),
       notes: z.string().optional(),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       await ensureTeamTechnician(db, ctx.user, input.technicianId);
       const accessToken = nanoid(24);
-      const res = await db.insert(vehicles).values({ ...input, managerId: managerTenantId(ctx.user), accessToken });
+      const { publicNote, privateNote, ...vehicleInput } = input;
+      const res = await db.insert(vehicles).values({
+        ...vehicleInput,
+        managerId: managerTenantId(ctx.user),
+        accessToken,
+        publicNote: publicNote?.trim() || null,
+        privateNote: privateNote?.trim() || null,
+      });
       const newId = Number(res[0].insertId);
       if (input.technicianId) {
         await db.insert(itemLogs).values({
@@ -1030,11 +1064,13 @@ export const appRouter = router({
       year: z.number().optional(),
       technicianId: z.number().optional(),
       notes: z.string().optional(),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       await ensureTeamTechnician(db, ctx.user, input.technicianId ?? 0);
-      const { id, technicianId, ...data } = input;
+      const { id, technicianId, publicNote, privateNote, ...data } = input;
       const scope = resourceScope(ctx.user, vehicles.managerId);
       const current = (await db.select().from(vehicles).where(scope ? and(eq(vehicles.id, id), scope) : eq(vehicles.id, id)).limit(1))[0];
       if (current && technicianId !== undefined && technicianId !== current.technicianId) {
@@ -1048,6 +1084,8 @@ export const appRouter = router({
         });
       }
       const updateData: any = { ...data };
+      if (publicNote !== undefined) updateData.publicNote = publicNote.trim() || null;
+      if (privateNote !== undefined) updateData.privateNote = privateNote.trim() || null;
       if (technicianId !== undefined) updateData.technicianId = technicianId;
       await db.update(vehicles).set(updateData).where(scope ? and(eq(vehicles.id, id), scope) : eq(vehicles.id, id));
       return { success: true };
@@ -1059,9 +1097,9 @@ export const appRouter = router({
       const item = (await db.select().from(vehicles).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id)).limit(1))[0];
       if (!item) throw new Error("NOT_FOUND");
       if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
-      const existing = item.notes ?? "";
+      const existing = item.publicNote || item.notes || "";
       const updated = existing ? `${existing}\n---\n${ctx.user.name ?? "Usuário"}: ${input.note}` : `${ctx.user.name ?? "Usuário"}: ${input.note}`;
-      await db.update(vehicles).set({ notes: updated }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
+      await db.update(vehicles).set({ publicNote: updated, notes: updated }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
       return { success: true };
     }),
     delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input, ctx }) => {
@@ -1092,7 +1130,7 @@ export const appRouter = router({
       const item = (await db.select().from(vehicles).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id)).limit(1))[0];
       if (!item) throw new Error("NOT_FOUND");
       if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
-      await db.update(vehicles).set({ notes: null }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
+      await db.update(vehicles).set({ publicNote: null, notes: null }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
       return { success: true };
     }),
     maintenances: protectedProcedure.input(z.object({ vehicleId: z.number() })).query(async ({ input, ctx }) => {
@@ -1171,13 +1209,16 @@ export const appRouter = router({
       if (!db) return [];
       const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
       const scope = targetManagerId ? eq(onCall.managerId, targetManagerId) : managerScope(ctx.user, onCall.managerId);
-      return db.select().from(onCall).where(scope).orderBy(desc(onCall.day));
+      const rows = await db.select().from(onCall).where(scope).orderBy(desc(onCall.day));
+      return rows.map((row) => ({ ...row, privateNote: ctx.user.role === "admin" ? (row.privateNote ?? null) : null }));
     }),
     create: adminProcedure.input(z.object({
       technicianId: z.number(),
       day: z.string(),
       shift: z.string().optional(),
       notes: z.string().optional(),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
@@ -1192,7 +1233,15 @@ export const appRouter = router({
       if (conflict) {
         throw new TRPCError({ code: "CONFLICT", message: "Este técnico não pode ficar em dias consecutivos de sobreaviso. Escolha outro dia ou outro técnico." });
       }
-      await db.insert(onCall).values({ managerId: managerTenantId(ctx.user), technicianId: input.technicianId, day: scheduleDay, shift: input.shift ?? "Sobreaviso", notes: input.notes ?? null });
+      await db.insert(onCall).values({
+        managerId: managerTenantId(ctx.user),
+        technicianId: input.technicianId,
+        day: scheduleDay,
+        shift: input.shift ?? "Sobreaviso",
+        notes: input.publicNote?.trim() || input.notes?.trim() || null,
+        publicNote: input.publicNote?.trim() || input.notes?.trim() || null,
+        privateNote: input.privateNote?.trim() || null,
+      });
       return { success: true };
     }),
     update: adminProcedure.input(z.object({
@@ -1201,6 +1250,8 @@ export const appRouter = router({
       day: z.string().optional(),
       shift: z.string().optional(),
       notes: z.string().optional(),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
@@ -1220,8 +1271,14 @@ export const appRouter = router({
         throw new TRPCError({ code: "CONFLICT", message: "Este técnico não pode ficar em dias consecutivos de sobreaviso. Escolha outro dia ou outro técnico." });
       }
 
-      const { id, day, ...rest } = input;
+      const { id, day, notes, publicNote, privateNote, ...rest } = input;
       const updateData: Record<string, unknown> = { ...rest };
+      if (notes !== undefined || publicNote !== undefined) {
+        const nextPublicNote = (publicNote ?? notes ?? "").trim();
+        updateData.publicNote = nextPublicNote || null;
+        updateData.notes = nextPublicNote || null;
+      }
+      if (privateNote !== undefined) updateData.privateNote = privateNote.trim() || null;
       if (day) updateData.day = nextDay;
       await db.update(onCall).set(updateData).where(scheduleScope ? and(eq(onCall.id, id), scheduleScope) : eq(onCall.id, id));
       return { success: true };
@@ -1233,16 +1290,29 @@ export const appRouter = router({
       await db.delete(onCall).where(scope ? and(eq(onCall.id, input.id), scope) : eq(onCall.id, input.id));
       return { success: true };
     }),
-    addNote: protectedProcedure.input(z.object({ id: z.number(), note: z.string().min(1) })).mutation(async ({ input, ctx }) => {
+    addNote: protectedProcedure.input(z.object({
+      id: z.number(),
+      note: z.string().optional(),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
+    }).refine((value) => Boolean(value.note?.trim() || value.publicNote?.trim() || value.privateNote?.trim()), { message: "Informe uma observação." })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const scope = resourceScope(ctx.user, onCall.managerId, onCall.technicianId);
       const item = (await db.select().from(onCall).where(scope ? and(eq(onCall.id, input.id), scope) : eq(onCall.id, input.id)).limit(1))[0];
       if (!item) throw new Error("NOT_FOUND");
       if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
-      const existing = item.notes ?? "";
-      const updated = existing ? `${existing}\n---\n${ctx.user.name ?? "Técnico"}: ${input.note}` : `${ctx.user.name ?? "Técnico"}: ${input.note}`;
-      await db.update(onCall).set({ notes: updated }).where(scope ? and(eq(onCall.id, input.id), scope) : eq(onCall.id, input.id));
+      if (ctx.user.role !== "admin" && input.privateNote !== undefined) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor pode registrar observações privadas." });
+      }
+      const submittedPublic = input.publicNote !== undefined ? input.publicNote.trim() : null;
+      const existing = item.publicNote || item.notes || "";
+      const updatedPublic = submittedPublic !== null
+        ? submittedPublic
+        : (input.note ? (existing ? `${existing}\n---\n${ctx.user.name ?? "Técnico"}: ${input.note.trim()}` : `${ctx.user.name ?? "Técnico"}: ${input.note.trim()}`) : existing);
+      const updateValues: Record<string, unknown> = { notes: updatedPublic || null, publicNote: updatedPublic || null };
+      if (ctx.user.role === "admin" && input.privateNote !== undefined) updateValues.privateNote = input.privateNote.trim() || null;
+      await db.update(onCall).set(updateValues).where(scope ? and(eq(onCall.id, input.id), scope) : eq(onCall.id, input.id));
       return { success: true };
     }),
     requestSwap: protectedProcedure.input(z.object({
@@ -1481,6 +1551,7 @@ export const appRouter = router({
         return {
           ...r,
           displayId: displayIdMap.get(r.id) ?? null,
+          privateNote: ctx.user.role === "admin" ? (r.privateNote ?? null) : null,
           lastTechnicianName: lastTechMapEpi.get(r.id)?.name || null,
           lastTechnicianId: lastTechMapEpi.get(r.id)?.id || null,
           stockRequest,
@@ -1500,6 +1571,8 @@ export const appRouter = router({
       name: z.string().min(2),
       caNumber: z.string().optional(),
       status: z.string().optional(),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
@@ -1512,7 +1585,9 @@ export const appRouter = router({
         name: input.name,
         caNumber: input.caNumber || null,
         status: defaultStatus,
-        note: null,
+        note: input.publicNote?.trim() || null,
+        publicNote: input.publicNote?.trim() || null,
+        privateNote: input.privateNote?.trim() || null,
       });
       const newId = Number(res[0].insertId);
       if (techId > 0) {
@@ -1534,14 +1609,23 @@ export const appRouter = router({
       }
       return { success: true };
     }),
-    update: protectedProcedure.input(z.object({ id: z.number(), name: z.string().min(2).optional(), caNumber: z.string().optional(), technicianId: z.number().optional(), note: z.string().optional(), status: z.string().optional() })).mutation(async ({ input, ctx }) => {
+    update: protectedProcedure.input(z.object({
+      id: z.number(),
+      name: z.string().min(2).optional(),
+      caNumber: z.string().optional(),
+      technicianId: z.number().optional(),
+      note: z.string().optional(),
+      status: z.string().optional(),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
+    })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const scope = resourceScope(ctx.user, epis.managerId, epis.technicianId);
       const item = (await db.select().from(epis).where(scope ? and(eq(epis.id, input.id), scope) : eq(epis.id, input.id)).limit(1))[0];
       if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "EPI não encontrado nesta equipe." });
       if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão." });
-      const { id, technicianId, ...data } = input;
+      const { id, technicianId, publicNote, privateNote, ...data } = input;
       await ensureTeamTechnician(db, ctx.user, technicianId ?? 0);
       if (technicianId && isUnavailableStockState(item.status)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Itens em manutenção ou descarte precisam voltar para Disponível antes de serem vinculados." });
@@ -1557,6 +1641,11 @@ export const appRouter = router({
         });
       }
       const updateData: Record<string, unknown> = { ...data };
+      if (publicNote !== undefined) {
+        updateData.publicNote = publicNote.trim() || null;
+        updateData.note = publicNote.trim() || null;
+      }
+      if (privateNote !== undefined) updateData.privateNote = privateNote.trim() || null;
       if (technicianId !== undefined) {
         updateData.technicianId = technicianId;
         if (technicianId > 0) updateData.status = "Em uso";
@@ -1577,8 +1666,8 @@ export const appRouter = router({
       if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "EPI não encontrado." });
       const note = input.note?.trim();
       const transitionNote = `Estado alterado para ${input.state}${note ? `: ${note}` : ""}`;
-      const updatedNote = current.note ? `${current.note}\n---\n${transitionNote}` : transitionNote;
-      await db.update(epis).set({ technicianId: 0, status: input.state, note: updatedNote }).where(scope ? and(eq(epis.id, input.id), scope) : eq(epis.id, input.id));
+      const updatedNote = current.publicNote ? `${current.publicNote}\n---\n${transitionNote}` : (current.note ? `${current.note}\n---\n${transitionNote}` : transitionNote);
+      await db.update(epis).set({ technicianId: 0, status: input.state, note: updatedNote, publicNote: updatedNote }).where(scope ? and(eq(epis.id, input.id), scope) : eq(epis.id, input.id));
       await db.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "epi", itemId: input.id, technicianId: null, action: transitionNote, note: note ?? null });
       return { success: true };
     }),
@@ -1597,8 +1686,8 @@ export const appRouter = router({
       if (!technician || !isTechnicianRole(technician.role) || technician.active === false) throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione um profissional operacional ativo válido." });
       const note = input.note?.trim();
       const transitionNote = `Retornado ao técnico #${input.technicianId}${note ? `: ${note}` : ""}`;
-      const updatedNote = current.note ? `${current.note}\n---\n${transitionNote}` : transitionNote;
-      await db.update(epis).set({ technicianId: input.technicianId, status: "Em uso", note: updatedNote }).where(scope ? and(eq(epis.id, input.id), scope) : eq(epis.id, input.id));
+      const updatedNote = current.publicNote ? `${current.publicNote}\n---\n${transitionNote}` : (current.note ? `${current.note}\n---\n${transitionNote}` : transitionNote);
+      await db.update(epis).set({ technicianId: input.technicianId, status: "Em uso", note: updatedNote, publicNote: updatedNote }).where(scope ? and(eq(epis.id, input.id), scope) : eq(epis.id, input.id));
       await db.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "epi", itemId: input.id, technicianId: input.technicianId, action: "Retornado ao técnico", note: note ?? null });
       return { success: true };
     }),
@@ -1966,8 +2055,10 @@ export const appRouter = router({
         const { targetDay, targetTechnicianId, sourceSchedule, targetSchedule } = onCallPlan;
         const approvalNote = `Inversão de sobreaviso aprovada na solicitação #${existing.id} para ${formatUtcDate(targetDay)}`;
         const appendNote = (current: string | null | undefined) => current ? `${current}\n---\n${approvalNote}` : approvalNote;
-        await db.update(onCall).set({ technicianId: targetTechnicianId, notes: appendNote(sourceSchedule.notes) }).where(scheduleScope ? and(eq(onCall.id, sourceSchedule.id), scheduleScope) : eq(onCall.id, sourceSchedule.id));
-        await db.update(onCall).set({ technicianId: existing.technicianId, notes: appendNote(targetSchedule.notes) }).where(scheduleScope ? and(eq(onCall.id, targetSchedule.id), scheduleScope) : eq(onCall.id, targetSchedule.id));
+        const sourcePublicNote = appendNote(sourceSchedule.publicNote || sourceSchedule.notes);
+        const targetPublicNote = appendNote(targetSchedule.publicNote || targetSchedule.notes);
+        await db.update(onCall).set({ technicianId: targetTechnicianId, notes: sourcePublicNote, publicNote: sourcePublicNote }).where(scheduleScope ? and(eq(onCall.id, sourceSchedule.id), scheduleScope) : eq(onCall.id, sourceSchedule.id));
+        await db.update(onCall).set({ technicianId: existing.technicianId, notes: targetPublicNote, publicNote: targetPublicNote }).where(scheduleScope ? and(eq(onCall.id, targetSchedule.id), scheduleScope) : eq(onCall.id, targetSchedule.id));
       }
 
       if (input.status === "approved" && input.resolutionDestination) {
@@ -1993,9 +2084,9 @@ export const appRouter = router({
           await db.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "tool", itemId: targetItemId, technicianId: null, action: `Aprovado e movido para ${destLabel}`, note: input.responseNote || null });
         } else if (targetItemId && targetItemType === "epi") {
           const itemScope = resourceScope(ctx.user, epis.managerId);
-          const item = (await db.select({ note: epis.note }).from(epis).where(itemScope ? and(eq(epis.id, targetItemId), itemScope) : eq(epis.id, targetItemId)).limit(1))[0];
-          const updatedNote = item?.note ? `${item.note}\n---\n${input.responseNote || noteToAdd}` : (input.responseNote || noteToAdd);
-          await db.update(epis).set({ technicianId: 0, status: destLabel, note: updatedNote }).where(itemScope ? and(eq(epis.id, targetItemId), itemScope) : eq(epis.id, targetItemId));
+          const item = (await db.select({ publicNote: epis.publicNote, note: epis.note }).from(epis).where(itemScope ? and(eq(epis.id, targetItemId), itemScope) : eq(epis.id, targetItemId)).limit(1))[0];
+          const updatedNote = item?.publicNote ? `${item.publicNote}\n---\n${input.responseNote || noteToAdd}` : (item?.note ? `${item.note}\n---\n${input.responseNote || noteToAdd}` : (input.responseNote || noteToAdd));
+          await db.update(epis).set({ technicianId: 0, status: destLabel, note: updatedNote, publicNote: updatedNote }).where(itemScope ? and(eq(epis.id, targetItemId), itemScope) : eq(epis.id, targetItemId));
           await db.insert(itemLogs).values({ managerId: managerTenantId(ctx.user), itemType: "epi", itemId: targetItemId, technicianId: null, action: `Aprovado e movido para ${destLabel}`, note: input.responseNote || null });
         }
       }

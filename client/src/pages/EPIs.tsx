@@ -17,6 +17,7 @@ import { useRef, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
 import { isTechnicianRole } from "@shared/userRoles";
+import { ObservationFields, ObservationSummary } from "@/components/ObservationFields";
 
 export default function EPIs() {
   const { user } = useAuth();
@@ -68,11 +69,12 @@ export default function EPIs() {
   const [showSwapDialog, setShowSwapDialog] = useState(false);
   const [selectedEpi, setSelectedEpi] = useState<any>(null);
   const [selectedTechnicianId, setSelectedTechnicianId] = useState<string>("");
-  const [formData, setFormData] = useState({ name: "", caNumber: "", status: "Disponível" });
+  const [formData, setFormData] = useState({ name: "", caNumber: "", status: "Disponível", publicNote: "", privateNote: "" });
   const [editEpi, setEditEpi] = useState<any>(null);
-  const [editForm, setEditForm] = useState({ name: "", caNumber: "", technicianId: 0, note: "", status: "Em uso" });
+  const [editForm, setEditForm] = useState({ name: "", caNumber: "", technicianId: 0, note: "", status: "Em uso", publicNote: "", privateNote: "" });
   const [obsEpi, setObsEpi] = useState<any>(null);
   const [obsText, setObsText] = useState("");
+  const [obsPrivateText, setObsPrivateText] = useState("");
   const [swapReason, setSwapReason] = useState("");
   const [swapPhotoUrls, setSwapPhotoUrls] = useState<string[]>([]);
   const [deleteId, setDeleteId] = useState<number | null>(null);
@@ -132,7 +134,7 @@ export default function EPIs() {
     onSuccess: () => {
       toast.success("EPI cadastrado com sucesso");
       setShowCreateDialog(false);
-      setFormData({ name: "", caNumber: "", status: "Disponível" });
+      setFormData({ name: "", caNumber: "", status: "Disponível", publicNote: "", privateNote: "" });
       setSelectedTechnicianId("");
       refetchEpis();
     },
@@ -145,6 +147,7 @@ export default function EPIs() {
       setEditEpi(null);
       setObsEpi(null);
       setObsText("");
+      setObsPrivateText("");
       refetchEpis();
     },
     onError: (err) => toast.error(err.message),
@@ -354,6 +357,7 @@ export default function EPIs() {
                       <p><span className="text-[#8390a7]">Técnico responsável:</span> <strong>{tech ? tech.name : "Nenhum (No estoque)"}</strong></p>
                       <p><span className="text-[#8390a7]">Atualizado em:</span> {new Date(epi.updatedAt || epi.createdAt).toLocaleDateString("pt-BR")}</p>
                     </div>
+                    <ObservationSummary publicNote={epi.publicNote} privateNote={epi.privateNote} legacyNote={epi.note} canViewPrivate={isAdmin} />
 
                     <EpiPhotos
                       epiId={epi.id}
@@ -416,7 +420,7 @@ export default function EPIs() {
                             variant="outline"
                   onClick={() => {
                     setEditEpi(epi);
-                    setEditForm({ name: epi.name, caNumber: epi.caNumber || "", technicianId: epi.technicianId || 0, note: epi.note || "", status: epi.status });
+                    setEditForm({ name: epi.name, caNumber: epi.caNumber || "", technicianId: epi.technicianId || 0, note: epi.note || "", status: epi.status, publicNote: epi.publicNote || epi.note || "", privateNote: epi.privateNote || "" });
                   }}
                             className="rounded-xl text-xs h-8 px-2.5 text-[#1456d9] border-[#1456d9]/30 hover:bg-[#1456d9]/10"
                             title="Editar / Vincular Técnico"
@@ -428,7 +432,8 @@ export default function EPIs() {
                             variant="outline"
                             onClick={() => {
                               setObsEpi(epi);
-                              setObsText(epi.note || "");
+                              setObsText(epi.publicNote || epi.note || "");
+                              setObsPrivateText(epi.privateNote || "");
                             }}
                             className="rounded-xl text-xs h-8 px-2.5 text-[#8390a7] border-[#e7ebf2] hover:bg-gray-100"
                             title="Adicionar observação"
@@ -499,7 +504,8 @@ export default function EPIs() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button onClick={() => createEpiMutation.mutate({ name: formData.name, caNumber: formData.caNumber, status: formData.status, technicianId: selectedTechnicianId && selectedTechnicianId !== "0" ? Number(selectedTechnicianId) : undefined })} disabled={!formData.name.trim() || createEpiMutation.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
+              <ObservationFields publicValue={formData.publicNote} privateValue={formData.privateNote} onPublicChange={(publicNote) => setFormData({ ...formData, publicNote })} onPrivateChange={(privateNote) => setFormData({ ...formData, privateNote })} showPrivate={isAdmin} />
+              <Button onClick={() => createEpiMutation.mutate({ name: formData.name, caNumber: formData.caNumber, status: formData.status, technicianId: selectedTechnicianId && selectedTechnicianId !== "0" ? Number(selectedTechnicianId) : undefined, publicNote: formData.publicNote || undefined, privateNote: formData.privateNote || undefined })} disabled={!formData.name.trim() || createEpiMutation.isPending} className="w-full rounded-xl bg-[#159a78] hover:bg-[#117a5f] text-white font-semibold">
                 {createEpiMutation.isPending ? "Cadastrando..." : "Cadastrar EPI"}
               </Button>
             </div>
@@ -618,11 +624,8 @@ export default function EPIs() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label>Observações</Label>
-                <Textarea className="mt-1" value={editForm.note} onChange={e => setEditForm({ ...editForm, note: e.target.value })} rows={3} placeholder="Estado de conservação, observações..." />
-              </div>
-              <Button onClick={() => editEpi && updateEpiMutation.mutate({ id: editEpi.id, name: editForm.name, caNumber: editForm.caNumber, technicianId: editForm.technicianId, note: editForm.note, status: editForm.technicianId > 0 ? "Em uso" : editForm.status })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+              <ObservationFields publicValue={editForm.publicNote} privateValue={editForm.privateNote} onPublicChange={(publicNote) => setEditForm({ ...editForm, publicNote })} onPrivateChange={(privateNote) => setEditForm({ ...editForm, privateNote })} showPrivate={isAdmin} />
+              <Button onClick={() => editEpi && updateEpiMutation.mutate({ id: editEpi.id, name: editForm.name, caNumber: editForm.caNumber, technicianId: editForm.technicianId, note: editForm.note, publicNote: editForm.publicNote || undefined, privateNote: editForm.privateNote || undefined, status: editForm.technicianId > 0 ? "Em uso" : editForm.status })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
                 {updateEpiMutation.isPending ? "Salvando..." : "Salvar alterações"}
               </Button>
             </div>
@@ -634,8 +637,8 @@ export default function EPIs() {
           <DialogContent className="sm:max-w-md rounded-2xl">
             <DialogHeader><DialogTitle>Observação — {obsEpi?.name}</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
-              <Textarea value={obsText} onChange={e => setObsText(e.target.value)} placeholder="Escreva observações ou notas sobre este EPI..." rows={4} />
-              <Button onClick={() => obsEpi && updateEpiMutation.mutate({ id: obsEpi.id, note: obsText })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+              <ObservationFields publicValue={obsText} privateValue={obsPrivateText} onPublicChange={setObsText} onPrivateChange={setObsPrivateText} showPrivate={isAdmin} publicPlaceholder="Observação que todos os utilizadores da equipe poderão ver..." />
+              <Button onClick={() => obsEpi && updateEpiMutation.mutate({ id: obsEpi.id, note: obsText, publicNote: obsText, privateNote: obsPrivateText })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
                 {updateEpiMutation.isPending ? "Enviando..." : "Salvar observação"}
               </Button>
             </div>

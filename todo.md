@@ -1035,3 +1035,11 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Permitir encontrar itens digitando qualquer palavra ou trecho do nome/identificação
 - [x] Validar buscas por primeira, média e última palavra em desktop e mobile
 - [x] Salvar e publicar a melhoria das buscas
+
+## Observações privadas e públicas por módulo
+- [x] Auditar campos, telas e permissões de observações existentes
+- [x] Adicionar observação privada e observação pública em Sobreaviso, Veículos, Ferramentas, EPIs e Usuários
+- [x] Garantir que observações privadas sejam visíveis somente ao gestor responsável
+- [x] Garantir que observações públicas sejam visíveis aos utilizadores autorizados da equipe
+- [x] Validar permissões, isolamento entre gestores e responsividade
+- [x] Salvar e publicar a funcionalidade de observações

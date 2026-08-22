@@ -16,6 +16,7 @@ import { Fragment, FormEvent, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { roleLabel, type UserRole } from "@shared/userRoles";
+import { ObservationFields, ObservationSummary } from "@/components/ObservationFields";
 
 type ManagedUser = {
   id: number;
@@ -29,6 +30,8 @@ type ManagedUser = {
   isPrimary?: boolean | null;
   active?: boolean | null;
   hasCredential?: boolean;
+  publicNote?: string | null;
+  privateNote?: string | null;
 };
 
 type UserForm = {
@@ -39,9 +42,11 @@ type UserForm = {
   phone: string;
   role: UserRole;
   active: boolean;
+  publicNote: string;
+  privateNote: string;
 };
 
-const emptyForm: UserForm = { name: "", login: "", password: "", email: "", phone: "", role: "user", active: true };
+const emptyForm: UserForm = { name: "", login: "", password: "", email: "", phone: "", role: "user", active: true, publicNote: "", privateNote: "" };
 
 export default function AdminUsers() {
   return (
@@ -93,6 +98,8 @@ function AdminUsersContent() {
       phone: item.phone ?? "",
       role: item.role,
       active: item.active !== false,
+      publicNote: item.publicNote ?? "",
+      privateNote: item.privateNote ?? "",
     });
     setEditingUser(item);
   };
@@ -148,6 +155,8 @@ function AdminUsersContent() {
       email: formData.email || undefined,
       phone: formData.phone || undefined,
       role: formData.role,
+      publicNote: formData.publicNote || undefined,
+      privateNote: formData.privateNote || undefined,
     });
   };
 
@@ -163,6 +172,8 @@ function AdminUsersContent() {
       phone: formData.phone || undefined,
       role: formData.role,
       active: formData.active,
+      publicNote: formData.publicNote || undefined,
+      privateNote: formData.privateNote || undefined,
     });
   };
 
@@ -231,6 +242,7 @@ function AdminUsersContent() {
           )}
           <p className="text-xs text-slate-500">O Gestor tem acesso administrativo completo à própria equipe; os demais perfis permanecem operacionais.</p>
         </div>
+        <ObservationFields publicValue={formData.publicNote} privateValue={formData.privateNote} onPublicChange={(publicNote) => setFormData({ ...formData, publicNote })} onPrivateChange={(privateNote) => setFormData({ ...formData, privateNote })} showPrivate={Boolean(currentUser?.role === "admin")} publicPlaceholder="Informação de contato, contexto operacional ou aviso para a equipe..." />
         {mode === "edit" && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2">
             <div>
@@ -285,7 +297,7 @@ function AdminUsersContent() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px]">
-                  <thead className="bg-[#fbfcf9]"><tr className="border-b border-[#edf0e9] text-left text-[11px] uppercase tracking-[0.14em] text-[#8b9a91]"><th className="px-6 py-4 font-semibold">Pessoa</th><th className="px-6 py-4 font-semibold">Contato</th><th className="px-6 py-4 font-semibold">Perfil</th><th className="px-6 py-4 font-semibold">Status</th><th className="px-6 py-4 text-right font-semibold">Ações</th></tr></thead>
+                  <thead className="bg-[#fbfcf9]"><tr className="border-b border-[#edf0e9] text-left text-[11px] uppercase tracking-[0.14em] text-[#8b9a91]"><th className="px-6 py-4 font-semibold">Pessoa</th><th className="px-6 py-4 font-semibold">Contato</th><th className="px-6 py-4 font-semibold">Perfil</th><th className="px-6 py-4 font-semibold">Status</th><th className="px-6 py-4 font-semibold">Observações</th><th className="px-6 py-4 text-right font-semibold">Ações</th></tr></thead>
                   <tbody>{displayUsers.map((item) => {
                     const active = item.active !== false;
                     const isCurrentUser = item.id === currentUser?.id;
@@ -293,7 +305,7 @@ function AdminUsersContent() {
                     const firstTechnicianId = technicians[0]?.id;
                     const isGroupStart = item.id === firstManagerId || item.id === firstTechnicianId;
                     const groupLabel = item.role === "admin" ? "Gestores" : "Equipe operacional";
-                    return <Fragment key={item.id}>{isGroupStart && <tr className="bg-[#f7f8f4]"><td colSpan={5} className="px-6 py-3 text-xs font-bold uppercase tracking-[0.15em] text-[#6c7c73]">{groupLabel}</td></tr>}<tr className="border-b border-[#f0f2ed] transition-colors hover:bg-[#fcfdfb]">
+                    return <Fragment key={item.id}>{isGroupStart && <tr className="bg-[#f7f8f4]"><td colSpan={6} className="px-6 py-3 text-xs font-bold uppercase tracking-[0.15em] text-[#6c7c73]">{groupLabel}</td></tr>}<tr className="border-b border-[#f0f2ed] transition-colors hover:bg-[#fcfdfb]">
                       <td className="px-6 py-5"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9eee8] font-semibold text-[#3f5b4b]">{(item.name?.trim().charAt(0) || "?").toUpperCase()}</div><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-[#25352f]">{item.name || "Sem nome"}</p>{item.isPrimary && <Badge className="bg-[#e8eefc] text-[#315bb6]">Principal</Badge>}</div><p className="text-xs text-[#8b9a91]">ID #{item.id}</p></div></div></td>
                       <td className="px-6 py-5">
                         <p className="text-sm font-medium text-[#25352f]">Login: <span className="font-mono text-xs bg-[#e9eee8] px-1.5 py-0.5 rounded text-[#3f5b4b]">{item.credentialLogin || item.login || "—"}</span></p>
@@ -302,6 +314,7 @@ function AdminUsersContent() {
                       </td>
                       <td className="px-6 py-5"><Badge className={item.role === "admin" ? "bg-[#f7eadf] text-[#925528]" : "bg-[#e8f0e8] text-[#3f5b4b]"}>{roleLabel(item.role)}</Badge></td>
                       <td className="px-6 py-5"><div className={`inline-flex items-center gap-2 text-xs font-semibold ${active ? "text-[#3f7255]" : "text-[#8b9a91]"}`}>{active ? <CheckCircle2 className="h-4 w-4" /> : <Clock3 className="h-4 w-4" />}{active ? "Ativo" : "Inativo"}</div></td>
+                      <td className="px-6 py-5 align-top"><ObservationSummary publicNote={item.publicNote} privateNote={item.privateNote} canViewPrivate={currentUser?.role === "admin"} className="min-w-[210px]" /></td>
                       <td className="px-6 py-5"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" onClick={() => openEdit(item)}><Edit2 className="mr-2 h-3.5 w-3.5" /> Editar</Button><Button size="sm" variant="outline" className="h-9 rounded-lg border-[#d6ddd6]" disabled={setActive.isPending || isCurrentUser} onClick={() => setActive.mutate({ id: item.id, active: !active })}>{active ? <UserRoundX className="mr-2 h-3.5 w-3.5" /> : <RotateCcw className="mr-2 h-3.5 w-3.5" />}{active ? "Desativar" : "Reativar"}</Button>{item.role !== "admin" && <Button size="sm" variant="outline" className="h-9 rounded-lg border-[#eed4ce] text-[#9a4d3b] hover:bg-[#fff5f2]" disabled={deleteUser.isPending || isCurrentUser} onClick={() => setDeletingUser(item)}><Trash2 className="mr-2 h-3.5 w-3.5" /> Excluir</Button>}</div></td>
                     </tr></Fragment>;
                   })}</tbody>

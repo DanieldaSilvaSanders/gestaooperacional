@@ -16,6 +16,8 @@ export const users = mysqlTable("users", {
   loginMethod: varchar("loginMethod", { length: 64 }).default("manus").notNull(),
   phone: varchar("phone", { length: 32 }),
   active: boolean("active").default(true).notNull(),
+  publicNote: text("publicNote"),
+  privateNote: text("privateNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
@@ -56,6 +58,8 @@ export const vehicles = mysqlTable("vehicles", {
   technicianId: int("technicianId"),
   accessToken: varchar("accessToken", { length: 64 }).notNull(),
   notes: text("notes"),
+  publicNote: text("publicNote"),
+  privateNote: text("privateNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
@@ -105,6 +109,8 @@ export const epis = mysqlTable("epis", {
   status: varchar("status", { length: 80 }).default("Em uso").notNull(),
   technicianId: int("technicianId"),
   note: text("note"),
+  publicNote: text("publicNote"),
+  privateNote: text("privateNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
@@ -138,6 +144,8 @@ export const onCall = mysqlTable("onCall", {
   day: timestamp("day").notNull(),
   shift: varchar("shift", { length: 80 }).default("Sobreaviso").notNull(),
   notes: text("notes"),
+  publicNote: text("publicNote"),
+  privateNote: text("privateNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

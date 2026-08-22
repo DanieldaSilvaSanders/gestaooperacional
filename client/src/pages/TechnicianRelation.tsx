@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { isTechnicianRole } from "@shared/userRoles";
 import { ChevronLeft, UserRound, Wrench, CarFront, ShieldCheck, Link2, Unlink } from "lucide-react";
+import { ObservationSummary } from "@/components/ObservationFields";
 
 export default function TechnicianRelation() {
   const { user } = useAuth();
@@ -155,11 +156,7 @@ export default function TechnicianRelation() {
                                   </Button>
                                 )}
                               </div>
-                              {tool.publicNote && (
-                                <div className="text-[11px] bg-white p-2 rounded-lg border border-[#e7ebf2] text-[#17243c]">
-                                  <span className="font-bold text-[#1456d9]">Observação:</span> {tool.publicNote}
-                                </div>
-                              )}
+                              <ObservationSummary publicNote={tool.publicNote} legacyNote={tool.notes} className="text-[11px]" />
                               {toolRequests.length > 0 && (
                                 <div className="space-y-1 pt-1 border-t border-[#e7ebf2]">
                                   <p className="text-[10px] font-bold text-[#8390a7] uppercase">Solicitações ({toolRequests.length})</p>
@@ -230,10 +227,11 @@ export default function TechnicianRelation() {
                     ) : (
                       <div className="space-y-3">
                         {techVehicles.map((vehicle: any) => (
-                          <div key={vehicle.id} className="p-3 rounded-xl border border-[#e7ebf2] bg-[#f9fafc] flex items-center justify-between gap-3">
-                            <div>
+                          <div key={vehicle.id} className="p-3 rounded-xl border border-[#e7ebf2] bg-[#f9fafc] flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
                               <p className="font-semibold text-xs text-[#17243c]">{vehicle.model} ({vehicle.plate})</p>
                               <p className="text-[11px] text-[#8390a7]">Ano: {vehicle.year || "—"}</p>
+                              <ObservationSummary publicNote={vehicle.publicNote} legacyNote={vehicle.notes} className="mt-2 text-[11px]" />
                             </div>
                             {isAdmin && (
                               <Button
@@ -319,11 +317,7 @@ export default function TechnicianRelation() {
                                   </Button>
                                 )}
                               </div>
-                              {epi.note && (
-                                <div className="text-[11px] bg-white p-2 rounded-lg border border-[#e7ebf2] text-[#17243c]">
-                                  <span className="font-bold text-[#1456d9]">Observação:</span> {epi.note}
-                                </div>
-                              )}
+                              <ObservationSummary publicNote={epi.publicNote} legacyNote={epi.note} className="text-[11px]" />
                               {epiRequests.length > 0 && (
                                 <div className="space-y-1 pt-1 border-t border-[#e7ebf2]">
                                   <p className="text-[10px] font-bold text-[#8390a7] uppercase">Solicitações ({epiRequests.length})</p>

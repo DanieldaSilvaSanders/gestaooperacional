@@ -1,0 +1,1 @@
+-- No-op: updatedAt já existe em vehicles; mantido para preservar a sequência de migrações.
