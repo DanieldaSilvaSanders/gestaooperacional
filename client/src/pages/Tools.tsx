@@ -123,55 +123,6 @@ export default function Tools() {
           {isAdmin ? "Gerencie todas as ferramentas da equipe. Observações privadas são exclusivas do gestor." : "Suas ferramentas vinculadas. Adicione observações quando necessário."}
         </p>
 
-        {isAdmin && (visibleMaintenanceTools.length > 0 || visibleDiscardedTools.length > 0) && (
-          <div className="space-y-4 mb-6">
-            {visibleMaintenanceTools.length > 0 && (
-              <Card className="border-0 border-l-4 border-amber-400 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
-                <CardHeader className="bg-amber-50/70 pb-3"><CardTitle className="text-base text-amber-900">Manutenção <span className="text-sm font-normal text-amber-700">({maintenanceTools.length})</span></CardTitle><p className="text-xs text-amber-800/80">Itens fora do estoque disponível aguardando reparo.</p></CardHeader>
-                <CardContent className="p-4 space-y-3">
-                  {visibleMaintenanceTools.map((tool: any) => (
-                    <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p>
-                        <p className="text-xs text-[#60708d]">
-                          {tool.lastTechnicianName ? `Técnico anterior: ${tool.lastTechnicianName}` : "Sem técnico vinculado"}
-                        </p>
-                        <StockRequestEvidence request={tool.stockRequest} />
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {renderReturnToTechnician(tool)}
-                        <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button>
-                        <Button size="sm" variant="outline" className="h-8 border-red-200 text-red-700 hover:bg-red-50 text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Descarte" })}>Mover para descarte</Button>
-                      </div>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
-            {visibleDiscardedTools.length > 0 && (
-              <Card className="border-0 border-l-4 border-red-500 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
-                <CardHeader className="bg-red-50/70 pb-3"><CardTitle className="text-base text-red-900">Descarte <span className="text-sm font-normal text-red-700">({discardedTools.length})</span></CardTitle><p className="text-xs text-red-800/80">Itens retirados da disponibilidade e separados para descarte.</p></CardHeader>
-                <CardContent className="p-4 space-y-3">
-                  {visibleDiscardedTools.map((tool: any) => (
-                    <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p>
-                        <p className="text-xs text-[#60708d]">Sem técnico vinculado</p>
-                        <StockRequestEvidence request={tool.stockRequest} />
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {renderReturnToTechnician(tool)}
-                        <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button>
-                        <Button size="sm" variant="outline" className="h-8 border-amber-200 text-amber-700 hover:bg-amber-50 text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Manutenção" })}>Mover para manutenção</Button>
-                      </div>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        )}
-
         {/* Barra de pesquisa por ID, nome, série e condição */}
         <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 space-y-3">
           <div className="flex flex-wrap gap-4 items-end">
@@ -214,6 +165,53 @@ export default function Tools() {
             ))}
           </div>
         </div>
+
+        {isAdmin && (visibleMaintenanceTools.length > 0 || visibleDiscardedTools.length > 0) && (
+          <div className="space-y-4 mb-6">
+            {visibleMaintenanceTools.length > 0 && (
+              <Card className="border-0 border-l-4 border-amber-400 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
+                <CardHeader className="bg-amber-50/70 pb-3"><CardTitle className="text-base text-amber-900">Manutenção <span className="text-sm font-normal text-amber-700">({maintenanceTools.length})</span></CardTitle><p className="text-xs text-amber-800/80">Itens fora do estoque disponível aguardando reparo.</p></CardHeader>
+                <CardContent className="p-4 space-y-3">
+                  {visibleMaintenanceTools.map((tool: any) => (
+                    <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p>
+                        <p className="text-xs text-[#60708d]">{tool.lastTechnicianName ? `Técnico anterior: ${tool.lastTechnicianName}` : "Sem técnico vinculado"}</p>
+                        <StockRequestEvidence request={tool.stockRequest} />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {renderReturnToTechnician(tool)}
+                        <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button>
+                        <Button size="sm" variant="outline" className="h-8 border-red-200 text-red-700 hover:bg-red-50 text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Descarte" })}>Mover para descarte</Button>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+            {visibleDiscardedTools.length > 0 && (
+              <Card className="border-0 border-l-4 border-red-500 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
+                <CardHeader className="bg-red-50/70 pb-3"><CardTitle className="text-base text-red-900">Descarte <span className="text-sm font-normal text-red-700">({discardedTools.length})</span></CardTitle><p className="text-xs text-red-800/80">Itens retirados da disponibilidade e separados para descarte.</p></CardHeader>
+                <CardContent className="p-4 space-y-3">
+                  {visibleDiscardedTools.map((tool: any) => (
+                    <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p>
+                        <p className="text-xs text-[#60708d]">Sem técnico vinculado</p>
+                        <StockRequestEvidence request={tool.stockRequest} />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {renderReturnToTechnician(tool)}
+                        <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Disponível" })}>Retornar ao disponível</Button>
+                        <Button size="sm" variant="outline" className="h-8 border-amber-200 text-amber-700 hover:bg-amber-50 text-xs" onClick={() => setStockStateMut.mutate({ id: tool.id, state: "Manutenção" })}>Mover para manutenção</Button>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
 
         {showMainToolTable && (isLoading ? (
           <div className="grid place-items-center py-20"><div className="h-8 w-8 rounded-full border-4 border-[#dfe6f2] border-t-[#1456d9] animate-spin" /></div>

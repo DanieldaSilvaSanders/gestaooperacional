@@ -28,11 +28,18 @@ export default function Vehicles() {
   const utils = trpc.useUtils();
   const [searchId, setSearchId] = useState("");
   const [searchText, setSearchText] = useState("");
+  const [stockFilter, setStockFilter] = useState<"Todos" | "Disponível" | "Em uso">("Todos");
   const [page, setPage] = useState(1);
   const { data: vehiclesData, isLoading } = trpc.vehicles.list.useQuery({ page, pageSize: 10, search: searchText || undefined, searchId: searchId || undefined, ...(numericRemoteId ? { managerId: numericRemoteId } : {}) });
   const vehiclesList = vehiclesData?.items ?? [];
   const totalPages = Math.ceil((vehiclesData?.total ?? 0) / 10) || 1;
-  const filteredVehicles = vehiclesList;
+  const getVehicleStockState = (vehicle: any) => vehicle.technicianId && vehicle.technicianId > 0 ? "Em uso" : "Disponível";
+  const stockFilterOptions: Array<"Todos" | "Disponível" | "Em uso"> = ["Todos", "Disponível", "Em uso"];
+  const filteredVehicles = vehiclesList.filter((vehicle: any) => stockFilter === "Todos" || getVehicleStockState(vehicle) === stockFilter);
+  const stockFilterCounts = stockFilterOptions.reduce<Record<string, number>>((counts, filter) => {
+    counts[filter] = vehiclesList.filter((vehicle: any) => filter === "Todos" || getVehicleStockState(vehicle) === filter).length;
+    return counts;
+  }, {});
   const { data: usersList = [] } = trpc.users.list.useQuery(numericRemoteId ? { managerId: numericRemoteId } : undefined, { enabled: isAdmin });
 
   const createMut = trpc.vehicles.create.useMutation({ onSuccess: (data) => { utils.vehicles.list.invalidate(); setShowCreate(false); toast.success("Veículo cadastrado. Token: " + (data as any)?.accessToken); } });
@@ -137,21 +144,43 @@ export default function Vehicles() {
           {isAdmin ? "Gerencie veículos vinculados, manutenções e fotos da frota." : "Seus veículos vinculados. Anexe fotos e solicite manutenções."}
         </p>
 
-        {/* Barra de pesquisa */}
-        <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 flex flex-wrap gap-4 items-center">
-          <div className="w-40">
-            <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
-            <Input placeholder="Ex: 2" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
+        {/* Barra de pesquisa por ID, modelo, placa e condição */}
+        <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 space-y-3">
+          <div className="flex flex-wrap gap-4 items-end">
+            <div className="w-full sm:w-40">
+              <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
+              <Input placeholder="Ex: 2" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
+            </div>
+            <div className="flex-1 min-w-[200px]">
+              <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por modelo ou placa</Label>
+              <Input placeholder="Ex: Strada ou ABC-1234..." value={searchText} onChange={e => { setSearchText(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
+            </div>
+            {(searchId || searchText || stockFilter !== "Todos") && (
+              <Button variant="ghost" size="sm" onClick={() => { setSearchId(""); setSearchText(""); setStockFilter("Todos"); setPage(1); }} className="text-xs text-[#159a78]">
+                Limpar filtros
+              </Button>
+            )}
           </div>
-          <div className="flex-1 min-w-[200px]">
-            <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por modelo ou placa</Label>
-            <Input placeholder="Ex: Strada ou ABC-1234..." value={searchText} onChange={e => { setSearchText(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#eef1f6] pt-3">
+            <span className="text-xs font-semibold text-[#60708d] mr-1">Condição:</span>
+            {stockFilterOptions.map((filter) => (
+              <Button
+                key={filter}
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => { setStockFilter(filter); setPage(1); }}
+                className={`h-8 rounded-full px-3 text-xs transition-colors ${stockFilter === filter
+                  ? "border-[#10213f] bg-[#10213f] text-white hover:bg-[#1b3155] hover:text-white"
+                  : filter === "Em uso"
+                    ? "border-amber-200 text-amber-800 hover:bg-amber-50"
+                    : "border-[#dfe6f2] text-[#60708d] hover:bg-[#f5f8fc]"
+                }`}
+              >
+                {filter} <span className="ml-1 opacity-75">({stockFilterCounts[filter] ?? 0})</span>
+              </Button>
+            ))}
           </div>
-          {(searchId || searchText) && (
-            <Button variant="ghost" size="sm" onClick={() => { setSearchId(""); setSearchText(""); setPage(1); }} className="text-xs text-[#159a78] mt-5">
-              Limpar busca
-            </Button>
-          )}
         </div>
 
         {isLoading ? (

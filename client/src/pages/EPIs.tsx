@@ -29,6 +29,7 @@ export default function EPIs() {
   const [page, setPage] = useState(1);
   const [searchId, setSearchId] = useState("");
   const [searchText, setSearchText] = useState("");
+  const [stockFilter, setStockFilter] = useState<"Todos" | "Disponível" | "Em uso" | "Manutenção" | "Descarte">("Todos");
 
   const { data: settingsData } = trpc.settings.get.useQuery();
   const maxPhotosLimit = settingsData?.maxPhotosPerRequest ?? 3;
@@ -45,12 +46,21 @@ export default function EPIs() {
   const availableEpis = epis.filter((epi: any) => getStockState(epi) !== "Manutenção" && getStockState(epi) !== "Descarte");
   const maintenanceEpis = epis.filter((epi: any) => getStockState(epi) === "Manutenção");
   const discardedEpis = epis.filter((epi: any) => getStockState(epi) === "Descarte");
+  const stockFilterOptions: Array<"Todos" | "Disponível" | "Em uso" | "Manutenção" | "Descarte"> = ["Todos", "Disponível", "Em uso", "Manutenção", "Descarte"];
+  const matchesStockFilter = (epi: any) => stockFilter === "Todos" || getStockState(epi) === stockFilter;
+  const visibleMaintenanceEpis = (stockFilter === "Todos" || stockFilter === "Manutenção") ? maintenanceEpis : [];
+  const visibleDiscardedEpis = (stockFilter === "Todos" || stockFilter === "Descarte") ? discardedEpis : [];
+  const showMainEpiGrid = stockFilter !== "Manutenção" && stockFilter !== "Descarte";
+  const stockFilterCounts = stockFilterOptions.reduce<Record<string, number>>((counts, filter) => {
+    counts[filter] = epis.filter((epi: any) => filter === "Todos" || getStockState(epi) === filter).length;
+    return counts;
+  }, {});
 
   const filteredEpis = availableEpis.filter((epi: any, idx: number) => {
     const visualIdStr = String(idx);
     const nameMatch = searchText.trim() === "" || epi.name.toLowerCase().includes(searchText.toLowerCase()) || (epi.caNumber && epi.caNumber.toLowerCase().includes(searchText.toLowerCase()));
     const idMatch = searchId.trim() === "" || visualIdStr === searchId.trim() || String(epi.id).includes(searchId.trim());
-    return nameMatch && idMatch;
+    return nameMatch && idMatch && matchesStockFilter(epi);
   });
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -218,13 +228,56 @@ export default function EPIs() {
           {isAdmin ? "Gerencie EPIs vinculados, estoque, fotos e solicitações de troca." : "Consulte seus EPIs, anexe fotos e solicite troca ou descarte."}
         </p>
 
-        {isAdmin && (maintenanceEpis.length > 0 || discardedEpis.length > 0) && (
+        {/* Barra de pesquisa por ID, nome, CA e condição */}
+        <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 space-y-3">
+          <div className="flex flex-wrap gap-4 items-end">
+            <div className="w-full sm:w-40">
+              <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
+              <Input placeholder="Ex: 1" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
+            </div>
+            <div className="flex-1 min-w-[200px]">
+              <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por nome ou CA</Label>
+              <Input placeholder="Ex: Capacete ou CA..." value={searchText} onChange={e => { setSearchText(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
+            </div>
+            {(searchId || searchText || stockFilter !== "Todos") && (
+              <Button variant="ghost" size="sm" onClick={() => { setSearchId(""); setSearchText(""); setStockFilter("Todos"); setPage(1); }} className="text-xs text-[#159a78]">
+                Limpar filtros
+              </Button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#eef1f6] pt-3">
+            <span className="text-xs font-semibold text-[#60708d] mr-1">Condição:</span>
+            {stockFilterOptions.map((filter) => (
+              <Button
+                key={filter}
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => { setStockFilter(filter); setPage(1); }}
+                className={`h-8 rounded-full px-3 text-xs transition-colors ${stockFilter === filter
+                  ? "border-[#10213f] bg-[#10213f] text-white hover:bg-[#1b3155] hover:text-white"
+                  : filter === "Em uso"
+                    ? "border-amber-200 text-amber-800 hover:bg-amber-50"
+                    : filter === "Manutenção"
+                      ? "border-orange-200 text-orange-800 hover:bg-orange-50"
+                      : filter === "Descarte"
+                        ? "border-red-200 text-red-700 hover:bg-red-50"
+                        : "border-[#dfe6f2] text-[#60708d] hover:bg-[#f5f8fc]"
+                }`}
+              >
+                {filter} <span className="ml-1 opacity-75">({stockFilterCounts[filter] ?? 0})</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {isAdmin && (visibleMaintenanceEpis.length > 0 || visibleDiscardedEpis.length > 0) && (
           <div className="space-y-4 mb-6">
-            {maintenanceEpis.length > 0 && (
+            {visibleMaintenanceEpis.length > 0 && (
               <Card className="border-0 border-l-4 border-amber-400 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
                 <CardHeader className="bg-amber-50/70 pb-3"><CardTitle className="text-base text-amber-900">Manutenção <span className="text-sm font-normal text-amber-700">({maintenanceEpis.length})</span></CardTitle><p className="text-xs text-amber-800/80">EPIs retirados do estoque disponível e aguardando reparo.</p></CardHeader>
                 <CardContent className="p-4 space-y-3">
-                  {maintenanceEpis.map((epi: any) => (
+                  {visibleMaintenanceEpis.map((epi: any) => (
                     <div key={epi.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p>
@@ -244,11 +297,11 @@ export default function EPIs() {
                 </CardContent>
               </Card>
             )}
-            {discardedEpis.length > 0 && (
+            {visibleDiscardedEpis.length > 0 && (
               <Card className="border-0 border-l-4 border-red-500 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl overflow-hidden">
                 <CardHeader className="bg-red-50/70 pb-3"><CardTitle className="text-base text-red-900">Descarte <span className="text-sm font-normal text-red-700">({discardedEpis.length})</span></CardTitle><p className="text-xs text-red-800/80">EPIs retirados da disponibilidade e separados para descarte.</p></CardHeader>
                 <CardContent className="p-4 space-y-3">
-                  {discardedEpis.map((epi: any) => (
+                  {visibleDiscardedEpis.map((epi: any) => (
                     <div key={epi.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p>
@@ -269,24 +322,7 @@ export default function EPIs() {
           </div>
         )}
 
-        {/* Barra de Pesquisa */}
-        <div className="bg-white p-4 rounded-2xl border border-[#e7ebf2] shadow-sm mb-6 flex flex-wrap gap-4 items-center">
-          <div className="w-40">
-            <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
-            <Input placeholder="Ex: 1" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
-          </div>
-          <div className="flex-1 min-w-[200px]">
-            <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por nome do EPI</Label>
-            <Input placeholder="Ex: Capacete ou Bota..." value={searchText} onChange={e => { setSearchText(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
-          </div>
-          {(searchId || searchText) && (
-            <Button variant="ghost" size="sm" onClick={() => { setSearchId(""); setSearchText(""); setPage(1); }} className="text-xs text-[#159a78] mt-5">
-              Limpar busca
-            </Button>
-          )}
-        </div>
-
-        {filteredEpis.length === 0 ? (
+        {showMainEpiGrid && (filteredEpis.length === 0 ? (
           <Card className="border-0 shadow-[0_8px_30px_rgba(26,48,86,.06)] rounded-2xl">
             <CardContent className="py-16 text-center">
               <ShieldCheck className="h-12 w-12 mx-auto text-[#c8d1e0] mb-4" />
@@ -419,7 +455,7 @@ export default function EPIs() {
               );
             })}
           </div>
-        )}
+        ))}
 
         {/* Paginação */}
         {totalPages > 1 && (

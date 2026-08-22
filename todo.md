@@ -1010,3 +1010,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Implementar botões de filtro por condição combinados com a busca textual
 - [x] Validar combinação de filtros, permissões e responsividade
 - [x] Salvar e publicar os filtros rápidos
+
+## Ordem da pesquisa e dos resultados nas páginas de estoque
+- [x] Auditar a ordem atual dos blocos em Ferramentas, Veículos e EPIs
+- [x] Manter as barras de pesquisa no topo e mover resultados/estados para abaixo delas
+- [x] Validar seleção de condição, preservação da rolagem e responsividade
+- [x] Salvar e publicar a reorganização
