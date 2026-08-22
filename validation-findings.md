@@ -21,3 +21,7 @@ Na prévia autenticada do técnico após a correção, a solicitação pendente 
 No modal autenticado, foi simulada uma falha de carregamento em uma miniatura sem alterar o banco. O componente encontrou o anexo e acionou o fallback nominal previsto; a próxima inspeção visual deve confirmar o texto renderizado no lugar da imagem.
 
 Validação móvel em viewport 390x844: a página de EPIs carregou a grade e exibiu o botão “Carregar fotos deste EPI”, confirmando que as fotos não são consultadas/renderizadas automaticamente em todos os cards; a página de veículos manteve tabela responsiva. A rota de solicitações mostrou a proteção de acesso correspondente à sessão usada pelo capturador, sem alterar dados.
+
+Validação da Relação por Técnico: com sessão de gestor, os cartões de Ferramentas, Veículos e EPIs exibem buscas independentes. Ferramentas lista resultados com nome e série; Veículos aceita modelo ou placa; EPIs mantém nome ou CA. Os itens disponíveis aparecem em listas roláveis com o botão Vincular, sem alterar os vínculos durante a validação.
+
+Validação mobile em 390x844: os cartões de Ferramentas, Veículos e EPIs empilharam corretamente, cada campo de pesquisa ficou legível e as listas de resultados permaneceram roláveis e utilizáveis. Nenhum vínculo foi alterado durante o teste.

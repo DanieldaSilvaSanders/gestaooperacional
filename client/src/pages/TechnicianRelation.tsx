@@ -54,6 +54,8 @@ export default function TechnicianRelation() {
   const isManager = user?.role === "admin";
   const technicians = isManager ? usersList.filter((u: any) => isTechnicianRole(u.role)) : usersList.filter((u: any) => u.id === user?.id);
   const [selectedTechId, setSelectedTechId] = useState<number | null>(null);
+  const [toolSearchTerm, setToolSearchTerm] = useState("");
+  const [vehicleSearchTerm, setVehicleSearchTerm] = useState("");
   const [epiSearchTerm, setEpiSearchTerm] = useState("");
 
   const activeTech = technicians.find((t: any) => t.id === selectedTechId) || technicians[0] || usersList.find((u: any) => u.id === user?.id);
@@ -62,6 +64,12 @@ export default function TechnicianRelation() {
   const techTools = toolsList.filter((t: any) => t.technicianId === techId);
   const techVehicles = vehiclesList.filter((v: any) => v.technicianId === techId);
   const techEpis = episList.filter((e: any) => e.technicianId === techId);
+  const availableTools = toolsList.filter((t: any) => !t.technicianId || t.technicianId === 0);
+  const availableVehicles = vehiclesList.filter((v: any) => !v.technicianId || v.technicianId === 0);
+  const availableEpis = episList.filter((e: any) => !e.technicianId || e.technicianId === 0);
+  const filteredAvailableTools = availableTools.filter((tool: any) => `${tool.name} ${tool.serialNumber || ""}`.toLowerCase().includes(toolSearchTerm.toLowerCase()));
+  const filteredAvailableVehicles = availableVehicles.filter((vehicle: any) => `${vehicle.model} ${vehicle.plate || ""}`.toLowerCase().includes(vehicleSearchTerm.toLowerCase()));
+  const filteredAvailableEpis = availableEpis.filter((epi: any) => `${epi.name} ${epi.caNumber || ""}`.toLowerCase().includes(epiSearchTerm.toLowerCase()));
 
   const { data: requestsData } = trpc.requests.list.useQuery({ pageSize: 100 });
   const allRequests = requestsData?.items ?? [];
@@ -176,22 +184,34 @@ export default function TechnicianRelation() {
                     )}
 
                     {isAdmin && (
-                      <div className="pt-3 border-t border-[#e7ebf2]">
-                        <p className="text-xs font-semibold text-[#8390a7] mb-2">Vincular ferramenta disponível:</p>
-                        <select
-                          className="w-full h-9 px-3 text-xs rounded-xl border border-[#e7ebf2] bg-white text-[#17243c]"
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            if (val) updateToolMut.mutate({ id: val, technicianId: activeTech.id });
-                            e.target.value = "";
-                          }}
-                          defaultValue=""
-                        >
-                          <option value="" disabled>Selecione ferramenta...</option>
-                          {toolsList.filter((t: any) => !t.technicianId || t.technicianId === 0).map((t: any) => (
-                            <option key={t.id} value={t.id}>{t.name} ({t.serialNumber || "sem série"})</option>
+                      <div className="pt-3 border-t border-[#e7ebf2] space-y-2">
+                        <p className="text-xs font-semibold text-[#8390a7]">Vincular ferramenta disponível:</p>
+                        <Input
+                          placeholder="Pesquisar por nome ou série..."
+                          value={toolSearchTerm}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setToolSearchTerm(e.target.value)}
+                          className="h-8 text-xs rounded-xl"
+                        />
+                        <div className="max-h-40 overflow-y-auto space-y-1 border border-[#e7ebf2] rounded-xl p-1 bg-white">
+                          {filteredAvailableTools.length === 0 ? (
+                            <p className="text-[11px] text-[#8390a7] text-center py-2">Nenhuma ferramenta encontrada.</p>
+                          ) : filteredAvailableTools.map((tool: any) => (
+                            <div
+                              key={tool.id}
+                              onClick={() => {
+                                updateToolMut.mutate({ id: tool.id, technicianId: activeTech.id });
+                                setToolSearchTerm("");
+                              }}
+                              className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs transition-colors"
+                            >
+                              <div className="min-w-0">
+                                <span className="font-semibold text-[#17243c]">{tool.name}</span>
+                                <span className="block text-[11px] text-[#8390a7]">Série: {tool.serialNumber || "sem série"}</span>
+                              </div>
+                              <span className="text-[10px] text-[#1456d9] font-medium bg-blue-50 px-2 py-0.5 rounded-md shrink-0 ml-2">Vincular</span>
+                            </div>
                           ))}
-                        </select>
+                        </div>
                       </div>
                     )}
                   </CardContent>
@@ -231,22 +251,34 @@ export default function TechnicianRelation() {
                     )}
 
                     {isAdmin && (
-                      <div className="pt-3 border-t border-[#e7ebf2]">
-                        <p className="text-xs font-semibold text-[#8390a7] mb-2">Vincular veículo disponível:</p>
-                        <select
-                          className="w-full h-9 px-3 text-xs rounded-xl border border-[#e7ebf2] bg-white text-[#17243c]"
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            if (val) updateVehicleMut.mutate({ id: val, technicianId: activeTech.id });
-                            e.target.value = "";
-                          }}
-                          defaultValue=""
-                        >
-                          <option value="" disabled>Selecione veículo...</option>
-                          {vehiclesList.filter((v: any) => !v.technicianId || v.technicianId === 0).map((v: any) => (
-                            <option key={v.id} value={v.id}>{v.model} - {v.plate}</option>
+                      <div className="pt-3 border-t border-[#e7ebf2] space-y-2">
+                        <p className="text-xs font-semibold text-[#8390a7]">Vincular veículo disponível:</p>
+                        <Input
+                          placeholder="Pesquisar por modelo ou placa..."
+                          value={vehicleSearchTerm}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setVehicleSearchTerm(e.target.value)}
+                          className="h-8 text-xs rounded-xl"
+                        />
+                        <div className="max-h-40 overflow-y-auto space-y-1 border border-[#e7ebf2] rounded-xl p-1 bg-white">
+                          {filteredAvailableVehicles.length === 0 ? (
+                            <p className="text-[11px] text-[#8390a7] text-center py-2">Nenhum veículo encontrado.</p>
+                          ) : filteredAvailableVehicles.map((vehicle: any) => (
+                            <div
+                              key={vehicle.id}
+                              onClick={() => {
+                                updateVehicleMut.mutate({ id: vehicle.id, technicianId: activeTech.id });
+                                setVehicleSearchTerm("");
+                              }}
+                              className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs transition-colors"
+                            >
+                              <div className="min-w-0">
+                                <span className="font-semibold text-[#17243c]">{vehicle.model}</span>
+                                <span className="block text-[11px] text-[#8390a7]">Placa: {vehicle.plate || "sem placa"}</span>
+                              </div>
+                              <span className="text-[10px] text-[#159a78] font-medium bg-emerald-50 px-2 py-0.5 rounded-md shrink-0 ml-2">Vincular</span>
+                            </div>
                           ))}
-                        </select>
+                        </div>
                       </div>
                     )}
                   </CardContent>
@@ -325,20 +357,10 @@ export default function TechnicianRelation() {
                           className="h-8 text-xs rounded-xl"
                         />
                         <div className="max-h-40 overflow-y-auto space-y-1 border border-[#e7ebf2] rounded-xl p-1 bg-white">
-                          {episList
-                            .filter((e: any) => (!e.technicianId || e.technicianId === 0) && (
-                              e.name.toLowerCase().includes(epiSearchTerm.toLowerCase()) ||
-                              (e.caNumber && e.caNumber.toLowerCase().includes(epiSearchTerm.toLowerCase()))
-                            ))
-                            .length === 0 ? (
-                              <p className="text-[11px] text-[#8390a7] text-center py-2">Nenhum EPI encontrado.</p>
-                            ) : (
-                              episList
-                                .filter((e: any) => (!e.technicianId || e.technicianId === 0) && (
-                                  e.name.toLowerCase().includes(epiSearchTerm.toLowerCase()) ||
-                                  (e.caNumber && e.caNumber.toLowerCase().includes(epiSearchTerm.toLowerCase()))
-                                ))
-                                .map((e: any) => (
+                          {filteredAvailableEpis.length === 0 ? (
+                            <p className="text-[11px] text-[#8390a7] text-center py-2">Nenhum EPI encontrado.</p>
+                          ) : (
+                            filteredAvailableEpis.map((e: any) => (
                                   <div
                                     key={e.id}
                                     onClick={() => {

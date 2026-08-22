@@ -992,3 +992,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Otimizar visualizador, miniaturas e comportamento mobile
 - [x] Testar desempenho, imagens, permissões e regressões
 - [x] Salvar e publicar a otimização validada
+
+## Padronização das barras de pesquisa
+- [x] Comparar os filtros atuais de EPIs, Ferramentas e Veículos
+- [x] Aplicar a barra de pesquisa padronizada em Ferramentas e Veículos
+- [x] Validar busca, responsividade e regressões
+- [x] Salvar e publicar a padronização
