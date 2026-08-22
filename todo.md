@@ -1022,3 +1022,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Mostrar o ID real claramente ao lado do nome de cada item
 - [x] Validar busca por ID, desktop, mobile e regressões
 - [x] Salvar e publicar a correção dos IDs
+
+## IDs sequenciais iniciando em zero
+- [x] Auditar ordenação, paginação e filtros de ID em Ferramentas, Veículos e EPIs
+- [x] Exibir IDs sequenciais iniciando em 0 nas listagens e cards
+- [x] Fazer a pesquisa numérica usar exatamente o ID sequencial exibido, sem # ou asterisco
+- [x] Validar busca por 0, 2 e outros IDs, condições, paginação e responsividade
+- [x] Salvar e publicar a correção dos IDs sequenciais

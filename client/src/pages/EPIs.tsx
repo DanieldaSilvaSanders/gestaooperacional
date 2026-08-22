@@ -58,7 +58,7 @@ export default function EPIs() {
 
   const filteredEpis = availableEpis.filter((epi: any) => {
     const nameMatch = !searchText || epi.name.toLowerCase().includes(searchText.toLowerCase()) || (epi.caNumber || "").toLowerCase().includes(searchText.toLowerCase());
-    const idMatch = searchId.trim() === "" || String(epi.id).includes(searchId.trim());
+    const idMatch = searchId.trim() === "" || String(epi.displayId ?? "").includes(searchId.trim().replace(/^#/, ""));
     return nameMatch && idMatch && matchesStockFilter(epi);
   });
 
@@ -232,7 +232,7 @@ export default function EPIs() {
           <div className="flex flex-wrap gap-4 items-end">
             <div className="w-full sm:w-40">
               <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
-              <Input placeholder="Ex: 1" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
+              <Input placeholder="Ex: 0" inputMode="numeric" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
             </div>
             <div className="flex-1 min-w-[200px]">
               <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por nome ou CA</Label>
@@ -279,7 +279,7 @@ export default function EPIs() {
                   {visibleMaintenanceEpis.map((epi: any) => (
                     <div key={epi.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p>
+                        <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.displayId ?? 0}</span></p>
                         <p className="text-xs text-[#60708d]">
                           {epi.lastTechnicianName ? `Técnico anterior: ${epi.lastTechnicianName}` : "Sem técnico vinculado"}
                         </p>
@@ -303,7 +303,7 @@ export default function EPIs() {
                   {visibleDiscardedEpis.map((epi: any) => (
                     <div key={epi.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.id}</span></p>
+                        <p className="font-semibold text-sm text-[#10213f]">{epi.name} <span className="text-[10px] text-[#8390a7]">ID #{epi.displayId ?? 0}</span></p>
                         <p className="text-xs text-[#60708d]">Sem técnico vinculado</p>
                         {epi.note && <p className="text-xs text-[#c64b68] font-medium mt-0.5">Observação do estoque: {epi.note.split("\n").pop()}</p>}
                         <StockRequestEvidence request={epi.stockRequest} />
@@ -339,7 +339,7 @@ export default function EPIs() {
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div>
-                        <span className="text-xs font-bold text-[#8390a7]">ID: #{epi.id} {epi.caNumber ? `· CA: ${epi.caNumber}` : ""}</span>
+                        <span className="text-xs font-bold text-[#8390a7]">ID: #{epi.displayId ?? 0} {epi.caNumber ? `· CA: ${epi.caNumber}` : ""}</span>
                         <CardTitle className="text-lg font-bold text-[#10213f] mt-0.5">{epi.name}</CardTitle>
                       </div>
                       <Badge className={`rounded-full text-[11px] font-semibold ${getStockState(epi) === "Em uso" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>

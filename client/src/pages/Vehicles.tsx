@@ -149,7 +149,7 @@ export default function Vehicles() {
           <div className="flex flex-wrap gap-4 items-end">
             <div className="w-full sm:w-40">
               <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
-              <Input placeholder="Ex: 2" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
+              <Input placeholder="Ex: 0" inputMode="numeric" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
             </div>
             <div className="flex-1 min-w-[200px]">
               <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por modelo ou placa</Label>
@@ -213,7 +213,7 @@ export default function Vehicles() {
                   const isAssigned = Boolean(v.technicianId && v.technicianId > 0);
                   return (
                     <TableRow key={v.id} className="hover:bg-[#fcfdfd]">
-                      <TableCell className="font-semibold text-xs text-[#8390a7]">#{v.id}</TableCell>
+                      <TableCell className="font-semibold text-xs text-[#8390a7]">#{v.displayId ?? 0}</TableCell>
                       <TableCell className="font-medium text-[#10213f]">{v.model}</TableCell>
                       <TableCell><span className="font-mono bg-gray-100 text-gray-800 px-2 py-0.5 rounded text-xs">{v.plate}</span></TableCell>
                       <TableCell className="text-sm text-gray-600">{v.year || "—"}</TableCell>

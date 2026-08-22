@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, desc, eq, or, like, gte, lte, lt, sql, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, or, like, gte, lte, lt, sql, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { nanoid } from "nanoid";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -54,6 +54,22 @@ function resolveRequestPhotoUrl(value: string) {
 
   const key = normalizeRequestPhotoKey(trimmed);
   return key ? `/manus-storage/${key}` : "";
+}
+
+async function createDisplayIdMap(db: any, table: any, scope?: any) {
+  const query = db.select({ id: table.id }).from(table);
+  const rows = scope
+    ? await query.where(scope).orderBy(desc(table.createdAt), desc(table.id))
+    : await query.orderBy(desc(table.createdAt), desc(table.id));
+  return new Map<number, number>(rows.map((row: { id: number }, index: number) => [row.id, index]));
+}
+
+function findDatabaseIdByDisplayId(displayIdMap: Map<number, number>, value: string) {
+  const normalized = value.trim().replace(/^#/, "");
+  if (!/^\d+$/.test(normalized)) return null;
+  const requestedDisplayId = Number(normalized);
+  const match = Array.from(displayIdMap.entries()).find(([, currentDisplayId]) => currentDisplayId === requestedDisplayId);
+  return match ? match[0] : null;
 }
 
 async function attachRequestPhotoUrls<T extends { reason: string | null }>(item: T) {
@@ -640,6 +656,8 @@ export const appRouter = router({
       const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
       const scope = targetManagerId ? eq(tools.managerId, targetManagerId) : resourceScope(ctx.user, tools.managerId, tools.technicianId);
       if (scope) conditions.push(scope);
+      const displayScope = targetManagerId ? eq(tools.managerId, targetManagerId) : eq(tools.managerId, managerTenantId(ctx.user));
+      const displayIdMap = await createDisplayIdMap(db, tools, displayScope);
       if (input?.search && input.search.trim() !== "") {
         const term = `%${input.search.trim().toLowerCase()}%`;
         conditions.push(or(
@@ -648,10 +666,8 @@ export const appRouter = router({
         ));
       }
       if (input?.searchId && input.searchId.trim() !== "") {
-        const idNum = parseInt(input.searchId.trim());
-        if (!isNaN(idNum)) {
-          conditions.push(eq(tools.id, idNum));
-        }
+        const databaseId = findDatabaseIdByDisplayId(displayIdMap, input.searchId);
+        conditions.push(databaseId === null ? sql`1 = 0` : eq(tools.id, databaseId));
       }
 
       const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -732,6 +748,7 @@ export const appRouter = router({
         const stockRequest = candidates.find(request => request.status === "approved" && request.resolutionDestination === destination) ?? candidates[0] ?? null;
         return {
           ...r,
+          displayId: displayIdMap.get(r.id) ?? null,
           privateNote: ctx.user.role === "admin" ? (r.privateNote ?? "Nota") : null,
           lastTechnicianName: lastTechMap.get(r.id)?.name || null,
           lastTechnicianId: lastTechMap.get(r.id)?.id || null,
@@ -911,15 +928,15 @@ export const appRouter = router({
       const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
       const scope = targetManagerId ? eq(vehicles.managerId, targetManagerId) : resourceScope(ctx.user, vehicles.managerId, vehicles.technicianId);
       if (scope) conditions.push(scope);
+      const displayScope = targetManagerId ? eq(vehicles.managerId, targetManagerId) : eq(vehicles.managerId, managerTenantId(ctx.user));
+      const displayIdMap = await createDisplayIdMap(db, vehicles, displayScope);
       if (input?.search && input.search.trim() !== "") {
         const term = `%${input.search.trim()}%`;
         conditions.push(or(like(vehicles.model, term), like(vehicles.plate, term)));
       }
       if (input?.searchId && input.searchId.trim() !== "") {
-        const idNum = parseInt(input.searchId.trim());
-        if (!isNaN(idNum)) {
-          conditions.push(eq(vehicles.id, idNum));
-        }
+        const databaseId = findDatabaseIdByDisplayId(displayIdMap, input.searchId);
+        conditions.push(databaseId === null ? sql`1 = 0` : eq(vehicles.id, databaseId));
       }
 
       const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -933,8 +950,9 @@ export const appRouter = router({
         ? await baseQuery.where(whereClause).orderBy(desc(vehicles.createdAt)).limit(pageSize).offset(offset)
         : await baseQuery.orderBy(desc(vehicles.createdAt)).limit(pageSize).offset(offset);
 
+      const itemsWithDisplayId = items.map((item) => ({ ...item, displayId: displayIdMap.get(item.id) ?? null }));
       return {
-        items,
+        items: itemsWithDisplayId,
         total,
         page,
         pageSize,
@@ -1374,15 +1392,15 @@ export const appRouter = router({
       const targetManagerId = (isPrimaryManager(ctx.user) && input?.managerId) ? input.managerId : undefined;
       const scope = targetManagerId ? eq(epis.managerId, targetManagerId) : resourceScope(ctx.user, epis.managerId, epis.technicianId);
       if (scope) conditions.push(scope);
+      const displayScope = targetManagerId ? eq(epis.managerId, targetManagerId) : eq(epis.managerId, managerTenantId(ctx.user));
+      const displayIdMap = await createDisplayIdMap(db, epis, displayScope);
       if (input?.search && input.search.trim() !== "") {
         const term = `%${input.search.trim()}%`;
         conditions.push(like(epis.name, term));
       }
       if (input?.searchId && input.searchId.trim() !== "") {
-        const idNum = parseInt(input.searchId.trim());
-        if (!isNaN(idNum)) {
-          conditions.push(eq(epis.id, idNum));
-        }
+        const databaseId = findDatabaseIdByDisplayId(displayIdMap, input.searchId);
+        conditions.push(databaseId === null ? sql`1 = 0` : eq(epis.id, databaseId));
       }
 
       const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -1462,6 +1480,7 @@ export const appRouter = router({
         const stockRequest = candidates.find(request => request.status === "approved" && request.resolutionDestination === destination) ?? candidates[0] ?? null;
         return {
           ...r,
+          displayId: displayIdMap.get(r.id) ?? null,
           lastTechnicianName: lastTechMapEpi.get(r.id)?.name || null,
           lastTechnicianId: lastTechMapEpi.get(r.id)?.id || null,
           stockRequest,

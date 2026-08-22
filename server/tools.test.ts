@@ -72,3 +72,42 @@ describe("tools.list search", () => {
     expect(result.items.some((tool: any) => tool.id === existingMartelo.id)).toBe(true);
   });
 });
+
+describe("zero-based display IDs", () => {
+  it("uses the first visible tool as ID 0 and resolves searchId against that display ID", async () => {
+    const caller = appRouter.createCaller(mockCtx("admin"));
+    const allTools = await caller.tools.list({ page: 1, pageSize: 100 });
+    const firstTool = allTools.items[0] as any;
+    if (!firstTool) return;
+
+    expect(firstTool.displayId).toBe(0);
+    const result = await caller.tools.list({ page: 1, pageSize: 100, searchId: "0" });
+    expect(result.items).toHaveLength(1);
+    expect((result.items[0] as any).id).toBe(firstTool.id);
+    expect((result.items[0] as any).displayId).toBe(0);
+  });
+
+  it("uses the same zero-based mapping for vehicles and EPIs", async () => {
+    const caller = appRouter.createCaller(mockCtx("admin"));
+    const [vehicles, epis] = await Promise.all([
+      caller.vehicles.list({ page: 1, pageSize: 100 }),
+      caller.epis.list({ page: 1, pageSize: 100 }),
+    ]);
+
+    const firstVehicle = vehicles.items[0] as any;
+    if (firstVehicle) {
+      expect(firstVehicle.displayId).toBe(0);
+      const result = await caller.vehicles.list({ page: 1, pageSize: 100, searchId: "0" });
+      expect(result.items).toHaveLength(1);
+      expect((result.items[0] as any).id).toBe(firstVehicle.id);
+    }
+
+    const firstEpi = epis.items[0] as any;
+    if (firstEpi) {
+      expect(firstEpi.displayId).toBe(0);
+      const result = await caller.epis.list({ page: 1, pageSize: 100, searchId: "0" });
+      expect(result.items).toHaveLength(1);
+      expect((result.items[0] as any).id).toBe(firstEpi.id);
+    }
+  });
+});

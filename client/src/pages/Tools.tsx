@@ -128,7 +128,7 @@ export default function Tools() {
           <div className="flex flex-wrap gap-4 items-end">
             <div className="w-full sm:w-40">
               <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por ID</Label>
-              <Input placeholder="Ex: 5" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
+              <Input placeholder="Ex: 0" inputMode="numeric" value={searchId} onChange={e => { setSearchId(e.target.value); setPage(1); }} className="h-9 text-xs rounded-xl" />
             </div>
             <div className="flex-1 min-w-[200px]">
               <Label className="text-xs text-[#8390a7] mb-1 block">Pesquisar por nome ou série</Label>
@@ -175,7 +175,7 @@ export default function Tools() {
                   {visibleMaintenanceTools.map((tool: any) => (
                     <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p>
+                        <p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.displayId ?? 0}</span></p>
                         <p className="text-xs text-[#60708d]">{tool.lastTechnicianName ? `Técnico anterior: ${tool.lastTechnicianName}` : "Sem técnico vinculado"}</p>
                         <StockRequestEvidence request={tool.stockRequest} />
                       </div>
@@ -196,7 +196,7 @@ export default function Tools() {
                   {visibleDiscardedTools.map((tool: any) => (
                     <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-white p-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.id}</span></p>
+                        <p className="font-semibold text-sm text-[#10213f]">{tool.name} <span className="text-[10px] text-[#8390a7]">ID #{tool.displayId ?? 0}</span></p>
                         <p className="text-xs text-[#60708d]">Sem técnico vinculado</p>
                         <StockRequestEvidence request={tool.stockRequest} />
                       </div>
@@ -245,7 +245,7 @@ export default function Tools() {
                     <TableRow key={t.id} className="hover:bg-[#f8fafd] transition">
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold bg-[#e8efff] text-[#1456d9] px-1.5 py-0.5 rounded">ID #{t.id}</span>
+                          <span className="text-[10px] font-bold bg-[#e8efff] text-[#1456d9] px-1.5 py-0.5 rounded">ID #{t.displayId ?? 0}</span>
                           <span>{t.name}</span>
                         </div>
                       </TableCell>
