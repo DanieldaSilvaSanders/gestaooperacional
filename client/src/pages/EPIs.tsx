@@ -57,7 +57,9 @@ export default function EPIs() {
   }, {});
 
   const filteredEpis = availableEpis.filter((epi: any) => {
-    const nameMatch = !searchText || epi.name.toLowerCase().includes(searchText.toLowerCase()) || (epi.caNumber || "").toLowerCase().includes(searchText.toLowerCase());
+    const searchTerms = searchText.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const searchableText = `${epi.name ?? ""} ${epi.caNumber ?? ""}`.toLowerCase();
+    const nameMatch = searchTerms.length === 0 || searchTerms.every((term) => searchableText.includes(term));
     const idMatch = searchId.trim() === "" || String(epi.displayId ?? "").includes(searchId.trim().replace(/^#/, ""));
     return nameMatch && idMatch && matchesStockFilter(epi);
   });

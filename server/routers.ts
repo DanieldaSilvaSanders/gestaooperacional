@@ -72,6 +72,15 @@ function findDatabaseIdByDisplayId(displayIdMap: Map<number, number>, value: str
   return match ? match[0] : null;
 }
 
+function buildPartialSearchCondition(search: string | undefined, columns: any[]) {
+  const terms = (search ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (terms.length === 0 || columns.length === 0) return null;
+  return and(...terms.map((term) => {
+    const pattern = `%${term}%`;
+    return or(...columns.map((column) => sql`LOWER(COALESCE(${column}, '')) LIKE ${pattern}`));
+  }));
+}
+
 async function attachRequestPhotoUrls<T extends { reason: string | null }>(item: T) {
   const evidence = extractRequestEvidence(item.reason);
   const photoUrls = evidence.photos.map(resolveRequestPhotoUrl).filter(Boolean);
@@ -658,13 +667,8 @@ export const appRouter = router({
       if (scope) conditions.push(scope);
       const displayScope = targetManagerId ? eq(tools.managerId, targetManagerId) : eq(tools.managerId, managerTenantId(ctx.user));
       const displayIdMap = await createDisplayIdMap(db, tools, displayScope);
-      if (input?.search && input.search.trim() !== "") {
-        const term = `%${input.search.trim().toLowerCase()}%`;
-        conditions.push(or(
-          sql`LOWER(COALESCE(${tools.name}, '')) LIKE ${term}`,
-          sql`LOWER(COALESCE(${tools.serialNumber}, '')) LIKE ${term}`,
-        ));
-      }
+      const partialSearch = buildPartialSearchCondition(input?.search, [tools.name, tools.serialNumber]);
+      if (partialSearch) conditions.push(partialSearch);
       if (input?.searchId && input.searchId.trim() !== "") {
         const databaseId = findDatabaseIdByDisplayId(displayIdMap, input.searchId);
         conditions.push(databaseId === null ? sql`1 = 0` : eq(tools.id, databaseId));
@@ -930,10 +934,8 @@ export const appRouter = router({
       if (scope) conditions.push(scope);
       const displayScope = targetManagerId ? eq(vehicles.managerId, targetManagerId) : eq(vehicles.managerId, managerTenantId(ctx.user));
       const displayIdMap = await createDisplayIdMap(db, vehicles, displayScope);
-      if (input?.search && input.search.trim() !== "") {
-        const term = `%${input.search.trim()}%`;
-        conditions.push(or(like(vehicles.model, term), like(vehicles.plate, term)));
-      }
+      const partialSearch = buildPartialSearchCondition(input?.search, [vehicles.model, vehicles.plate]);
+      if (partialSearch) conditions.push(partialSearch);
       if (input?.searchId && input.searchId.trim() !== "") {
         const databaseId = findDatabaseIdByDisplayId(displayIdMap, input.searchId);
         conditions.push(databaseId === null ? sql`1 = 0` : eq(vehicles.id, databaseId));
@@ -1394,10 +1396,8 @@ export const appRouter = router({
       if (scope) conditions.push(scope);
       const displayScope = targetManagerId ? eq(epis.managerId, targetManagerId) : eq(epis.managerId, managerTenantId(ctx.user));
       const displayIdMap = await createDisplayIdMap(db, epis, displayScope);
-      if (input?.search && input.search.trim() !== "") {
-        const term = `%${input.search.trim()}%`;
-        conditions.push(like(epis.name, term));
-      }
+      const partialSearch = buildPartialSearchCondition(input?.search, [epis.name, epis.caNumber]);
+      if (partialSearch) conditions.push(partialSearch);
       if (input?.searchId && input.searchId.trim() !== "") {
         const databaseId = findDatabaseIdByDisplayId(displayIdMap, input.searchId);
         conditions.push(databaseId === null ? sql`1 = 0` : eq(epis.id, databaseId));

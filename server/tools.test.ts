@@ -111,3 +111,37 @@ describe("zero-based display IDs", () => {
     }
   });
 });
+
+describe("partial text search", () => {
+  it("finds a tool by a partial term from its name", async () => {
+    const caller = appRouter.createCaller(mockCtx("admin"));
+    const allTools = await caller.tools.list({ page: 1, pageSize: 100 });
+    const tool = allTools.items.find((item: any) => String(item.name).trim().length >= 4) as any;
+    if (!tool) return;
+
+    const term = String(tool.name).trim().split(/\s+/).pop()!.slice(0, 4);
+    const result = await caller.tools.list({ page: 1, pageSize: 100, search: term.toLowerCase() });
+    expect(result.items.some((item: any) => item.id === tool.id)).toBe(true);
+  });
+
+  it("finds a vehicle by a partial term such as Mobi when that vehicle exists", async () => {
+    const caller = appRouter.createCaller(mockCtx("admin"));
+    const allVehicles = await caller.vehicles.list({ page: 1, pageSize: 100 });
+    const vehicle = allVehicles.items.find((item: any) => /mobi/i.test(String(item.model))) as any;
+    if (!vehicle) return;
+
+    const result = await caller.vehicles.list({ page: 1, pageSize: 100, search: "mobi" });
+    expect(result.items.some((item: any) => item.id === vehicle.id)).toBe(true);
+  });
+
+  it("finds an EPI by a partial term from its name", async () => {
+    const caller = appRouter.createCaller(mockCtx("admin"));
+    const allEpis = await caller.epis.list({ page: 1, pageSize: 100 });
+    const epi = allEpis.items.find((item: any) => String(item.name).trim().length >= 4) as any;
+    if (!epi) return;
+
+    const term = String(epi.name).trim().split(/\s+/).pop()!.slice(0, 4);
+    const result = await caller.epis.list({ page: 1, pageSize: 100, search: term.toLowerCase() });
+    expect(result.items.some((item: any) => item.id === epi.id)).toBe(true);
+  });
+});

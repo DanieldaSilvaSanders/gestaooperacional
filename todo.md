@@ -1029,3 +1029,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Fazer a pesquisa numérica usar exatamente o ID sequencial exibido, sem # ou asterisco
 - [x] Validar busca por 0, 2 e outros IDs, condições, paginação e responsividade
 - [x] Salvar e publicar a correção dos IDs sequenciais
+
+## Busca parcial por qualquer trecho do texto
+- [x] Auditar a normalização e o filtro textual de Veículos, Ferramentas e EPIs
+- [x] Permitir encontrar itens digitando qualquer palavra ou trecho do nome/identificação
+- [x] Validar buscas por primeira, média e última palavra em desktop e mobile
+- [x] Salvar e publicar a melhoria das buscas
