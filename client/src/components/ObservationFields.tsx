@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { getObservationPreview } from "@/lib/observationUtils";
 
 export type ObservationValues = {
   publicNote?: string | null;
@@ -73,21 +74,26 @@ type ObservationSummaryProps = ObservationValues & {
 
 export function ObservationSummary({ publicNote, privateNote, legacyNote, canViewPrivate = false, className = "" }: ObservationSummaryProps) {
   const visiblePublicNote = publicNote || legacyNote || "";
-  const hasPrivateNote = canViewPrivate && Boolean(privateNote);
-  if (!visiblePublicNote && !hasPrivateNote) return null;
+  const publicPreview = getObservationPreview(visiblePublicNote);
+  const privatePreview = getObservationPreview(privateNote);
+  if (!publicPreview && !privatePreview) return null;
 
   return (
-    <div className={`space-y-2 rounded-xl border border-[#e7ebf2] bg-[#fbfcfe] p-3 ${className}`}>
-      {visiblePublicNote && (
-        <div>
-          <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#159a78]"><Eye className="h-3.5 w-3.5" /> Observação pública</p>
-          <p className="whitespace-pre-wrap text-xs leading-5 text-[#40516d]">{visiblePublicNote}</p>
+    <div className={`w-full min-w-0 max-w-full rounded-xl border border-[#e7ebf2] bg-[#fbfcfe] p-2 ${className}`}>
+      {publicPreview && (
+        <div className="flex min-w-0 items-center gap-1.5" title={visiblePublicNote || undefined}>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-[#159a78]" aria-label="Observação pública">
+            <Eye className="h-3 w-3" /> Pública
+          </span>
+          <p className="min-w-0 flex-1 truncate whitespace-nowrap text-[11px] leading-4 text-[#40516d]">{publicPreview}</p>
         </div>
       )}
-      {hasPrivateNote && (
-        <div className="border-t border-[#f1d9df] pt-2">
-          <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#c64b68]"><EyeOff className="h-3.5 w-3.5" /> Observação privada do gestor</p>
-          <p className="whitespace-pre-wrap text-xs leading-5 text-[#40516d]">{privateNote}</p>
+      {privatePreview && (
+        <div className={`${publicPreview ? "mt-1 border-t border-[#f1d9df] pt-1" : ""} flex min-w-0 items-center gap-1.5`} title={privateNote || undefined}>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-[#c64b68]" aria-label="Observação privada do gestor">
+            <EyeOff className="h-3 w-3" /> Privada
+          </span>
+          <p className="min-w-0 flex-1 truncate whitespace-nowrap text-[11px] leading-4 text-[#40516d]">{privatePreview}</p>
         </div>
       )}
     </div>

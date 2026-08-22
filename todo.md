@@ -1050,3 +1050,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Permitir redimensionamento controlado das áreas brancas extensas sem quebrar o layout
 - [x] Validar acessibilidade, responsividade e ausência de overflow indevido
 - [x] Executar testes, salvar e publicar a melhoria de navegação
+
+## Compactação das observações públicas nas listagens
+- [x] Localizar as listagens e componentes que exibem observações públicas completas
+- [x] Exibir a observação pública em uma única linha com truncamento visual e reticências
+- [x] Manter o texto completo no formulário/modal de edição
+- [x] Validar espaçamento, responsividade e acesso ao conteúdo completo
+- [x] Executar testes, salvar e publicar o ajuste visual
