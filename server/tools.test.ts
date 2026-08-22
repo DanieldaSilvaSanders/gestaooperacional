@@ -60,3 +60,15 @@ describe("vehicles.delete permission", () => {
     await expect(caller.vehicles.delete({ id: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });
+
+describe("tools.list search", () => {
+  it("finds an existing tool by name case-insensitively", async () => {
+    const caller = appRouter.createCaller(mockCtx("admin"));
+    const allTools = await caller.tools.list({ page: 1, pageSize: 100 });
+    const existingMartelo = allTools.items.find((tool: any) => String(tool.name).toLowerCase().includes("martelo"));
+    if (!existingMartelo) return;
+
+    const result = await caller.tools.list({ page: 1, pageSize: 100, search: "MARTelo" });
+    expect(result.items.some((tool: any) => tool.id === existingMartelo.id)).toBe(true);
+  });
+});

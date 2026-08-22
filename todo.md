@@ -998,3 +998,9 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Aplicar a barra de pesquisa padronizada em Ferramentas e Veículos
 - [x] Validar busca, responsividade e regressões
 - [x] Salvar e publicar a padronização
+
+## Correção da busca de Ferramentas
+- [x] Auditar o filtro da página de Ferramentas e a origem dos dados
+- [x] Corrigir a busca por nome, série e ID para localizar itens existentes
+- [x] Testar busca por nome, ID, série, estado e responsividade
+- [x] Salvar e publicar a correção

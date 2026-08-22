@@ -641,8 +641,11 @@ export const appRouter = router({
       const scope = targetManagerId ? eq(tools.managerId, targetManagerId) : resourceScope(ctx.user, tools.managerId, tools.technicianId);
       if (scope) conditions.push(scope);
       if (input?.search && input.search.trim() !== "") {
-        const term = `%${input.search.trim()}%`;
-        conditions.push(or(like(tools.name, term), like(tools.serialNumber, term)));
+        const term = `%${input.search.trim().toLowerCase()}%`;
+        conditions.push(or(
+          sql`LOWER(COALESCE(${tools.name}, '')) LIKE ${term}`,
+          sql`LOWER(COALESCE(${tools.serialNumber}, '')) LIKE ${term}`,
+        ));
       }
       if (input?.searchId && input.searchId.trim() !== "") {
         const idNum = parseInt(input.searchId.trim());

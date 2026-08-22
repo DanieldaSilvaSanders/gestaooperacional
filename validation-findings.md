@@ -25,3 +25,5 @@ Validação móvel em viewport 390x844: a página de EPIs carregou a grade e exi
 Validação da Relação por Técnico: com sessão de gestor, os cartões de Ferramentas, Veículos e EPIs exibem buscas independentes. Ferramentas lista resultados com nome e série; Veículos aceita modelo ou placa; EPIs mantém nome ou CA. Os itens disponíveis aparecem em listas roláveis com o botão Vincular, sem alterar os vínculos durante a validação.
 
 Validação mobile em 390x844: os cartões de Ferramentas, Veículos e EPIs empilharam corretamente, cada campo de pesquisa ficou legível e as listas de resultados permaneceram roláveis e utilizáveis. Nenhum vínculo foi alterado durante o teste.
+
+Validação da busca de Ferramentas: na sessão autenticada do técnico, a busca pelo termo “martelo” retornou a ferramenta Martelo no resultado após a normalização case-insensitive no backend. Nenhum dado foi criado, editado ou vinculado durante o teste.
