@@ -1057,3 +1057,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Manter o texto completo no formulário/modal de edição
 - [x] Validar espaçamento, responsividade e acesso ao conteúdo completo
 - [x] Executar testes, salvar e publicar o ajuste visual
+
+## Visualização de senhas de gestores pelo gestor principal
+- [x] Auditar o fluxo atual de credenciais e a identificação do gestor principal
+- [x] Permitir ao gestor principal visualizar a senha antiga dos gestores cadastrados
+- [x] Manter gestores secundários, técnicos e auxiliares sem acesso às senhas de outros perfis
+- [x] Validar confirmação de segurança, visibilidade e funcionamento do botão
+- [x] Executar testes, salvar e publicar o ajuste de credenciais

@@ -182,6 +182,41 @@ describe("users administration permissions", () => {
 
     await expect(caller.users.revealPassword({ userId: 7, managerPassword: "senha-do-gestor" })).resolves.toMatchObject({ success: true, password: "senha-nova" });
   });
+
+  it("permite ao gestor principal visualizar a senha de outro gestor", async () => {
+    const { hash } = await import("bcrypt");
+    const rows = [
+      [{ userId: 1, passwordHash: await hash("senha-principal", 4) }],
+      [{ role: "admin", isPrimary: false }],
+      [{ id: 2 }],
+      [{ userId: 2, plainPassword: "senha-do-gestor-secundario" }],
+    ];
+    let selectCount = 0;
+    getDbMock.mockResolvedValue({
+      select: () => ({ from: () => ({ where: () => ({ limit: async () => rows[selectCount++] ?? [] }) }) }),
+    });
+    const caller = appRouter.createCaller(context("admin"));
+
+    await expect(caller.users.revealPassword({ userId: 2, managerPassword: "senha-principal" })).resolves.toMatchObject({
+      success: true,
+      password: "senha-do-gestor-secundario",
+    });
+  });
+
+  it("bloqueia gestor secundário de visualizar a senha de outro gestor", async () => {
+    const { hash } = await import("bcrypt");
+    const rows = [
+      [{ userId: 2, passwordHash: await hash("senha-secundaria", 4) }],
+      [{ role: "admin", isPrimary: false }],
+    ];
+    let selectCount = 0;
+    getDbMock.mockResolvedValue({
+      select: () => ({ from: () => ({ where: () => ({ limit: async () => rows[selectCount++] ?? [] }) }) }),
+    });
+    const caller = appRouter.createCaller(context("admin", { id: 2, managerId: 2, isPrimary: false }));
+
+    await expect(caller.users.revealPassword({ userId: 3, managerPassword: "senha-secundaria" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
 });
 
       

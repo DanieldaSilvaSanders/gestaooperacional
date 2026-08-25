@@ -602,9 +602,14 @@ export const appRouter = router({
         throw new TRPCError({ code: "FORBIDDEN", message: "Apenas o gestor principal pode visualizar senhas de outros gestores. Solicite ao gestor principal." });
       }
 
-      // Buscar credencial do usuário alvo
+      // O gestor principal pode consultar qualquer gestor cadastrado; os demais
+      // gestores continuam limitados à própria equipe operacional.
       const targetScope = teamScope(ctx.user, users.managerId);
-      const targetUser = (await db.select({ id: users.id }).from(users).where(targetScope ? and(eq(users.id, input.userId), targetScope) : eq(users.id, input.userId)).limit(1))[0];
+      const targetUser = (await db.select({ id: users.id }).from(users).where(
+        isPrimaryManager(ctx.user)
+          ? eq(users.id, input.userId)
+          : and(eq(users.id, input.userId), targetScope),
+      ).limit(1))[0];
       if (!targetUser) throw new TRPCError({ code: "NOT_FOUND", message: "Usuário não pertence à sua equipe." });
       const targetCred = (await db.select().from(adminCredentials).where(eq(adminCredentials.userId, input.userId)).limit(1))[0];
       if (!targetCred) throw new TRPCError({ code: "NOT_FOUND", message: "Credencial do usuário não encontrada." });
