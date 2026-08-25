@@ -1078,3 +1078,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Manter as caixas separadas, com gestor acima e técnico abaixo
 - [x] Validar múltiplas mensagens, permissões e responsividade mobile
 - [x] Executar testes, salvar e publicar o ajuste visual
+
+## Modal Adicionar observação com caixas do gestor e do técnico
+- [x] Auditar o modal atual e os contratos de observação por perfil
+- [x] Exibir a caixinha da observação do gestor e, logo abaixo, a caixinha da observação do técnico no mesmo modal
+- [x] Ajustar leitura e edição conforme o perfil sem expor observação privada indevidamente
+- [x] Validar o fluxo no desktop e mobile
+- [x] Executar testes, salvar e publicar a correção do modal

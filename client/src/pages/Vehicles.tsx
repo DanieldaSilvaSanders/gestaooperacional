@@ -16,7 +16,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
-import { ObservationFields, ObservationSummary } from "@/components/ObservationFields";
+import { ObservationFields, ObservationMessageBox, ObservationSummary } from "@/components/ObservationFields";
 import { getTechnicianMessage } from "@/lib/observationUtils";
 
 export default function Vehicles() {
@@ -353,14 +353,11 @@ export default function Vehicles() {
 
         <Dialog open={noteId !== null} onOpenChange={(open) => { if (!open) { setNoteId(null); setNoteText(""); } }}>
           <DialogContent className="sm:max-w-md rounded-2xl">
-            <DialogHeader><DialogTitle>Observação do técnico</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Adicionar observação</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
-              <div className="space-y-1.5 rounded-2xl border border-[#dce8f6] bg-[#f7faff] p-3">
-                <Label className="flex items-center gap-2 text-sm font-semibold text-[#17243c]">
-                  <MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /> Sua observação
-                </Label>
-                <Textarea value={noteText} onChange={(event) => setNoteText(event.target.value)} placeholder="Registre uma observação sobre este veículo..." rows={3} className="bg-white" />
-                <p className="text-[11px] leading-4 text-[#8390a7]">Ela aparecerá abaixo da observação do gestor para os utilizadores autorizados.</p>
+              <div className="space-y-3">
+                <ObservationMessageBox label="Observação do gestor" value={vehiclesList.find((vehicle: any) => vehicle.id === noteId)?.publicNote || vehiclesList.find((vehicle: any) => vehicle.id === noteId)?.notes} readOnly placeholder="Nenhuma observação do gestor registrada." helperText="Esta mensagem foi deixada pelo gestor e é visível para a equipe." tone="manager" />
+                <ObservationMessageBox label="Observação do técnico" value={noteText} onChange={setNoteText} placeholder="Registre uma observação sobre este veículo..." helperText="Sua mensagem aparecerá abaixo da observação do gestor." tone="technician" />
               </div>
               <Button onClick={() => noteId && addNoteMut.mutate({ id: noteId, note: noteText })} disabled={!noteText.trim() || addNoteMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
                 {addNoteMut.isPending ? "Salvando..." : "Salvar observação"}

@@ -17,7 +17,7 @@ import { useRef, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
 import { isTechnicianRole } from "@shared/userRoles";
-import { ObservationFields, ObservationSummary } from "@/components/ObservationFields";
+import { ObservationFields, ObservationMessageBox, ObservationSummary } from "@/components/ObservationFields";
 import { getTechnicianMessage } from "@/lib/observationUtils";
 
 export default function EPIs() {
@@ -642,13 +642,14 @@ export default function EPIs() {
             <DialogHeader><DialogTitle>Observação — {obsEpi?.name}</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
               {isAdmin ? (
-                <ObservationFields publicValue={obsText} privateValue={obsPrivateText} onPublicChange={setObsText} onPrivateChange={setObsPrivateText} showPrivate publicPlaceholder="Observação que todos os utilizadores da equipe poderão ver..." />
+                <div className="space-y-3">
+                  <ObservationMessageBox label="Observação do gestor" value={obsText} onChange={setObsText} placeholder="Registre uma observação visível para a equipe..." helperText="Esta mensagem ficará visível para os utilizadores autorizados da equipe." tone="manager" showPrivate privateValue={obsPrivateText} onPrivateChange={setObsPrivateText} />
+                  <ObservationMessageBox label="Observação do técnico" value={getTechnicianMessage(obsTechnicianText)} readOnly placeholder="Nenhuma observação do técnico registrada." helperText="A mensagem registrada pelo técnico aparece aqui somente para consulta." tone="technician" />
+                </div>
               ) : (
-                <div className="space-y-1.5 rounded-2xl border border-[#dce8f6] bg-[#f7faff] p-3">
-                  <Label className="flex items-center gap-2 text-sm font-semibold text-[#17243c]">
-                    <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-[#1456d9]" /> Observação do técnico
-                  </Label>
-                  <Textarea value={obsTechnicianText} onChange={(event) => setObsTechnicianText(event.target.value)} placeholder="Registre uma observação sobre este EPI..." rows={3} className="bg-white" />
+                <div className="space-y-3">
+                  <ObservationMessageBox label="Observação do gestor" value={obsText} readOnly placeholder="Nenhuma observação do gestor registrada." helperText="Esta mensagem foi deixada pelo gestor e é visível para a equipe." tone="manager" />
+                  <ObservationMessageBox label="Observação do técnico" value={obsTechnicianText} onChange={setObsTechnicianText} placeholder="Registre uma observação sobre este EPI..." helperText="Sua mensagem aparecerá abaixo da observação do gestor." tone="technician" />
                 </div>
               )}
               <Button onClick={() => obsEpi && (isAdmin ? updateEpiMutation.mutate({ id: obsEpi.id, note: obsText, publicNote: obsText, privateNote: obsPrivateText }) : updateEpiMutation.mutate({ id: obsEpi.id, technicianNote: obsTechnicianText }))} disabled={(!obsText.trim() && !obsPrivateText.trim() && !obsTechnicianText.trim()) || updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
