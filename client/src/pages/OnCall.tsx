@@ -36,7 +36,7 @@ export default function OnCall() {
 
   const createMut = trpc.onCall.create.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala cadastrada"); setShowCreate(false); }, onError: (error) => toast.error(error.message) });
   const deleteMut = trpc.onCall.delete.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Escala removida"); } });
-  const addNoteMut = trpc.onCall.addNote.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Observação adicionada"); setNoteDialog(null); } });
+  const addNoteMut = trpc.onCall.addNote.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); toast.success("Observação salva"); setNoteDialog(null); } });
   const swapMut = trpc.onCall.requestSwap.useMutation({ onSuccess: () => { utils.onCall.swapRequests.invalidate(); toast.success("Solicitação enviada ao gestor com sucesso"); setSwapDialog(null); }, onError: (error) => toast.error(error.message || "Erro ao enviar solicitação") });
   const editSwapMut = trpc.onCall.updateSwapRequest.useMutation({ onSuccess: async () => { await Promise.all([utils.onCall.swapRequests.invalidate(), utils.onCall.list.invalidate(), utils.requests.list.invalidate()]); toast.success("Solicitação atualizada"); setEditDialogOpen(false); }, onError: (error) => toast.error(error.message) });
   const statusMut = trpc.requests.updateStatus.useMutation({ onSuccess: () => { utils.onCall.list.invalidate(); utils.onCall.swapRequests.invalidate(); utils.requests.list.invalidate(); toast.success("Status atualizado"); }, onError: (error) => toast.error(error.message) });
@@ -371,7 +371,7 @@ export default function OnCall() {
       <Dialog open={noteDialog !== null} onOpenChange={() => setNoteDialog(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Adicionar observação</DialogTitle>
+            <DialogTitle>Editar observação</DialogTitle>
           </DialogHeader>
             <div className="space-y-4 py-2">
               {isAdmin ? (
@@ -388,7 +388,7 @@ export default function OnCall() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setNoteDialog(null)}>Cancelar</Button>
-              <Button className="bg-[#1456d9] hover:bg-[#0f3fa8] text-white" disabled={(!noteText.trim() && !notePrivateText.trim() && !noteTechnicianText.trim())} onClick={() => addNoteMut.mutate(isAdmin ? { id: noteDialog!, note: noteText, publicNote: noteText, privateNote: notePrivateText } : { id: noteDialog!, technicianNote: noteTechnicianText })}>
+              <Button className="bg-[#1456d9] hover:bg-[#0f3fa8] text-white" disabled={addNoteMut.isPending} onClick={() => addNoteMut.mutate(isAdmin ? { id: noteDialog!, note: noteText, publicNote: noteText, privateNote: notePrivateText } : { id: noteDialog!, technicianNote: noteTechnicianText })}>
               Salvar
             </Button>
           </DialogFooter>

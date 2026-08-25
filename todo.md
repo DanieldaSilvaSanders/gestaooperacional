@@ -1085,3 +1085,11 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Ajustar leitura e edição conforme o perfil sem expor observação privada indevidamente
 - [x] Validar o fluxo no desktop e mobile
 - [x] Executar testes, salvar e publicar a correção do modal
+
+## Edição explícita de observações
+- [x] Auditar as mutações e os modais de observação existentes
+- [x] Atualizar ou substituir a observação existente por item em vez de apenas acrescentar uma nova
+- [x] Alterar o botão para “Salvar” nos modais de observação
+- [x] Preservar as duas caixas, gestor acima e técnico abaixo, com permissões corretas
+- [x] Testar edição, permissões e responsividade
+- [x] Salvar e publicar o fluxo final de edição de observações

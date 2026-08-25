@@ -47,7 +47,7 @@ export default function Vehicles() {
   const createMut = trpc.vehicles.create.useMutation({ onSuccess: (data) => { utils.vehicles.list.invalidate(); setShowCreate(false); toast.success("Veículo cadastrado. Token: " + (data as any)?.accessToken); } });
   const updateMut = trpc.vehicles.update.useMutation({ onSuccess: () => { utils.vehicles.list.invalidate(); setEditId(null); toast.success("Veículo atualizado"); } });
   const deleteMut = trpc.vehicles.delete.useMutation({ onSuccess: () => { utils.vehicles.list.invalidate(); toast.success("Veículo removido"); } });
-  const addNoteMut = trpc.vehicles.addNote.useMutation({ onSuccess: () => { utils.vehicles.list.invalidate(); setNoteId(null); toast.success("Observação adicionada"); } });
+  const addNoteMut = trpc.vehicles.addNote.useMutation({ onSuccess: () => { utils.vehicles.list.invalidate(); setNoteId(null); toast.success("Observação salva"); } });
   const createMaintMut = trpc.vehicles.createMaintenance.useMutation({ onSuccess: () => { utils.vehicles.maintenances.invalidate(); setMaintVehicleId(null); toast.success("Manutenção solicitada"); } });
   
   const uploadMut = trpc.photos.upload.useMutation({
@@ -80,6 +80,7 @@ export default function Vehicles() {
 
   const [form, setForm] = useState({ technicianId: 0, plate: "", model: "", year: 0, notes: "", publicNote: "", privateNote: "" });
   const [noteText, setNoteText] = useState("");
+  const [notePrivateText, setNotePrivateText] = useState("");
   const [maintText, setMaintText] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -237,8 +238,8 @@ export default function Vehicles() {
                         <Button size="sm" variant="ghost" onClick={() => setHistoryTarget({ id: v.id, name: `${v.model} (${v.plate})` })} className="rounded-xl text-xs h-8 text-[#8390a7]" title="Histórico">
                           <History className="h-3.5 w-3.5" />
                         </Button>
-                        {!isAdmin && isAssigned && (
-                          <Button size="sm" variant="ghost" onClick={() => { setNoteId(v.id); setNoteText(getTechnicianMessage(v.technicianNote)); }} className="h-8 w-8 p-0 rounded-xl text-[#1456d9] hover:bg-[#e8efff]" title="Adicionar observação do técnico">
+                        {(isAdmin || isAssigned) && (
+                          <Button size="sm" variant="ghost" onClick={() => { setNoteId(v.id); setNoteText(isAdmin ? (v.publicNote || v.notes || "") : getTechnicianMessage(v.technicianNote)); setNotePrivateText(isAdmin ? (v.privateNote || "") : ""); }} className="h-8 w-8 p-0 rounded-xl text-[#1456d9] hover:bg-[#e8efff]" title={isAdmin ? "Editar observações" : "Adicionar observação do técnico"}>
                             <MessageSquarePlus className="h-3.5 w-3.5" />
                           </Button>
                         )}
@@ -351,16 +352,23 @@ export default function Vehicles() {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={noteId !== null} onOpenChange={(open) => { if (!open) { setNoteId(null); setNoteText(""); } }}>
+        <Dialog open={noteId !== null} onOpenChange={(open) => { if (!open) { setNoteId(null); setNoteText(""); setNotePrivateText(""); } }}>
           <DialogContent className="sm:max-w-md rounded-2xl">
-            <DialogHeader><DialogTitle>Adicionar observação</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Editar observação</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
-              <div className="space-y-3">
-                <ObservationMessageBox label="Observação do gestor" value={vehiclesList.find((vehicle: any) => vehicle.id === noteId)?.publicNote || vehiclesList.find((vehicle: any) => vehicle.id === noteId)?.notes} readOnly placeholder="Nenhuma observação do gestor registrada." helperText="Esta mensagem foi deixada pelo gestor e é visível para a equipe." tone="manager" />
-                <ObservationMessageBox label="Observação do técnico" value={noteText} onChange={setNoteText} placeholder="Registre uma observação sobre este veículo..." helperText="Sua mensagem aparecerá abaixo da observação do gestor." tone="technician" />
-              </div>
-              <Button onClick={() => noteId && addNoteMut.mutate({ id: noteId, note: noteText })} disabled={!noteText.trim() || addNoteMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
-                {addNoteMut.isPending ? "Salvando..." : "Salvar observação"}
+              {isAdmin ? (
+                <div className="space-y-3">
+                  <ObservationMessageBox label="Observação do gestor" value={noteText} onChange={setNoteText} placeholder="Registre uma observação visível para a equipe..." helperText="Esta mensagem ficará visível para os utilizadores autorizados da equipe." tone="manager" showPrivate privateValue={notePrivateText} onPrivateChange={setNotePrivateText} />
+                  <ObservationMessageBox label="Observação do técnico" value={getTechnicianMessage(vehiclesList.find((vehicle: any) => vehicle.id === noteId)?.technicianNote)} readOnly placeholder="Nenhuma observação do técnico registrada." helperText="A mensagem registrada pelo técnico aparece aqui somente para consulta." tone="technician" />
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <ObservationMessageBox label="Observação do gestor" value={vehiclesList.find((vehicle: any) => vehicle.id === noteId)?.publicNote || vehiclesList.find((vehicle: any) => vehicle.id === noteId)?.notes} readOnly placeholder="Nenhuma observação do gestor registrada." helperText="Esta mensagem foi deixada pelo gestor e é visível para a equipe." tone="manager" />
+                  <ObservationMessageBox label="Observação do técnico" value={noteText} onChange={setNoteText} placeholder="Registre uma observação sobre este veículo..." helperText="Sua mensagem aparecerá abaixo da observação do gestor." tone="technician" />
+                </div>
+              )}
+              <Button onClick={() => noteId && addNoteMut.mutate(isAdmin ? { id: noteId, publicNote: noteText, privateNote: notePrivateText } : { id: noteId, technicianNote: noteText })} disabled={addNoteMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+                {addNoteMut.isPending ? "Salvando..." : "Salvar"}
               </Button>
             </div>
           </DialogContent>

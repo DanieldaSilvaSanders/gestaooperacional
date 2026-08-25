@@ -911,7 +911,7 @@ export const appRouter = router({
       publicNote: z.string().max(5000).optional(),
       privateNote: z.string().max(5000).optional(),
       technicianNote: z.string().max(5000).optional(),
-    }).refine((value) => Boolean(value.note?.trim() || value.publicNote?.trim() || value.privateNote?.trim() || value.technicianNote?.trim()), { message: "Informe uma observação." })).mutation(async ({ input, ctx }) => {
+    }).refine((value) => ["note", "publicNote", "privateNote", "technicianNote"].some((key) => key in value), { message: "Informe o campo de observação que deseja salvar." })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const scope = resourceScope(ctx.user, tools.managerId, tools.technicianId);
@@ -925,18 +925,10 @@ export const appRouter = router({
       const updateValues: Record<string, unknown> = {};
       if (ctx.user.role !== "admin") {
         const submittedTechnician = (input.technicianNote ?? input.note ?? input.publicNote ?? "").trim();
-        const existingTechnician = item.technicianNote ?? "";
-        const updatedTechnician = submittedTechnician
-          ? (existingTechnician ? `${existingTechnician}\n---\n${ctx.user.name ?? "Técnico"}: ${submittedTechnician}` : `${ctx.user.name ?? "Técnico"}: ${submittedTechnician}`)
-          : existingTechnician;
-        updateValues.technicianNote = updatedTechnician || null;
+        updateValues.technicianNote = submittedTechnician || null;
       } else {
-        const existing = item.publicNote ?? "";
-        const submittedPublic = input.publicNote !== undefined ? input.publicNote.trim() : null;
-        const updatedPublic = submittedPublic !== null
-          ? submittedPublic
-          : (input.note ? (existing ? `${existing}\n---\n${ctx.user.name ?? "Gestor"}: ${input.note.trim()}` : `${ctx.user.name ?? "Gestor"}: ${input.note.trim()}`) : existing);
-        updateValues.publicNote = updatedPublic || null;
+        const submittedPublic = input.publicNote !== undefined ? input.publicNote.trim() : (input.note ?? "").trim();
+        updateValues.publicNote = submittedPublic || null;
         if (input.privateNote !== undefined) updateValues.privateNote = input.privateNote.trim() || null;
       }
 
@@ -1110,11 +1102,11 @@ export const appRouter = router({
     }),
     addNote: protectedProcedure.input(z.object({
       id: z.number(),
-      note: z.string().min(1).optional(),
+      note: z.string().max(5000).optional(),
       publicNote: z.string().max(5000).optional(),
       privateNote: z.string().max(5000).optional(),
       technicianNote: z.string().max(5000).optional(),
-    }).refine((value) => Boolean(value.note?.trim() || value.publicNote?.trim() || value.privateNote?.trim() || value.technicianNote?.trim()), { message: "Informe uma observação." })).mutation(async ({ input, ctx }) => {
+    }).refine((value) => ["note", "publicNote", "privateNote", "technicianNote"].some((key) => key in value), { message: "Informe o campo de observação que deseja salvar." })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const scope = resourceScope(ctx.user, vehicles.managerId, vehicles.technicianId);
@@ -1124,18 +1116,10 @@ export const appRouter = router({
 
       if (ctx.user.role !== "admin") {
         const submittedTechnician = (input.technicianNote ?? input.note ?? "").trim();
-        const existingTechnician = item.technicianNote ?? "";
-        const updatedTechnician = submittedTechnician
-          ? (existingTechnician ? `${existingTechnician}\n---\n${ctx.user.name ?? "Técnico"}: ${submittedTechnician}` : `${ctx.user.name ?? "Técnico"}: ${submittedTechnician}`)
-          : existingTechnician;
-        await db.update(vehicles).set({ technicianNote: updatedTechnician || null }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
+        await db.update(vehicles).set({ technicianNote: submittedTechnician || null }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
       } else {
-        const existing = item.publicNote || item.notes || "";
-        const submittedPublic = input.publicNote ?? input.note ?? "";
-        const updated = submittedPublic.trim()
-          ? (existing ? `${existing}\n---\n${ctx.user.name ?? "Gestor"}: ${submittedPublic.trim()}` : `${ctx.user.name ?? "Gestor"}: ${submittedPublic.trim()}`)
-          : existing;
-        await db.update(vehicles).set({ publicNote: updated || null, notes: updated || null, ...(input.privateNote !== undefined ? { privateNote: input.privateNote.trim() || null } : {}) }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
+        const submittedPublic = (input.publicNote ?? input.note ?? "").trim();
+        await db.update(vehicles).set({ publicNote: submittedPublic || null, notes: submittedPublic || null, ...(input.privateNote !== undefined ? { privateNote: input.privateNote.trim() || null } : {}) }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
       }
       return { success: true };
     }),
@@ -1333,7 +1317,7 @@ export const appRouter = router({
       publicNote: z.string().max(5000).optional(),
       privateNote: z.string().max(5000).optional(),
       technicianNote: z.string().max(5000).optional(),
-    }).refine((value) => Boolean(value.note?.trim() || value.publicNote?.trim() || value.privateNote?.trim() || value.technicianNote?.trim()), { message: "Informe uma observação." })).mutation(async ({ input, ctx }) => {
+    }).refine((value) => ["note", "publicNote", "privateNote", "technicianNote"].some((key) => key in value), { message: "Informe o campo de observação que deseja salvar." })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const scope = resourceScope(ctx.user, onCall.managerId, onCall.technicianId);
@@ -1347,19 +1331,11 @@ export const appRouter = router({
       const updateValues: Record<string, unknown> = {};
       if (ctx.user.role !== "admin") {
         const submittedTechnician = (input.technicianNote ?? input.note ?? input.publicNote ?? "").trim();
-        const existingTechnician = item.technicianNote ?? "";
-        const updatedTechnician = submittedTechnician
-          ? (existingTechnician ? `${existingTechnician}\n---\n${ctx.user.name ?? "Técnico"}: ${submittedTechnician}` : `${ctx.user.name ?? "Técnico"}: ${submittedTechnician}`)
-          : existingTechnician;
-        updateValues.technicianNote = updatedTechnician || null;
+        updateValues.technicianNote = submittedTechnician || null;
       } else {
         const submittedPublic = input.publicNote !== undefined ? input.publicNote.trim() : (input.note ?? "").trim();
-        const existing = item.publicNote || item.notes || "";
-        const updatedPublic = submittedPublic
-          ? (existing ? `${existing}\n---\n${ctx.user.name ?? "Gestor"}: ${submittedPublic}` : `${ctx.user.name ?? "Gestor"}: ${submittedPublic}`)
-          : existing;
-        updateValues.notes = updatedPublic || null;
-        updateValues.publicNote = updatedPublic || null;
+        updateValues.notes = submittedPublic || null;
+        updateValues.publicNote = submittedPublic || null;
         if (input.privateNote !== undefined) updateValues.privateNote = input.privateNote.trim() || null;
       }
       await db.update(onCall).set(updateValues).where(scope ? and(eq(onCall.id, input.id), scope) : eq(onCall.id, input.id));

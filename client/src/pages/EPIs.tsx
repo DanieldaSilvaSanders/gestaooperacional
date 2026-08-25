@@ -440,7 +440,7 @@ export default function EPIs() {
                               setObsPrivateText(epi.privateNote || "");
                             }}
                             className="rounded-xl text-xs h-8 px-2.5 text-[#8390a7] border-[#e7ebf2] hover:bg-gray-100"
-                            title="Adicionar observação"
+                            title="Editar observação"
                           >
                             Obs
                           </Button>
@@ -652,8 +652,8 @@ export default function EPIs() {
                   <ObservationMessageBox label="Observação do técnico" value={obsTechnicianText} onChange={setObsTechnicianText} placeholder="Registre uma observação sobre este EPI..." helperText="Sua mensagem aparecerá abaixo da observação do gestor." tone="technician" />
                 </div>
               )}
-              <Button onClick={() => obsEpi && (isAdmin ? updateEpiMutation.mutate({ id: obsEpi.id, note: obsText, publicNote: obsText, privateNote: obsPrivateText }) : updateEpiMutation.mutate({ id: obsEpi.id, technicianNote: obsTechnicianText }))} disabled={(!obsText.trim() && !obsPrivateText.trim() && !obsTechnicianText.trim()) || updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
-                {updateEpiMutation.isPending ? "Enviando..." : "Salvar observação"}
+              <Button onClick={() => obsEpi && (isAdmin ? updateEpiMutation.mutate({ id: obsEpi.id, note: obsText, publicNote: obsText, privateNote: obsPrivateText }) : updateEpiMutation.mutate({ id: obsEpi.id, technicianNote: obsTechnicianText }))} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+                {updateEpiMutation.isPending ? "Salvando..." : "Salvar"}
               </Button>
             </div>
           </DialogContent>

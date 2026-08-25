@@ -58,7 +58,7 @@ export default function Tools() {
   const createMut = trpc.tools.create.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setShowCreate(false); toast.success("Ferramenta cadastrada"); } });
   const updateMut = trpc.tools.update.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setEditId(null); toast.success("Ferramenta atualizada"); } });
   const deleteMut = trpc.tools.delete.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Ferramenta removida"); } });
-  const addObsMut = trpc.tools.addObservation.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setObsId(null); toast.success("Observação adicionada"); } });
+  const addObsMut = trpc.tools.addObservation.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); setObsId(null); toast.success("Observação salva"); } });
   const setStockStateMut = trpc.tools.setStockState.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Estado do estoque atualizado"); }, onError: (err) => toast.error(err.message) });
   const returnToolMut = trpc.tools.returnToTechnician.useMutation({ onSuccess: () => { utils.tools.list.invalidate(); toast.success("Ferramenta devolvida ao técnico"); }, onError: (err) => toast.error(err.message) });
   const requestSwapMut = trpc.tools.requestSwap.useMutation({ onSuccess: () => { toast.success("Solicitação enviada ao gestor"); setRequestTool(null); setRequestReason(""); setRequestPhotoUrls([]); }, onError: (err) => toast.error(err.message) });
@@ -475,7 +475,7 @@ export default function Tools() {
         {/* Dialog: Adicionar observação */}
         <Dialog open={obsId !== null} onOpenChange={() => setObsId(null)}>
           <DialogContent className="sm:max-w-md rounded-2xl">
-            <DialogHeader><DialogTitle>Adicionar observação</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Editar observação</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
               {isAdmin ? (
                 <div className="space-y-3">
@@ -488,8 +488,8 @@ export default function Tools() {
                   <ObservationMessageBox label="Observação do técnico" value={obsTechnicianText} onChange={setObsTechnicianText} placeholder="Registre uma observação sobre esta ferramenta..." helperText="Sua mensagem aparecerá abaixo da observação do gestor." tone="technician" />
                 </div>
               )}
-              <Button onClick={() => obsId && (isAdmin ? addObsMut.mutate({ id: obsId, note: obsText, publicNote: obsText, privateNote: obsPrivateText }) : addObsMut.mutate({ id: obsId, technicianNote: obsTechnicianText }))} disabled={(!obsText.trim() && !obsPrivateText.trim() && !obsTechnicianText.trim()) || addObsMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
-                {addObsMut.isPending ? "Enviando..." : "Enviar observação"}
+              <Button onClick={() => obsId && (isAdmin ? addObsMut.mutate({ id: obsId, note: obsText, publicNote: obsText, privateNote: obsPrivateText }) : addObsMut.mutate({ id: obsId, technicianNote: obsTechnicianText }))} disabled={addObsMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+                {addObsMut.isPending ? "Salvando..." : "Salvar"}
               </Button>
             </div>
           </DialogContent>
