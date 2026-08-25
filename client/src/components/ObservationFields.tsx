@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { getObservationPreview } from "@/lib/observationUtils";
+import { getObservationPreview, getTechnicianMessage } from "@/lib/observationUtils";
 
 export type ObservationValues = {
   publicNote?: string | null;
@@ -76,7 +76,8 @@ type ObservationSummaryProps = ObservationValues & {
 export function ObservationSummary({ publicNote, privateNote, technicianNote, legacyNote, canViewPrivate = false, className = "" }: ObservationSummaryProps) {
   const visiblePublicNote = publicNote || legacyNote || "";
   const publicPreview = getObservationPreview(visiblePublicNote);
-  const technicianPreview = getObservationPreview(technicianNote);
+  const technicianMessage = getTechnicianMessage(technicianNote);
+  const technicianPreview = getObservationPreview(technicianMessage);
   const privatePreview = getObservationPreview(privateNote);
   if (!publicPreview && !technicianPreview && !privatePreview) return null;
 
@@ -91,7 +92,7 @@ export function ObservationSummary({ publicNote, privateNote, technicianNote, le
         </div>
       )}
       {technicianPreview && (
-        <div className={`${publicPreview ? "mt-1 border-t border-[#dce8f6] pt-1" : ""} flex min-w-0 items-center gap-1.5`} title={technicianNote || undefined}>
+        <div className={`${publicPreview ? "mt-1 border-t border-[#dce8f6] pt-1" : ""} flex min-w-0 items-center gap-1.5`} title={technicianMessage || undefined}>
           <span className="inline-flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-[#1456d9]" aria-label="Observação do técnico">
             <span aria-hidden="true" className="h-3 w-3 rounded-full border-2 border-[#1456d9]" /> Técnico
           </span>

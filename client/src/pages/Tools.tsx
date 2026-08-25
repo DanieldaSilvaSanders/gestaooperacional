@@ -17,6 +17,7 @@ import { useState } from "react";
 import { isTechnicianRole } from "@shared/userRoles";
 import { ObservationFields, ObservationSummary } from "@/components/ObservationFields";
 import { toast } from "sonner";
+import { getTechnicianMessage } from "@/lib/observationUtils";
 
 export default function Tools() {
   const { user } = useAuth();
@@ -283,7 +284,7 @@ export default function Tools() {
                             <Button size="sm" variant="outline" className="h-8 rounded-lg px-2 text-[10px] text-red-700 border-red-200 hover:bg-red-50" onClick={() => setStockStateMut.mutate({ id: t.id, state: "Descarte" })}>Descarte</Button>
                           </>}
                           <button onClick={() => setHistoryTarget({ id: t.id, name: t.name })} className="h-8 w-8 rounded-lg hover:bg-[#f3e8ff] grid place-items-center transition" title="Histórico de movimentações"><History className="h-4 w-4 text-[#7c3aed]" /></button>
-                          <button onClick={() => { setObsId(t.id); setObsText(t.publicNote || ""); setObsTechnicianText(t.technicianNote || ""); setObsPrivateText(t.privateNote || ""); }} className="h-8 w-8 rounded-lg hover:bg-[#e8efff] grid place-items-center transition" title="Observações do gestor e do técnico"><MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /></button>
+                          <button onClick={() => { setObsId(t.id); setObsText(t.publicNote || ""); setObsTechnicianText(getTechnicianMessage(t.technicianNote)); setObsPrivateText(t.privateNote || ""); }} className="h-8 w-8 rounded-lg hover:bg-[#e8efff] grid place-items-center transition" title="Observações do gestor e do técnico"><MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /></button>
                           {isAdmin && <button onClick={() => openEdit(t)} className="h-8 w-8 rounded-lg hover:bg-[#fff3dc] grid place-items-center transition" title="Editar"><Pencil className="h-4 w-4 text-[#d38b13]" /></button>}
                           {isAdmin && <button onClick={() => { if (confirm("Remover esta ferramenta?")) deleteMut.mutate({ id: t.id }); }} className="h-8 w-8 rounded-lg hover:bg-[#fde8ee] grid place-items-center transition" title="Excluir"><Trash2 className="h-4 w-4 text-[#c64b68]" /></button>}
                         </div>

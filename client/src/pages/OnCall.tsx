@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { isTechnicianRole } from "@shared/userRoles";
 import { ObservationFields, ObservationSummary } from "@/components/ObservationFields";
+import { getTechnicianMessage } from "@/lib/observationUtils";
 
 export default function OnCall() {
   const { user } = useAuth();
@@ -197,7 +198,7 @@ export default function OnCall() {
                                 </div>
                                 <div className="flex items-center gap-1">
                                   {(isAdmin || schedule.technicianId === user?.id) && (
-                                    <button type="button" title="Observações" className="text-[#1456d9] hover:text-[#0f3fa8] ml-1" onClick={(e) => { e.stopPropagation(); setNoteDialog(schedule.id); setNoteText(schedule.publicNote || schedule.notes || ""); setNoteTechnicianText(schedule.technicianNote || ""); setNotePrivateText(schedule.privateNote || ""); }}>
+                                    <button type="button" title="Observações" className="text-[#1456d9] hover:text-[#0f3fa8] ml-1" onClick={(e) => { e.stopPropagation(); setNoteDialog(schedule.id); setNoteText(schedule.publicNote || schedule.notes || ""); setNoteTechnicianText(getTechnicianMessage(schedule.technicianNote)); setNotePrivateText(schedule.privateNote || ""); }}>
                                       <MessageSquarePlus className="h-3 w-3" />
                                     </button>
                                   )}

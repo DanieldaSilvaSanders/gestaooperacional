@@ -1071,3 +1071,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Preservar a restrição de observações privadas e o acesso operacional permitido
 - [x] Validar a apresentação em desktop e mobile sem aumentar excessivamente o espaçamento
 - [x] Executar testes, salvar e publicar a nova visualização de observações
+
+## Remoção de nomes nas observações técnicas
+- [x] Auditar o formato atual das observações técnicas acumuladas
+- [x] Remover prefixos com nome do técnico da apresentação das mensagens
+- [x] Manter as caixas separadas, com gestor acima e técnico abaixo
+- [x] Validar múltiplas mensagens, permissões e responsividade mobile
+- [x] Executar testes, salvar e publicar o ajuste visual

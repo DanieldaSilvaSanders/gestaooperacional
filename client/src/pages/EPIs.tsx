@@ -18,6 +18,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
 import { isTechnicianRole } from "@shared/userRoles";
 import { ObservationFields, ObservationSummary } from "@/components/ObservationFields";
+import { getTechnicianMessage } from "@/lib/observationUtils";
 
 export default function EPIs() {
   const { user } = useAuth();
@@ -435,7 +436,7 @@ export default function EPIs() {
                             onClick={() => {
                               setObsEpi(epi);
                               setObsText(epi.publicNote || epi.note || "");
-                              setObsTechnicianText(epi.technicianNote || "");
+                              setObsTechnicianText(getTechnicianMessage(epi.technicianNote));
                               setObsPrivateText(epi.privateNote || "");
                             }}
                             className="rounded-xl text-xs h-8 px-2.5 text-[#8390a7] border-[#e7ebf2] hover:bg-gray-100"

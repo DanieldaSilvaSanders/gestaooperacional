@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGE_FILE_ACCEPT, processFilesForUpload } from "@/lib/imageUtils";
 import { ObservationFields, ObservationSummary } from "@/components/ObservationFields";
+import { getTechnicianMessage } from "@/lib/observationUtils";
 
 export default function Vehicles() {
   const { user } = useAuth();
@@ -237,7 +238,7 @@ export default function Vehicles() {
                           <History className="h-3.5 w-3.5" />
                         </Button>
                         {!isAdmin && isAssigned && (
-                          <Button size="sm" variant="ghost" onClick={() => { setNoteId(v.id); setNoteText(v.technicianNote || ""); }} className="h-8 w-8 p-0 rounded-xl text-[#1456d9] hover:bg-[#e8efff]" title="Adicionar observação do técnico">
+                          <Button size="sm" variant="ghost" onClick={() => { setNoteId(v.id); setNoteText(getTechnicianMessage(v.technicianNote)); }} className="h-8 w-8 p-0 rounded-xl text-[#1456d9] hover:bg-[#e8efff]" title="Adicionar observação do técnico">
                             <MessageSquarePlus className="h-3.5 w-3.5" />
                           </Button>
                         )}
