@@ -156,7 +156,7 @@ export default function TechnicianRelation() {
                                   </Button>
                                 )}
                               </div>
-                              <ObservationSummary publicNote={tool.publicNote} legacyNote={tool.notes} className="text-[11px]" />
+                              <ObservationSummary publicNote={tool.publicNote} technicianNote={tool.technicianNote} legacyNote={tool.notes} className="text-[11px]" />
                               {toolRequests.length > 0 && (
                                 <div className="space-y-1 pt-1 border-t border-[#e7ebf2]">
                                   <p className="text-[10px] font-bold text-[#8390a7] uppercase">Solicitações ({toolRequests.length})</p>
@@ -166,10 +166,10 @@ export default function TechnicianRelation() {
                                         <span className="text-amber-800">#{req.id} - {req.type}</span>
                                         <Badge className="text-[9px] h-4 px-1.5">{req.status}</Badge>
                                       </div>
-                                      <p className="text-[11px] mt-0.5 text-[#60708d]">{req.reason}</p>
                                       {req.responseNote && (
                                         <p className="text-[10px] mt-1 text-[#159a78] font-medium">Gestor: {req.responseNote}</p>
                                       )}
+                                      <p className="text-[11px] mt-0.5 text-[#60708d]">Técnico: {req.reason}</p>
                                     </div>
                                   ))}
                                 </div>
@@ -231,7 +231,7 @@ export default function TechnicianRelation() {
                             <div className="min-w-0 flex-1">
                               <p className="font-semibold text-xs text-[#17243c]">{vehicle.model} ({vehicle.plate})</p>
                               <p className="text-[11px] text-[#8390a7]">Ano: {vehicle.year || "—"}</p>
-                              <ObservationSummary publicNote={vehicle.publicNote} legacyNote={vehicle.notes} className="mt-2 text-[11px]" />
+                              <ObservationSummary publicNote={vehicle.publicNote} technicianNote={vehicle.technicianNote} legacyNote={vehicle.notes} className="mt-2 text-[11px]" />
                             </div>
                             {isAdmin && (
                               <Button
@@ -317,7 +317,7 @@ export default function TechnicianRelation() {
                                   </Button>
                                 )}
                               </div>
-                              <ObservationSummary publicNote={epi.publicNote} legacyNote={epi.note} className="text-[11px]" />
+                              <ObservationSummary publicNote={epi.publicNote} technicianNote={epi.technicianNote} legacyNote={epi.note} className="text-[11px]" />
                               {epiRequests.length > 0 && (
                                 <div className="space-y-1 pt-1 border-t border-[#e7ebf2]">
                                   <p className="text-[10px] font-bold text-[#8390a7] uppercase">Solicitações ({epiRequests.length})</p>
@@ -327,10 +327,10 @@ export default function TechnicianRelation() {
                                         <span className="text-amber-800">#{req.id} - {req.type}</span>
                                         <Badge className="text-[9px] h-4 px-1.5">{req.status}</Badge>
                                       </div>
-                                      <p className="text-[11px] mt-0.5 text-[#60708d]">{req.reason}</p>
                                       {req.responseNote && (
                                         <p className="text-[10px] mt-1 text-[#159a78] font-medium">Gestor: {req.responseNote}</p>
                                       )}
+                                      <p className="text-[11px] mt-0.5 text-[#60708d]">Técnico: {req.reason}</p>
                                     </div>
                                   ))}
                                 </div>

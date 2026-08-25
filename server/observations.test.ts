@@ -33,6 +33,13 @@ describe("observações públicas e privadas", () => {
     }
   });
 
+  it("mantém technicianNote separado nas entidades que recebem observações de técnicos", () => {
+    for (const table of [tools, vehicles, epis, onCall]) {
+      expect(table).toHaveProperty("technicianNote");
+    }
+    expect(users).not.toHaveProperty("technicianNote");
+  });
+
   it("não devolve privateNote para utilizadores operacionais", async () => {
     const caller = appRouter.createCaller(mockCtx("user", 99));
     const [toolResult, vehicleResult, epiResult, userResult] = await Promise.all([

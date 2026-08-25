@@ -45,6 +45,7 @@ export const tools = mysqlTable("tools", {
   notes: text("notes"),
   publicNote: text("publicNote"),
   privateNote: text("privateNote"),
+  technicianNote: text("technicianNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
@@ -60,6 +61,7 @@ export const vehicles = mysqlTable("vehicles", {
   notes: text("notes"),
   publicNote: text("publicNote"),
   privateNote: text("privateNote"),
+  technicianNote: text("technicianNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
@@ -111,6 +113,7 @@ export const epis = mysqlTable("epis", {
   note: text("note"),
   publicNote: text("publicNote"),
   privateNote: text("privateNote"),
+  technicianNote: text("technicianNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
@@ -146,6 +149,7 @@ export const onCall = mysqlTable("onCall", {
   notes: text("notes"),
   publicNote: text("publicNote"),
   privateNote: text("privateNote"),
+  technicianNote: text("technicianNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

@@ -74,6 +74,7 @@ export default function EPIs() {
   const [editForm, setEditForm] = useState({ name: "", caNumber: "", technicianId: 0, note: "", status: "Em uso", publicNote: "", privateNote: "" });
   const [obsEpi, setObsEpi] = useState<any>(null);
   const [obsText, setObsText] = useState("");
+  const [obsTechnicianText, setObsTechnicianText] = useState("");
   const [obsPrivateText, setObsPrivateText] = useState("");
   const [swapReason, setSwapReason] = useState("");
   const [swapPhotoUrls, setSwapPhotoUrls] = useState<string[]>([]);
@@ -147,6 +148,7 @@ export default function EPIs() {
       setEditEpi(null);
       setObsEpi(null);
       setObsText("");
+      setObsTechnicianText("");
       setObsPrivateText("");
       refetchEpis();
     },
@@ -357,7 +359,7 @@ export default function EPIs() {
                       <p><span className="text-[#8390a7]">Técnico responsável:</span> <strong>{tech ? tech.name : "Nenhum (No estoque)"}</strong></p>
                       <p><span className="text-[#8390a7]">Atualizado em:</span> {new Date(epi.updatedAt || epi.createdAt).toLocaleDateString("pt-BR")}</p>
                     </div>
-                    <ObservationSummary publicNote={epi.publicNote} privateNote={epi.privateNote} legacyNote={epi.note} canViewPrivate={isAdmin} />
+                    <ObservationSummary publicNote={epi.publicNote} technicianNote={epi.technicianNote} privateNote={epi.privateNote} legacyNote={epi.note} canViewPrivate={isAdmin} />
 
                     <EpiPhotos
                       epiId={epi.id}
@@ -433,6 +435,7 @@ export default function EPIs() {
                             onClick={() => {
                               setObsEpi(epi);
                               setObsText(epi.publicNote || epi.note || "");
+                              setObsTechnicianText(epi.technicianNote || "");
                               setObsPrivateText(epi.privateNote || "");
                             }}
                             className="rounded-xl text-xs h-8 px-2.5 text-[#8390a7] border-[#e7ebf2] hover:bg-gray-100"
@@ -637,8 +640,17 @@ export default function EPIs() {
           <DialogContent className="sm:max-w-md rounded-2xl">
             <DialogHeader><DialogTitle>Observação — {obsEpi?.name}</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
-              <ObservationFields publicValue={obsText} privateValue={obsPrivateText} onPublicChange={setObsText} onPrivateChange={setObsPrivateText} showPrivate={isAdmin} publicPlaceholder="Observação que todos os utilizadores da equipe poderão ver..." />
-              <Button onClick={() => obsEpi && updateEpiMutation.mutate({ id: obsEpi.id, note: obsText, publicNote: obsText, privateNote: obsPrivateText })} disabled={updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+              {isAdmin ? (
+                <ObservationFields publicValue={obsText} privateValue={obsPrivateText} onPublicChange={setObsText} onPrivateChange={setObsPrivateText} showPrivate publicPlaceholder="Observação que todos os utilizadores da equipe poderão ver..." />
+              ) : (
+                <div className="space-y-1.5 rounded-2xl border border-[#dce8f6] bg-[#f7faff] p-3">
+                  <Label className="flex items-center gap-2 text-sm font-semibold text-[#17243c]">
+                    <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-[#1456d9]" /> Observação do técnico
+                  </Label>
+                  <Textarea value={obsTechnicianText} onChange={(event) => setObsTechnicianText(event.target.value)} placeholder="Registre uma observação sobre este EPI..." rows={3} className="bg-white" />
+                </div>
+              )}
+              <Button onClick={() => obsEpi && (isAdmin ? updateEpiMutation.mutate({ id: obsEpi.id, note: obsText, publicNote: obsText, privateNote: obsPrivateText }) : updateEpiMutation.mutate({ id: obsEpi.id, technicianNote: obsTechnicianText }))} disabled={(!obsText.trim() && !obsPrivateText.trim() && !obsTechnicianText.trim()) || updateEpiMutation.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
                 {updateEpiMutation.isPending ? "Enviando..." : "Salvar observação"}
               </Button>
             </div>

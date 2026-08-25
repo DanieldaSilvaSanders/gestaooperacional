@@ -33,10 +33,19 @@ export function StockRequestEvidence({ request }: { request?: StockRequestEviden
   return (
     <div className="mt-3 space-y-2 rounded-xl border border-[#e7ebf2] bg-[#f8fafd] p-3">
       {(description || responseNote) && (
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8390a7]">Descrição da solicitação</p>
-          {description && <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-[#42526e]">{description}</p>}
-          {responseNote && <p className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-5 text-[#60708d]">Resposta do gestor: {responseNote}</p>}
+        <div className="space-y-1.5">
+          {responseNote && (
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#159a78]">Observação do gestor</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-5 text-[#60708d]">{responseNote}</p>
+            </div>
+          )}
+          {description && (
+            <div className={responseNote ? "border-t border-[#dce8f6] pt-1.5" : ""}>
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#1456d9]">Observação do técnico</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-[#42526e]">{description}</p>
+            </div>
+          )}
         </div>
       )}
       {photos.length > 0 && (

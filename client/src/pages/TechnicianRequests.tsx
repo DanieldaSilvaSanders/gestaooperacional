@@ -405,8 +405,15 @@ function RequestCard({ request, onEdit }: { request: any; onEdit: (request: any)
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#e7ebf2] bg-white p-3">
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#8390a7]">Motivo informado</p>
+          {request.responseNote && (
+            <div className="rounded-xl border-l-2 border-[#159a78] bg-[#f0faf6] p-3">
+              <p className="mb-1 text-xs font-semibold text-[#159a78]">Observação do gestor</p>
+              <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#17243c]">{request.responseNote}</p>
+            </div>
+          )}
+
+          <div className="rounded-xl border-l-2 border-[#1456d9] bg-[#f5f8ff] p-3">
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#1456d9]">Observação do técnico</p>
             <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#42526e]">{reason}</p>
           </div>
 
@@ -453,12 +460,6 @@ function RequestCard({ request, onEdit }: { request: any; onEdit: (request: any)
 
           <Timeline request={request} />
 
-          {request.responseNote && (
-            <div className="rounded-xl border-l-2 border-[#1456d9] bg-[#f5f7fb] p-3">
-              <p className="mb-1 text-xs font-semibold text-[#8390a7]">Resposta do gestor</p>
-              <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#17243c]">{request.responseNote}</p>
-            </div>
-          )}
         </div>
       </CardContent>
     </Card>

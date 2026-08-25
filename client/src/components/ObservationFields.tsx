@@ -6,6 +6,7 @@ import { getObservationPreview } from "@/lib/observationUtils";
 export type ObservationValues = {
   publicNote?: string | null;
   privateNote?: string | null;
+  technicianNote?: string | null;
 };
 
 type ObservationFieldsProps = {
@@ -72,20 +73,29 @@ type ObservationSummaryProps = ObservationValues & {
   className?: string;
 };
 
-export function ObservationSummary({ publicNote, privateNote, legacyNote, canViewPrivate = false, className = "" }: ObservationSummaryProps) {
+export function ObservationSummary({ publicNote, privateNote, technicianNote, legacyNote, canViewPrivate = false, className = "" }: ObservationSummaryProps) {
   const visiblePublicNote = publicNote || legacyNote || "";
   const publicPreview = getObservationPreview(visiblePublicNote);
+  const technicianPreview = getObservationPreview(technicianNote);
   const privatePreview = getObservationPreview(privateNote);
-  if (!publicPreview && !privatePreview) return null;
+  if (!publicPreview && !technicianPreview && !privatePreview) return null;
 
   return (
     <div className={`w-full min-w-0 max-w-full rounded-xl border border-[#e7ebf2] bg-[#fbfcfe] p-2 ${className}`}>
       {publicPreview && (
         <div className="flex min-w-0 items-center gap-1.5" title={visiblePublicNote || undefined}>
-          <span className="inline-flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-[#159a78]" aria-label="Observação pública">
-            <Eye className="h-3 w-3" /> Pública
+          <span className="inline-flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-[#159a78]" aria-label="Observação pública do gestor">
+            <Eye className="h-3 w-3" /> Gestor
           </span>
           <p className="min-w-0 flex-1 truncate whitespace-nowrap text-[11px] leading-4 text-[#40516d]">{publicPreview}</p>
+        </div>
+      )}
+      {technicianPreview && (
+        <div className={`${publicPreview ? "mt-1 border-t border-[#dce8f6] pt-1" : ""} flex min-w-0 items-center gap-1.5`} title={technicianNote || undefined}>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-[#1456d9]" aria-label="Observação do técnico">
+            <span aria-hidden="true" className="h-3 w-3 rounded-full border-2 border-[#1456d9]" /> Técnico
+          </span>
+          <p className="min-w-0 flex-1 truncate whitespace-nowrap text-[11px] leading-4 text-[#40516d]">{technicianPreview}</p>
         </div>
       )}
       {privatePreview && (

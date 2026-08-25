@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
 import { TopNav } from "@/components/TopNav";
-import { CarFront, Plus, Trash2, History, Upload, Image as ImageIcon, Pencil, Camera } from "lucide-react";
+import { CarFront, Plus, Trash2, History, Upload, Image as ImageIcon, Pencil, Camera, MessageSquarePlus } from "lucide-react";
 import { ItemLogsModal } from "@/components/ItemLogsModal";
 import { ImageViewer } from "@/components/ImageViewer";
 import { useRef, useState } from "react";
@@ -224,7 +224,7 @@ export default function Vehicles() {
                         </span>
                       </TableCell>
                       <TableCell className="text-sm">{assignedUser ? assignedUser.name : <span className="text-[#8390a7]">Nenhum (No estoque)</span>}
-                          <ObservationSummary publicNote={v.publicNote} legacyNote={v.notes} canViewPrivate={isAdmin} className="mt-2 max-w-xs text-left" />
+                          <ObservationSummary publicNote={v.publicNote} technicianNote={v.technicianNote} legacyNote={v.notes} canViewPrivate={isAdmin} className="mt-2 max-w-xs text-left" />
                       </TableCell>
                       <TableCell className="text-right space-x-2">
                         <Button size="sm" variant="outline" onClick={() => setDetailId(v.id)} className="rounded-xl text-xs h-8">
@@ -236,6 +236,11 @@ export default function Vehicles() {
                         <Button size="sm" variant="ghost" onClick={() => setHistoryTarget({ id: v.id, name: `${v.model} (${v.plate})` })} className="rounded-xl text-xs h-8 text-[#8390a7]" title="Histórico">
                           <History className="h-3.5 w-3.5" />
                         </Button>
+                        {!isAdmin && isAssigned && (
+                          <Button size="sm" variant="ghost" onClick={() => { setNoteId(v.id); setNoteText(v.technicianNote || ""); }} className="h-8 w-8 p-0 rounded-xl text-[#1456d9] hover:bg-[#e8efff]" title="Adicionar observação do técnico">
+                            <MessageSquarePlus className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                         {isAdmin && (
                           <>
                             <Button size="sm" variant="ghost" onClick={() => openEdit(v)} className="h-8 w-8 p-0 rounded-xl"><Pencil className="h-3.5 w-3.5 text-blue-600" /></Button>
@@ -342,6 +347,24 @@ export default function Vehicles() {
                 setIsDragging={setIsDragging}
               />
             )}
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={noteId !== null} onOpenChange={(open) => { if (!open) { setNoteId(null); setNoteText(""); } }}>
+          <DialogContent className="sm:max-w-md rounded-2xl">
+            <DialogHeader><DialogTitle>Observação do técnico</DialogTitle></DialogHeader>
+            <div className="space-y-4 mt-2">
+              <div className="space-y-1.5 rounded-2xl border border-[#dce8f6] bg-[#f7faff] p-3">
+                <Label className="flex items-center gap-2 text-sm font-semibold text-[#17243c]">
+                  <MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /> Sua observação
+                </Label>
+                <Textarea value={noteText} onChange={(event) => setNoteText(event.target.value)} placeholder="Registre uma observação sobre este veículo..." rows={3} className="bg-white" />
+                <p className="text-[11px] leading-4 text-[#8390a7]">Ela aparecerá abaixo da observação do gestor para os utilizadores autorizados.</p>
+              </div>
+              <Button onClick={() => noteId && addNoteMut.mutate({ id: noteId, note: noteText })} disabled={!noteText.trim() || addNoteMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+                {addNoteMut.isPending ? "Salvando..." : "Salvar observação"}
+              </Button>
+            </div>
           </DialogContent>
         </Dialog>
       </div>
@@ -452,9 +475,9 @@ function VehicleDetail({
           <div><span className="text-[#8390a7]">Modelo:</span> <strong>{vehicle.model}</strong></div>
           <div><span className="text-[#8390a7]">Ano:</span> <strong>{vehicle.year || "—"}</strong></div>
         </div>
-        {(vehicle.notes || vehicle.publicNote || vehicle.privateNote) && (
+        {(vehicle.notes || vehicle.publicNote || vehicle.privateNote || vehicle.technicianNote) && (
           <div className="mt-3 flex items-start gap-3 rounded-xl bg-[#f5f7fb] p-3">
-            <ObservationSummary publicNote={vehicle.publicNote} privateNote={vehicle.privateNote} legacyNote={vehicle.notes} canViewPrivate={isAdmin} className="min-w-0 flex-1" />
+            <ObservationSummary publicNote={vehicle.publicNote} technicianNote={vehicle.technicianNote} privateNote={vehicle.privateNote} legacyNote={vehicle.notes} canViewPrivate={isAdmin} className="min-w-0 flex-1" />
             {(vehicle.notes || vehicle.publicNote) && (
               <Button
                 size="sm"

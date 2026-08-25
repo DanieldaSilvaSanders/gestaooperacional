@@ -185,7 +185,16 @@ function AdminRequestsContent() {
               const cleanReason = reasonText.replace(/\[Foto:\s*[^\]]+\]/g, "").trim();
               return (
                 <div className="space-y-2">
-                  <p className="font-semibold text-sm text-[#17243c]">{cleanReason || reasonText}</p>
+                  {req.responseNote && (
+                    <div className="rounded-lg border-l-2 border-[#159a78] bg-[#f0faf6] p-2.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-[#159a78]">Observação do gestor</p>
+                      <p className="mt-1 text-xs text-[#17243c]">{req.responseNote}</p>
+                    </div>
+                  )}
+                  <div className="rounded-lg border-l-2 border-[#1456d9] bg-[#f5f8ff] p-2.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-[#1456d9]">Observação do técnico</p>
+                    <p className="mt-1 font-semibold text-sm text-[#17243c]">{cleanReason || reasonText}</p>
+                  </div>
                   {photoUrls.length > 0 && (
                     <div className="mt-2">
                       <p className="text-xs font-semibold text-[#8390a7] mb-1.5">Fotos anexadas pelo técnico ({photoUrls.length}):</p>
@@ -251,12 +260,6 @@ function AdminRequestsContent() {
           </div>
         </div>
 
-        {req.responseNote && (
-          <div className="bg-[#f5f7fb] p-3 rounded-lg mb-3 border-l-2 border-[#1456d9]">
-            <p className="text-xs font-semibold text-[#8390a7] mb-1">Resposta:</p>
-            <p className="text-xs text-[#17243c]">{req.responseNote}</p>
-          </div>
-        )}
 
         {(req.status === "pending" || req.status === "review") && (
           <div className="flex flex-wrap gap-2 pt-3 border-t border-[#e7ebf2]">

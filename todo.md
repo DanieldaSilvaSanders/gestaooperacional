@@ -1064,3 +1064,10 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Manter gestores secundários, técnicos e auxiliares sem acesso às senhas de outros perfis
 - [x] Validar confirmação de segurança, visibilidade e funcionamento do botão
 - [x] Executar testes, salvar e publicar o ajuste de credenciais
+
+## Observações do gestor e do técnico em sequência
+- [x] Auditar onde as observações do gestor e do técnico já são armazenadas e exibidas
+- [x] Exibir a observação do gestor e, logo abaixo, a observação do técnico nos itens aplicáveis
+- [x] Preservar a restrição de observações privadas e o acesso operacional permitido
+- [x] Validar a apresentação em desktop e mobile sem aumentar excessivamente o espaçamento
+- [x] Executar testes, salvar e publicar a nova visualização de observações

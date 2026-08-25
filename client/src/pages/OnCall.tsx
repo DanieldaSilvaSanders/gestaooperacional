@@ -49,6 +49,7 @@ export default function OnCall() {
   const [editRequest, setEditRequest] = useState<any | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
+  const [noteTechnicianText, setNoteTechnicianText] = useState("");
   const [notePrivateText, setNotePrivateText] = useState("");
   const [form, setForm] = useState({ technicianId: "", day: "", shift: "Sobreaviso", notes: "", publicNote: "", privateNote: "" });
   const [swapForm, setSwapForm] = useState({ mode: "cancel" as "cancel" | "swap", reason: "", targetDate: "", swapWithTechnicianId: "" });
@@ -192,11 +193,11 @@ export default function OnCall() {
                               <div key={schedule.id} className="group flex items-center justify-between bg-white/90 border border-[#cbd5e1] rounded px-1.5 py-1 text-[10px] font-black uppercase text-black sm:text-xs">
                                 <div className="min-w-0 flex-1">
                                   <span className="block truncate">{techMap[schedule.technicianId] || `Técnico #${schedule.technicianId}`}</span>
-                                  <ObservationSummary publicNote={schedule.publicNote} legacyNote={schedule.notes} canViewPrivate={isAdmin} className="mt-1 p-1.5 text-[9px] normal-case" />
+                                  <ObservationSummary publicNote={schedule.publicNote} technicianNote={schedule.technicianNote} legacyNote={schedule.notes} canViewPrivate={isAdmin} className="mt-1 p-1.5 text-[9px] normal-case" />
                                 </div>
                                 <div className="flex items-center gap-1">
                                   {(isAdmin || schedule.technicianId === user?.id) && (
-                                    <button type="button" title="Observações" className="text-[#1456d9] hover:text-[#0f3fa8] ml-1" onClick={(e) => { e.stopPropagation(); setNoteDialog(schedule.id); setNoteText(schedule.publicNote || schedule.notes || ""); setNotePrivateText(schedule.privateNote || ""); }}>
+                                    <button type="button" title="Observações" className="text-[#1456d9] hover:text-[#0f3fa8] ml-1" onClick={(e) => { e.stopPropagation(); setNoteDialog(schedule.id); setNoteText(schedule.publicNote || schedule.notes || ""); setNoteTechnicianText(schedule.technicianNote || ""); setNotePrivateText(schedule.privateNote || ""); }}>
                                       <MessageSquarePlus className="h-3 w-3" />
                                     </button>
                                   )}
@@ -286,10 +287,10 @@ export default function OnCall() {
                       <span className="text-xs text-[#64748b]">{new Date(r.createdAt).toLocaleDateString("pt-BR")}</span>
                     </div>
                     <p className="text-sm text-[#17243c]">Solicitação de troca de plantão</p>
-                    <p className="text-xs text-[#64748b]">Motivo: {r.reason}</p>
+                    {r.responseNote && <p className="text-xs text-[#159a78] mt-1 font-medium">Observação do gestor: {r.responseNote}</p>}
+                    <p className="text-xs text-[#64748b]">Observação do técnico: {r.reason}</p>
                     {r.swapWithTechnicianId ? <p className="text-xs text-[#64748b]">Modalidade: Inversão com outro técnico</p> : <p className="text-xs text-[#64748b]">Modalidade: Cancelamento do sobreaviso do dia</p>}
                     {r.targetDate && <p className="text-xs text-[#64748b]">Data desejada: {formatDateOnly(r.targetDate)}</p>}
-                    {r.responseNote && <p className="text-xs text-[#475569] mt-1 italic">Resposta: {r.responseNote}</p>}
                   </div>
                   {!isAdmin && r.status === "pending" && (
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -372,11 +373,20 @@ export default function OnCall() {
             <DialogTitle>Adicionar observação</DialogTitle>
           </DialogHeader>
             <div className="space-y-4 py-2">
-              <ObservationFields publicValue={noteText} privateValue={notePrivateText} onPublicChange={setNoteText} onPrivateChange={setNotePrivateText} showPrivate={isAdmin} publicPlaceholder="Observação visível para toda a equipe..." />
+              {isAdmin ? (
+                <ObservationFields publicValue={noteText} privateValue={notePrivateText} onPublicChange={setNoteText} onPrivateChange={setNotePrivateText} showPrivate publicPlaceholder="Observação visível para toda a equipe..." />
+              ) : (
+                <div className="space-y-1.5 rounded-2xl border border-[#dce8f6] bg-[#f7faff] p-3">
+                  <Label className="flex items-center gap-2 text-sm font-semibold text-[#17243c]">
+                    <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-[#1456d9]" /> Observação do técnico
+                  </Label>
+                  <Textarea value={noteTechnicianText} onChange={(event) => setNoteTechnicianText(event.target.value)} placeholder="Registre uma observação sobre este dia de sobreaviso..." rows={3} className="bg-white" />
+                </div>
+              )}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setNoteDialog(null)}>Cancelar</Button>
-              <Button className="bg-[#1456d9] hover:bg-[#0f3fa8] text-white" disabled={!noteText.trim() && !notePrivateText.trim()} onClick={() => addNoteMut.mutate({ id: noteDialog!, note: noteText, publicNote: noteText, privateNote: isAdmin ? notePrivateText : undefined })}>
+              <Button className="bg-[#1456d9] hover:bg-[#0f3fa8] text-white" disabled={(!noteText.trim() && !notePrivateText.trim() && !noteTechnicianText.trim())} onClick={() => addNoteMut.mutate(isAdmin ? { id: noteDialog!, note: noteText, publicNote: noteText, privateNote: notePrivateText } : { id: noteDialog!, technicianNote: noteTechnicianText })}>
               Salvar
             </Button>
           </DialogFooter>

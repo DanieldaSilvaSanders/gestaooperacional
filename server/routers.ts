@@ -910,7 +910,8 @@ export const appRouter = router({
       note: z.string().optional(),
       publicNote: z.string().max(5000).optional(),
       privateNote: z.string().max(5000).optional(),
-    }).refine((value) => Boolean(value.note?.trim() || value.publicNote?.trim() || value.privateNote?.trim()), { message: "Informe uma observação." })).mutation(async ({ input, ctx }) => {
+      technicianNote: z.string().max(5000).optional(),
+    }).refine((value) => Boolean(value.note?.trim() || value.publicNote?.trim() || value.privateNote?.trim() || value.technicianNote?.trim()), { message: "Informe uma observação." })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const scope = resourceScope(ctx.user, tools.managerId, tools.technicianId);
@@ -920,13 +921,25 @@ export const appRouter = router({
       if (ctx.user.role !== "admin" && input.privateNote !== undefined) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor pode registrar observações privadas." });
       }
-      const existing = item.publicNote ?? "";
-      const submittedPublic = input.publicNote !== undefined ? input.publicNote.trim() : null;
-      const updatedPublic = submittedPublic !== null
-        ? submittedPublic
-        : (input.note ? (existing ? `${existing}\n---\n${ctx.user.name ?? "Técnico"}: ${input.note.trim()}` : `${ctx.user.name ?? "Técnico"}: ${input.note.trim()}`) : existing);
-      const updateValues: Record<string, unknown> = { publicNote: updatedPublic || null };
-      if (ctx.user.role === "admin" && input.privateNote !== undefined) updateValues.privateNote = input.privateNote.trim() || null;
+
+      const updateValues: Record<string, unknown> = {};
+      if (ctx.user.role !== "admin") {
+        const submittedTechnician = (input.technicianNote ?? input.note ?? input.publicNote ?? "").trim();
+        const existingTechnician = item.technicianNote ?? "";
+        const updatedTechnician = submittedTechnician
+          ? (existingTechnician ? `${existingTechnician}\n---\n${ctx.user.name ?? "Técnico"}: ${submittedTechnician}` : `${ctx.user.name ?? "Técnico"}: ${submittedTechnician}`)
+          : existingTechnician;
+        updateValues.technicianNote = updatedTechnician || null;
+      } else {
+        const existing = item.publicNote ?? "";
+        const submittedPublic = input.publicNote !== undefined ? input.publicNote.trim() : null;
+        const updatedPublic = submittedPublic !== null
+          ? submittedPublic
+          : (input.note ? (existing ? `${existing}\n---\n${ctx.user.name ?? "Gestor"}: ${input.note.trim()}` : `${ctx.user.name ?? "Gestor"}: ${input.note.trim()}`) : existing);
+        updateValues.publicNote = updatedPublic || null;
+        if (input.privateNote !== undefined) updateValues.privateNote = input.privateNote.trim() || null;
+      }
+
       await db.update(tools).set(updateValues).where(scope ? and(eq(tools.id, input.id), scope) : eq(tools.id, input.id));
       return { success: true };
     }),
@@ -1095,16 +1108,35 @@ export const appRouter = router({
       await db.update(vehicles).set(updateData).where(scope ? and(eq(vehicles.id, id), scope) : eq(vehicles.id, id));
       return { success: true };
     }),
-    addNote: protectedProcedure.input(z.object({ id: z.number(), note: z.string().min(1) })).mutation(async ({ input, ctx }) => {
+    addNote: protectedProcedure.input(z.object({
+      id: z.number(),
+      note: z.string().min(1).optional(),
+      publicNote: z.string().max(5000).optional(),
+      privateNote: z.string().max(5000).optional(),
+      technicianNote: z.string().max(5000).optional(),
+    }).refine((value) => Boolean(value.note?.trim() || value.publicNote?.trim() || value.privateNote?.trim() || value.technicianNote?.trim()), { message: "Informe uma observação." })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const scope = resourceScope(ctx.user, vehicles.managerId, vehicles.technicianId);
       const item = (await db.select().from(vehicles).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id)).limit(1))[0];
       if (!item) throw new Error("NOT_FOUND");
       if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new Error("FORBIDDEN");
-      const existing = item.publicNote || item.notes || "";
-      const updated = existing ? `${existing}\n---\n${ctx.user.name ?? "Usuário"}: ${input.note}` : `${ctx.user.name ?? "Usuário"}: ${input.note}`;
-      await db.update(vehicles).set({ publicNote: updated, notes: updated }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
+
+      if (ctx.user.role !== "admin") {
+        const submittedTechnician = (input.technicianNote ?? input.note ?? "").trim();
+        const existingTechnician = item.technicianNote ?? "";
+        const updatedTechnician = submittedTechnician
+          ? (existingTechnician ? `${existingTechnician}\n---\n${ctx.user.name ?? "Técnico"}: ${submittedTechnician}` : `${ctx.user.name ?? "Técnico"}: ${submittedTechnician}`)
+          : existingTechnician;
+        await db.update(vehicles).set({ technicianNote: updatedTechnician || null }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
+      } else {
+        const existing = item.publicNote || item.notes || "";
+        const submittedPublic = input.publicNote ?? input.note ?? "";
+        const updated = submittedPublic.trim()
+          ? (existing ? `${existing}\n---\n${ctx.user.name ?? "Gestor"}: ${submittedPublic.trim()}` : `${ctx.user.name ?? "Gestor"}: ${submittedPublic.trim()}`)
+          : existing;
+        await db.update(vehicles).set({ publicNote: updated || null, notes: updated || null, ...(input.privateNote !== undefined ? { privateNote: input.privateNote.trim() || null } : {}) }).where(scope ? and(eq(vehicles.id, input.id), scope) : eq(vehicles.id, input.id));
+      }
       return { success: true };
     }),
     delete: adminProcedure.input(z.object({ id: z.number() })).mutation(async ({ input, ctx }) => {
@@ -1300,7 +1332,8 @@ export const appRouter = router({
       note: z.string().optional(),
       publicNote: z.string().max(5000).optional(),
       privateNote: z.string().max(5000).optional(),
-    }).refine((value) => Boolean(value.note?.trim() || value.publicNote?.trim() || value.privateNote?.trim()), { message: "Informe uma observação." })).mutation(async ({ input, ctx }) => {
+      technicianNote: z.string().max(5000).optional(),
+    }).refine((value) => Boolean(value.note?.trim() || value.publicNote?.trim() || value.privateNote?.trim() || value.technicianNote?.trim()), { message: "Informe uma observação." })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
       const scope = resourceScope(ctx.user, onCall.managerId, onCall.technicianId);
@@ -1310,13 +1343,25 @@ export const appRouter = router({
       if (ctx.user.role !== "admin" && input.privateNote !== undefined) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor pode registrar observações privadas." });
       }
-      const submittedPublic = input.publicNote !== undefined ? input.publicNote.trim() : null;
-      const existing = item.publicNote || item.notes || "";
-      const updatedPublic = submittedPublic !== null
-        ? submittedPublic
-        : (input.note ? (existing ? `${existing}\n---\n${ctx.user.name ?? "Técnico"}: ${input.note.trim()}` : `${ctx.user.name ?? "Técnico"}: ${input.note.trim()}`) : existing);
-      const updateValues: Record<string, unknown> = { notes: updatedPublic || null, publicNote: updatedPublic || null };
-      if (ctx.user.role === "admin" && input.privateNote !== undefined) updateValues.privateNote = input.privateNote.trim() || null;
+
+      const updateValues: Record<string, unknown> = {};
+      if (ctx.user.role !== "admin") {
+        const submittedTechnician = (input.technicianNote ?? input.note ?? input.publicNote ?? "").trim();
+        const existingTechnician = item.technicianNote ?? "";
+        const updatedTechnician = submittedTechnician
+          ? (existingTechnician ? `${existingTechnician}\n---\n${ctx.user.name ?? "Técnico"}: ${submittedTechnician}` : `${ctx.user.name ?? "Técnico"}: ${submittedTechnician}`)
+          : existingTechnician;
+        updateValues.technicianNote = updatedTechnician || null;
+      } else {
+        const submittedPublic = input.publicNote !== undefined ? input.publicNote.trim() : (input.note ?? "").trim();
+        const existing = item.publicNote || item.notes || "";
+        const updatedPublic = submittedPublic
+          ? (existing ? `${existing}\n---\n${ctx.user.name ?? "Gestor"}: ${submittedPublic}` : `${ctx.user.name ?? "Gestor"}: ${submittedPublic}`)
+          : existing;
+        updateValues.notes = updatedPublic || null;
+        updateValues.publicNote = updatedPublic || null;
+        if (input.privateNote !== undefined) updateValues.privateNote = input.privateNote.trim() || null;
+      }
       await db.update(onCall).set(updateValues).where(scope ? and(eq(onCall.id, input.id), scope) : eq(onCall.id, input.id));
       return { success: true };
     }),
@@ -1623,6 +1668,7 @@ export const appRouter = router({
       status: z.string().optional(),
       publicNote: z.string().max(5000).optional(),
       privateNote: z.string().max(5000).optional(),
+      technicianNote: z.string().max(5000).optional(),
     })).mutation(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) return { success: false };
@@ -1630,8 +1676,11 @@ export const appRouter = router({
       const item = (await db.select().from(epis).where(scope ? and(eq(epis.id, input.id), scope) : eq(epis.id, input.id)).limit(1))[0];
       if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "EPI não encontrado nesta equipe." });
       if (ctx.user.role !== "admin" && item.technicianId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão." });
-      const { id, technicianId, publicNote, privateNote, ...data } = input;
+      const { id, technicianId, publicNote, privateNote, technicianNote, ...data } = input;
       await ensureTeamTechnician(db, ctx.user, technicianId ?? 0);
+      if (ctx.user.role !== "admin" && (publicNote !== undefined || privateNote !== undefined)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Somente o gestor pode alterar observações do gestor." });
+      }
       if (technicianId && isUnavailableStockState(item.status)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Itens em manutenção ou descarte precisam voltar para Disponível antes de serem vinculados." });
       }
@@ -1651,6 +1700,12 @@ export const appRouter = router({
         updateData.note = publicNote.trim() || null;
       }
       if (privateNote !== undefined) updateData.privateNote = privateNote.trim() || null;
+      if (technicianNote !== undefined) {
+        if (ctx.user.role === "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "A observação do técnico deve ser registrada pelo técnico responsável." });
+        }
+        updateData.technicianNote = technicianNote.trim() || null;
+      }
       if (technicianId !== undefined) {
         updateData.technicianId = technicianId;
         if (technicianId > 0) updateData.status = "Em uso";

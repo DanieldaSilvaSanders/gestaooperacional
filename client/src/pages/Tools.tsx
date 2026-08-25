@@ -68,6 +68,7 @@ export default function Tools() {
   const [obsId, setObsId] = useState<number | null>(null);
   const [form, setForm] = useState({ technicianId: 0, name: "", serialNumber: "", condition: "Disponível", publicNote: "", privateNote: "" });
   const [obsText, setObsText] = useState("");
+  const [obsTechnicianText, setObsTechnicianText] = useState("");
   const [obsPrivateText, setObsPrivateText] = useState("");
   const [historyTarget, setHistoryTarget] = useState<{ id: number; name: string } | null>(null);
   const [requestTool, setRequestTool] = useState<any>(null);
@@ -258,7 +259,7 @@ export default function Tools() {
                           </Badge>
 
                       </TableCell>
-                      <TableCell className="max-w-[190px] text-sm text-[#60708d]"><ObservationSummary publicNote={t.publicNote} canViewPrivate={false} /></TableCell>
+                      <TableCell className="max-w-[240px] text-sm text-[#60708d]"><ObservationSummary publicNote={t.publicNote} technicianNote={t.technicianNote} canViewPrivate={false} /></TableCell>
                       {isAdmin && <TableCell className="max-w-[190px] text-sm text-[#c64b68] italic"><ObservationSummary privateNote={t.privateNote} canViewPrivate /></TableCell>}
                       <TableCell>
                         {isAdmin && (
@@ -282,7 +283,7 @@ export default function Tools() {
                             <Button size="sm" variant="outline" className="h-8 rounded-lg px-2 text-[10px] text-red-700 border-red-200 hover:bg-red-50" onClick={() => setStockStateMut.mutate({ id: t.id, state: "Descarte" })}>Descarte</Button>
                           </>}
                           <button onClick={() => setHistoryTarget({ id: t.id, name: t.name })} className="h-8 w-8 rounded-lg hover:bg-[#f3e8ff] grid place-items-center transition" title="Histórico de movimentações"><History className="h-4 w-4 text-[#7c3aed]" /></button>
-                          <button onClick={() => { setObsId(t.id); setObsText(t.publicNote || ""); setObsPrivateText(t.privateNote || ""); }} className="h-8 w-8 rounded-lg hover:bg-[#e8efff] grid place-items-center transition" title="Observações públicas e privadas"><MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /></button>
+                          <button onClick={() => { setObsId(t.id); setObsText(t.publicNote || ""); setObsTechnicianText(t.technicianNote || ""); setObsPrivateText(t.privateNote || ""); }} className="h-8 w-8 rounded-lg hover:bg-[#e8efff] grid place-items-center transition" title="Observações do gestor e do técnico"><MessageSquarePlus className="h-4 w-4 text-[#1456d9]" /></button>
                           {isAdmin && <button onClick={() => openEdit(t)} className="h-8 w-8 rounded-lg hover:bg-[#fff3dc] grid place-items-center transition" title="Editar"><Pencil className="h-4 w-4 text-[#d38b13]" /></button>}
                           {isAdmin && <button onClick={() => { if (confirm("Remover esta ferramenta?")) deleteMut.mutate({ id: t.id }); }} className="h-8 w-8 rounded-lg hover:bg-[#fde8ee] grid place-items-center transition" title="Excluir"><Trash2 className="h-4 w-4 text-[#c64b68]" /></button>}
                         </div>
@@ -475,8 +476,18 @@ export default function Tools() {
           <DialogContent className="sm:max-w-md rounded-2xl">
             <DialogHeader><DialogTitle>Adicionar observação</DialogTitle></DialogHeader>
             <div className="space-y-4 mt-2">
-              <ObservationFields publicValue={obsText} privateValue={obsPrivateText} onPublicChange={setObsText} onPrivateChange={setObsPrivateText} showPrivate={isAdmin} publicPlaceholder="Observação visível para a equipe..." />
-              <Button onClick={() => obsId && addObsMut.mutate({ id: obsId, note: obsText, publicNote: obsText, privateNote: isAdmin ? obsPrivateText : undefined })} disabled={!obsText.trim() && !obsPrivateText.trim() || addObsMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
+              {isAdmin ? (
+                <ObservationFields publicValue={obsText} privateValue={obsPrivateText} onPublicChange={setObsText} onPrivateChange={setObsPrivateText} showPrivate publicPlaceholder="Observação visível para a equipe..." />
+              ) : (
+                <div className="space-y-1.5 rounded-2xl border border-[#dce8f6] bg-[#f7faff] p-3">
+                  <Label className="flex items-center gap-2 text-sm font-semibold text-[#17243c]">
+                    <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-[#1456d9]" /> Observação do técnico
+                  </Label>
+                  <Textarea value={obsTechnicianText} onChange={(event) => setObsTechnicianText(event.target.value)} placeholder="Registre uma observação sobre esta ferramenta..." rows={3} className="bg-white" />
+                  <p className="text-[11px] leading-4 text-[#8390a7]">A observação será exibida abaixo da nota do gestor para os utilizadores autorizados.</p>
+                </div>
+              )}
+              <Button onClick={() => obsId && (isAdmin ? addObsMut.mutate({ id: obsId, note: obsText, publicNote: obsText, privateNote: obsPrivateText }) : addObsMut.mutate({ id: obsId, technicianNote: obsTechnicianText }))} disabled={(!obsText.trim() && !obsPrivateText.trim() && !obsTechnicianText.trim()) || addObsMut.isPending} className="w-full rounded-xl bg-[#1456d9] hover:bg-[#0f45b0] text-white font-semibold">
                 {addObsMut.isPending ? "Enviando..." : "Enviar observação"}
               </Button>
             </div>
