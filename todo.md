@@ -1093,3 +1093,14 @@ Fecha esta solicitação após a criação e validação do arquivo ZIP.
 - [x] Preservar as duas caixas, gestor acima e técnico abaixo, com permissões corretas
 - [x] Testar edição, permissões e responsividade
 - [x] Salvar e publicar o fluxo final de edição de observações
+
+## Publicação via GitHub Pages
+- [ ] Auditar compatibilidade do projeto fullstack com hospedagem exclusiva no GitHub Pages
+- [ ] Publicar no GitHub a alternativa compatível sem prometer backend inexistente
+- [ ] Validar o link resultante e documentar limitações de backend, banco e autenticação
+
+## Código no GitHub com hospedagem operacional compatível
+- [ ] Sincronizar a versão atual do projeto com o repositório GitHub selecionado
+- [ ] Confirmar que o link operacional continua apontando para o backend compatível
+- [ ] Validar repositório, link de acesso e documentação da arquitetura escolhida
+- [ ] Publicar a versão atual substituindo a branch main somente após autorização explícita do usuário (autorização recebida em 2026-08-26)
